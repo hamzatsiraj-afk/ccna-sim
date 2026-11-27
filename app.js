@@ -321,3 +321,783 @@ function renderCables() {
   var i;
   for (i = 0; i < links.length; i++) {
     var lk = links.at(i);
+    var elA = document.getElementById("node-" + lk.devA).getBoundingClientRect();
+    var elB = document.getElementById("node-" + lk.devB).getBoundingClientRect();
+
+    var x1 = elA.left - canvasRect.left + elA.width / 2;
+    var y1 = elA.top - canvasRect.top + elA.height / 2;
+    var x2 = elB.left - canvasRect.left + elB.width / 2;
+    var y2 = elB.top - canvasRect.top + elB.height / 2;
+
+    var up = isLinkUp(lk);
+    var strokeColor = up ? "#3fb950" : "#f85149";
+
+    var line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+    line.setAttribute("stroke", strokeColor);
+    line.setAttribute("stroke-width", "3");
+    if (lk.cableType === "crossover") {
+      line.setAttribute("stroke-dasharray", "8,5");
+    }
+    cableSvg.appendChild(line);
+
+    var dotA = document.createElementNS(ns, "circle");
+    dotA.setAttribute("cx", x1 + (x2 - x1) * 0.24);
+    dotA.setAttribute("cy", y1 + (y2 - y1) * 0.24);
+    dotA.setAttribute("r", "5");
+    dotA.setAttribute("fill", strokeColor);
+    cableSvg.appendChild(dotA);
+
+    var dotB = document.createElementNS(ns, "circle");
+    dotB.setAttribute("cx", x1 + (x2 - x1) * 0.76);
+    dotB.setAttribute("cy", y1 + (y2 - y1) * 0.76);
+    dotB.setAttribute("r", "5");
+    dotB.setAttribute("fill", strokeColor);
+    cableSvg.appendChild(dotB);
+
+    var lblA = document.createElementNS(ns, "text");
+    lblA.setAttribute("x", x1 + (x2 - x1) * 0.24 + 8);
+    lblA.setAttribute("y", y1 + (y2 - y1) * 0.24 + 4);
+    lblA.setAttribute("fill", "#c9d1d9");
+    lblA.setAttribute("font-size", "11");
+    lblA.textContent = devices[lk.devA].interfaces[lk.portA].short;
+    cableSvg.appendChild(lblA);
+
+    var lblB = document.createElementNS(ns, "text");
+    lblB.setAttribute("x", x1 + (x2 - x1) * 0.76 + 8);
+    lblB.setAttribute("y", y1 + (y2 - y1) * 0.76 + 4);
+    lblB.setAttribute("fill", "#c9d1d9");
+    lblB.setAttribute("font-size", "11");
+    lblB.textContent = devices[lk.devB].interfaces[lk.portB].short;
+    cableSvg.appendChild(lblB);
+  }
+}
+
+window.addEventListener("resize", renderCables);
+
+/* ================= TERMINAL & IOS CLI ENGINE ================= */
+
+function switchDevice(devId) {
+  if (!devices[devId]) return;
+  activeDeviceId = devId;
+
+  var allIds = new Array("R1", "SW1", "PC1", "PC2");
+  var i;
+  for (i = 0; i < allIds.length; i++) {
+    var id = allIds.at(i);
+    document.getElementById("btn-" + id).className = id === devId ? "device-btn active" : "device-btn";
+  }
+
+  updateNodeHighlights();
+  renderTerminal();
+  updatePrompt();
+  cliInput.focus();
+}
+
+function renderTerminal() {
+  var dev = getDevice();
+  terminalOutput.innerHTML = "";
+  var i;
+  for (i = 0; i < dev.lines.length; i++) {
+    var entry = dev.lines.at(i);
+    var div = document.createElement("div");
+    if (entry.cls) div.className = entry.cls;
+    div.textContent = entry.text;
+    terminalOutput.appendChild(div);
+  }
+  terminalOutput.scrollTop = terminalOutput.scrollHeight;
+}
+
+function printLine(text, cls) {
+  var dev = getDevice();
+  dev.lines.push({ text: text, cls: cls || "" });
+  var div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = text;
+  terminalOutput.appendChild(div);
+  terminalOutput.scrollTop = terminalOutput.scrollHeight;
+}
+
+function getPromptString(dev) {
+  if (dev.type === "pc") return dev.hostname + ">";
+  if (dev.mode === "user") return dev.hostname + ">";
+  if (dev.mode === "priv") return dev.hostname + "#";
+  if (dev.mode === "config") return dev.hostname + "(config)#";
+  if (dev.mode === "config-if") return dev.hostname + "(config-if)#";
+  if (dev.mode === "config-subif") return dev.hostname + "(config-subif)#";
+  if (dev.mode === "config-if-range") return dev.hostname + "(config-if-range)#";
+  if (dev.mode === "config-vlan") return dev.hostname + "(config-vlan)#";
+  return dev.hostname + ">";
+}
+
+function updatePrompt() {
+  var dev = getDevice();
+  promptEl.textContent = getPromptString(dev);
+
+  var label = "User EXEC";
+  if (dev.type === "pc") label = "PC Command Prompt";
+  else if (dev.mode === "priv") label = "Privileged EXEC";
+  else if (dev.mode === "config") label = "Global Config";
+  else if (dev.mode === "config-if") label = "Interface Config";
+  else if (dev.mode === "config-subif") label = "Subinterface Config";
+  else if (dev.mode === "config-if-range") label = "Interface Range Config";
+  else if (dev.mode === "config-vlan") label = "VLAN Config";
+  modeBadge.textContent = label;
+}
+
+function normalizeInterface(dev, raw) {
+  if (!raw) return null;
+  var s = raw.toLowerCase().replace(/\s+/g, "");
+
+  if (dev.type === "router") {
+    var base = null;
+    var subPart = "";
+    var dotIdx = s.indexOf(".");
+    var mainPart = dotIdx === -1 ? s : s.substring(0, dotIdx);
+    if (dotIdx !== -1) {
+      subPart = s.substring(dotIdx + 1);
+    }
+
+    if (mainPart === "g0/0" || mainPart === "gi0/0" || mainPart === "gigabitethernet0/0") base = "GigabitEthernet0/0";
+    if (mainPart === "g0/1" || mainPart === "gi0/1" || mainPart === "gigabitethernet0/1") base = "GigabitEthernet0/1";
+    if (mainPart === "g0/2" || mainPart === "gi0/2" || mainPart === "gigabitethernet0/2") base = "GigabitEthernet0/2";
+    if (!base) return null;
+
+    if (dotIdx === -1) return base;
+
+    var subId = parseInt(subPart, 10);
+    if (isNaN(subId) || subId < 1 || subId > 4094 || String(subId) !== subPart) return null;
+
+    var fullSub = base + "." + subId;
+    if (!dev.interfaces[fullSub]) {
+      var parentShort = dev.interfaces[base].short;
+      dev.interfaces[fullSub] = {
+        short: parentShort + "." + subId,
+        parent: base,
+        ip: "unassigned",
+        mask: "",
+        adminUp: dev.interfaces[base].adminUp,
+        isSub: true,
+        dot1q: null
+      };
+    }
+    return fullSub;
+  }
+
+  if (dev.type === "switch") {
+    var numStr = "";
+    var prefix = "";
+    if (s.indexOf("fastethernet0/") === 0) {
+      prefix = "FastEthernet0/";
+      numStr = s.substring(14);
+    } else if (s.indexOf("fa0/") === 0) {
+      prefix = "FastEthernet0/";
+      numStr = s.substring(4);
+    } else if (s.indexOf("f0/") === 0) {
+      prefix = "FastEthernet0/";
+      numStr = s.substring(3);
+    } else if (s.indexOf("gigabitethernet0/") === 0) {
+      prefix = "GigabitEthernet0/";
+      numStr = s.substring(17);
+    } else if (s.indexOf("gi0/") === 0) {
+      prefix = "GigabitEthernet0/";
+      numStr = s.substring(4);
+    } else if (s.indexOf("g0/") === 0) {
+      prefix = "GigabitEthernet0/";
+      numStr = s.substring(3);
+    }
+
+    var full = prefix + numStr;
+    if (dev.interfaces[full]) return full;
+    return null;
+  }
+  return null;
+}
+
+function parseInterfaceRange(dev, rangeText) {
+  if (dev.type !== "switch") return null;
+  var clean = rangeText.toLowerCase().replace(/\s+/g, "");
+  var dashIdx = clean.indexOf("-");
+  if (dashIdx === -1) return null;
+
+  var leftPart = clean.substring(0, dashIdx);
+  var endNumStr = clean.substring(dashIdx + 1);
+  var endNum = parseInt(endNumStr, 10);
+  if (isNaN(endNum)) return null;
+
+  var startIface = normalizeInterface(dev, leftPart);
+  if (!startIface) return null;
+
+  var info = dev.interfaces[startIface];
+  var startNum = info.num;
+  if (endNum < startNum) return null;
+
+  var list = new Array();
+  var i;
+  for (i = startNum; i <= endNum; i++) {
+    var candidate = info.prefix + i;
+    if (!dev.interfaces[candidate]) return null;
+    list.push(candidate);
+  }
+  return list;
+}
+
+function padRight(str, len) {
+  var s = String(str);
+  while (s.length < len) s += " ";
+  return s;
+}
+
+function padVlanId(id) {
+  var s = String(id);
+  while (s.length < 4) s = "0" + s;
+  return s;
+}
+
+function processPCCommand(dev, trimmed) {
+  var lower = trimmed.toLowerCase();
+  var nic = dev.interfaces["FastEthernet0"];
+
+  if (lower === "help" || lower === "?") {
+    printLine("PC Commands:");
+    printLine("  ipconfig                         Display current IP configuration");
+    printLine("  ipconfig <ip> <mask> <gateway>   Configure static IPv4 settings");
+    return;
+  }
+
+  if (lower === "ipconfig" || lower === "ipconfig /all") {
+    printLine("");
+    printLine("FastEthernet0 Connection:");
+    printLine("   IPv4 Address. . . . . . . . . . . : " + nic.ip);
+    printLine("   Subnet Mask . . . . . . . . . . . : " + nic.mask);
+    printLine("   Default Gateway . . . . . . . . . : " + nic.gateway);
+    printLine("");
+    return;
+  }
+
+  if (lower.indexOf("ipconfig ") === 0) {
+    var parts = trimmed.split(/\s+/);
+    if (parts.length === 4) {
+      nic.ip = parts.at(1);
+      nic.mask = parts.at(2);
+      nic.gateway = parts.at(3);
+      printLine("IPv4 Address set to " + nic.ip + " / " + nic.mask + " (GW: " + nic.gateway + ")", "ok-msg");
+      return;
+    }
+    printLine("Usage: ipconfig <ip-address> <subnet-mask> <default-gateway>", "err-msg");
+    return;
+  }
+
+  printLine("'" + trimmed + "' is not recognized. Type 'help' for commands.", "err-msg");
+}
+
+function executeShowCommand(dev, lower) {
+  if (lower === "sh ip int br" || lower === "show ip interface brief") {
+    printLine("Interface              IP-Address      OK? Method Status                Protocol");
+    var keys = Object.keys(dev.interfaces);
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var k = keys.at(i);
+      var itf = dev.interfaces[k];
+      var ipStr = dev.type === "router" ? itf.ip : "unassigned";
+      var status = itf.adminUp ? "up" : "administratively down";
+      var proto = itf.adminUp ? "up" : "down";
+      printLine(
+        padRight(k, 23) +
+        padRight(ipStr, 16) +
+        padRight("YES", 4) +
+        padRight("manual", 7) +
+        padRight(status, 22) +
+        proto
+      );
+    }
+    return true;
+  }
+
+  if (dev.type === "switch" && (lower === "sh vlan br" || lower === "show vlan brief" || lower === "sh vlan")) {
+    printLine("");
+    printLine("VLAN Name                             Status    Ports");
+    printLine("---- -------------------------------- --------- -------------------------------");
+
+    var vlanIds = Object.keys(dev.vlans).sort(function(a, b) {
+      return parseInt(a, 10) - parseInt(b, 10);
+    });
+
+    var i;
+    for (i = 0; i < vlanIds.length; i++) {
+      var vidStr = vlanIds.at(i);
+      var vObj = dev.vlans[vidStr];
+      var assignedPorts = new Array();
+
+      var ifKeys = Object.keys(dev.interfaces);
+      var j;
+      for (j = 0; j < ifKeys.length; j++) {
+        var ik = ifKeys.at(j);
+        var ifaceObj = dev.interfaces[ik];
+        if (ifaceObj.mode !== "trunk" && String(ifaceObj.accessVlan) === vidStr) {
+          assignedPorts.push(ifaceObj.short);
+        }
+      }
+
+      printLine(
+        padRight(vObj.id, 5) +
+        padRight(vObj.name, 33) +
+        padRight(vObj.status, 10) +
+        assignedPorts.join(", ")
+      );
+    }
+    printLine("");
+    return true;
+  }
+
+  if (dev.type === "switch" && (lower === "sh int trunk" || lower === "show interfaces trunk")) {
+    printLine("");
+    printLine("Port        Mode             Encapsulation  Status        Native vlan");
+    var keys = Object.keys(dev.interfaces);
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var k = keys.at(i);
+      var itf = dev.interfaces[k];
+      if (itf.mode === "trunk") {
+        printLine(
+          padRight(itf.short, 12) +
+          padRight("on", 17) +
+          padRight("802.1q", 15) +
+          padRight("trunking", 14) +
+          itf.nativeVlan
+        );
+      }
+    }
+    printLine("\nPort        Vlans allowed on trunk");
+    for (i = 0; i < keys.length; i++) {
+      var k2 = keys.at(i);
+      var itf2 = dev.interfaces[k2];
+      if (itf2.mode === "trunk") {
+        printLine(padRight(itf2.short, 12) + itf2.allowedVlans);
+      }
+    }
+    printLine("");
+    return true;
+  }
+
+  if (dev.type === "switch" && (lower === "sh int status" || lower === "show interfaces status")) {
+    printLine("Port      Name               Status       Vlan       Duplex  Speed Type");
+    var keys = Object.keys(dev.interfaces);
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var k = keys.at(i);
+      var itf = dev.interfaces[k];
+      var st = itf.adminUp ? "connected" : "disabled";
+      var vl = itf.mode === "trunk" ? "trunk" : String(itf.accessVlan);
+      printLine(
+        padRight(itf.short, 10) +
+        padRight("", 19) +
+        padRight(st, 13) +
+        padRight(vl, 11) +
+        padRight("a-full", 8) +
+        "a-100 10/100BaseTX"
+      );
+    }
+    return true;
+  }
+
+  if (lower === "sh run" || lower === "show running-config") {
+    printLine("Building configuration...\n");
+    printLine("Current configuration :");
+    printLine("!");
+    printLine("hostname " + dev.hostname);
+    printLine("!");
+
+    if (dev.type === "switch") {
+      var vKeys = Object.keys(dev.vlans).sort(function(a, b) {
+        return parseInt(a, 10) - parseInt(b, 10);
+      });
+      var vIdx;
+      for (vIdx = 0; vIdx < vKeys.length; vIdx++) {
+        var vk = vKeys.at(vIdx);
+        var vo = dev.vlans[vk];
+        if (!vo.protected) {
+          printLine("vlan " + vo.id);
+          printLine(" name " + vo.name);
+          printLine("!");
+        }
+      }
+    }
+
+    var keys = Object.keys(dev.interfaces);
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var k = keys.at(i);
+      var itf = dev.interfaces[k];
+      printLine("interface " + k);
+      if (dev.type === "router") {
+        if (itf.isSub && itf.dot1q !== null) {
+          printLine(" encapsulation dot1Q " + itf.dot1q);
+        }
+        if (itf.ip !== "unassigned") {
+          printLine(" ip address " + itf.ip + " " + itf.mask);
+        } else {
+          printLine(" no ip address");
+        }
+        if (!itf.isSub && !itf.adminUp) {
+          printLine(" shutdown");
+        }
+      } else {
+        if (itf.mode === "access") printLine(" switchport mode access");
+        if (itf.mode === "trunk") printLine(" switchport mode trunk");
+        if (itf.nativeVlan !== 1) printLine(" switchport trunk native vlan " + itf.nativeVlan);
+        if (itf.allowedVlans !== "1-4094") printLine(" switchport trunk allowed vlan " + itf.allowedVlans);
+        if (itf.accessVlan !== 1) printLine(" switchport access vlan " + itf.accessVlan);
+        if (!itf.adminUp) printLine(" shutdown");
+      }
+      printLine("!");
+    }
+    printLine("end");
+    return true;
+  }
+
+  return false;
+}
+
+function processCommand(rawInput) {
+  var dev = getDevice();
+  var trimmed = rawInput.trim();
+  printLine(getPromptString(dev) + " " + rawInput);
+
+  if (trimmed === "") return;
+
+  dev.history.push(trimmed);
+  dev.historyIndex = dev.history.length;
+
+  if (dev.type === "pc") {
+    processPCCommand(dev, trimmed);
+    return;
+  }
+
+  var lower = trimmed.toLowerCase();
+
+  if (dev.mode.indexOf("config") === 0 && lower.indexOf("do ") === 0) {
+    var subCmd = trimmed.substring(3).trim();
+    var subLower = subCmd.toLowerCase();
+    if (executeShowCommand(dev, subLower)) return;
+    if (subLower === "wr" || subLower === "write" || subLower === "copy run start" || subLower === "copy running-config startup-config") {
+      printLine("Building configuration...\n[OK]");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "user") {
+    if (lower === "en" || lower === "enable") {
+      dev.mode = "priv";
+      updatePrompt();
+      return;
+    }
+    if (trimmed === "?") {
+      printLine("  enable   Turn on privileged commands");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "priv") {
+    if (lower === "disable") {
+      dev.mode = "user";
+      updatePrompt();
+      return;
+    }
+    if (lower === "conf t" || lower === "configure terminal") {
+      dev.mode = "config";
+      updatePrompt();
+      printLine("Enter configuration commands, one per line.  End with CNTL/Z.");
+      return;
+    }
+    if (lower === "wr" || lower === "write" || lower === "copy run start" || lower === "copy running-config startup-config") {
+      printLine("Building configuration...\n[OK]");
+      return;
+    }
+    if (executeShowCommand(dev, lower)) return;
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "config") {
+    if (lower === "exit" || lower === "end") {
+      dev.mode = "priv";
+      updatePrompt();
+      printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
+      return;
+    }
+    if (lower.indexOf("hostname ") === 0) {
+      var newHost = trimmed.substring(9).trim();
+      if (newHost.length > 0 && newHost.indexOf(" ") === -1) {
+        dev.hostname = newHost;
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid hostname.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && lower.indexOf("vlan ") === 0) {
+      var vNumStr = trimmed.substring(5).trim();
+      var vNum = parseInt(vNumStr, 10);
+      if (!isNaN(vNum) && vNum >= 1 && vNum <= 4094 && String(vNum) === vNumStr) {
+        if (vNum === 1 || (vNum >= 1002 && vNum <= 1005)) {
+          printLine("% Default VLAN " + vNum + " may not be modified.", "err-msg");
+          return;
+        }
+        if (!dev.vlans[vNumStr]) {
+          dev.vlans[vNumStr] = { id: vNum, name: "VLAN" + padVlanId(vNum), status: "active", protected: false };
+        }
+        dev.currentVlan = vNumStr;
+        dev.mode = "config-vlan";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid VLAN ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && (lower.indexOf("int range ") === 0 || lower.indexOf("interface range ") === 0)) {
+      var spaceIdx = trimmed.indexOf("range ");
+      var rangeExpr = trimmed.substring(spaceIdx + 6).trim();
+      var parsedList = parseInterfaceRange(dev, rangeExpr);
+      if (parsedList && parsedList.length > 0) {
+        dev.ifaceRange = parsedList;
+        dev.currentIface = null;
+        dev.mode = "config-if-range";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid interface range detected.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("int ") === 0 || lower.indexOf("interface ") === 0) {
+      var firstSpace = trimmed.indexOf(" ");
+      var rawIf = trimmed.substring(firstSpace + 1).trim();
+      var normIf = normalizeInterface(dev, rawIf);
+      if (normIf) {
+        dev.currentIface = normIf;
+        dev.ifaceRange = new Array();
+        dev.mode = dev.interfaces[normIf].isSub ? "config-subif" : "config-if";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid interface type and number.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+  if (dev.mode === "config-vlan") {
+    if (lower === "exit") {
+      dev.currentVlan = null;
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.currentVlan = null;
+      dev.mode = "priv";
+      updatePrompt();
+      return;
+    }
+    if (lower.indexOf("name ") === 0) {
+      var vName = trimmed.substring(5).trim();
+      if (vName.length > 0 && vName.indexOf(" ") === -1) {
+        dev.vlans[dev.currentVlan].name = vName;
+        return;
+      }
+      printLine("% Invalid VLAN name.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "config-if" || dev.mode === "config-subif" || dev.mode === "config-if-range") {
+    var targetList = dev.mode === "config-if-range" ? dev.ifaceRange : new Array(dev.currentIface);
+
+    if (lower === "exit") {
+      dev.currentIface = null;
+      dev.ifaceRange = new Array();
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.currentIface = null;
+      dev.ifaceRange = new Array();
+      dev.mode = "priv";
+      updatePrompt();
+      return;
+    }
+    if (lower.indexOf("int ") === 0 || lower.indexOf("interface ") === 0) {
+      var fSpace = trimmed.indexOf(" ");
+      var rIf = trimmed.substring(fSpace + 1).trim();
+      var nIf = normalizeInterface(dev, rIf);
+      if (nIf) {
+        dev.currentIface = nIf;
+        dev.ifaceRange = new Array();
+        dev.mode = dev.interfaces[nIf].isSub ? "config-subif" : "config-if";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid interface.", "err-msg");
+      return;
+    }
+    if (lower === "no shut" || lower === "no shutdown") {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        var ifName = targetList.at(i);
+        var ifObj = dev.interfaces[ifName];
+        if (!ifObj.adminUp) {
+          ifObj.adminUp = true;
+          printLine("%LINK-3-UPDOWN: Interface " + ifName + ", changed state to up", "sys-msg");
+          printLine("%LINEPROTO-5-UPDOWN: Line protocol on Interface " + ifName + ", changed state to up", "sys-msg");
+        }
+        if (dev.type === "router" && !ifObj.isSub) {
+          var allK = Object.keys(dev.interfaces);
+          var j;
+          for (j = 0; j < allK.length; j++) {
+            var subK = allK.at(j);
+            if (dev.interfaces[subK].parent === ifName) {
+              dev.interfaces[subK].adminUp = true;
+            }
+          }
+        }
+      }
+      renderCables();
+      return;
+    }
+    if (lower === "shut" || lower === "shutdown") {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        var ifName = targetList.at(i);
+        var ifObj = dev.interfaces[ifName];
+        if (ifObj.adminUp) {
+          ifObj.adminUp = false;
+          printLine("%LINK-5-CHANGED: Interface " + ifName + ", changed state to administratively down", "sys-msg");
+          printLine("%LINEPROTO-5-UPDOWN: Line protocol on Interface " + ifName + ", changed state to down", "sys-msg");
+        }
+      }
+      renderCables();
+      return;
+    }
+    if (dev.type === "router" && (lower.indexOf("encap dot1q ") === 0 || lower.indexOf("encapsulation dot1q ") === 0)) {
+      if (!dev.interfaces[dev.currentIface].isSub) {
+        printLine("% Command only valid on subinterfaces.", "err-msg");
+        return;
+      }
+      var tokens = trimmed.split(/\s+/);
+      var qId = parseInt(tokens.at(tokens.length - 1), 10);
+      if (!isNaN(qId) && qId >= 1 && qId <= 4094) {
+        dev.interfaces[dev.currentIface].dot1q = qId;
+        return;
+      }
+      printLine("% Invalid 802.1Q VLAN ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && (lower.indexOf("ip add ") === 0 || lower.indexOf("ip address ") === 0)) {
+      var curItf = dev.interfaces[dev.currentIface];
+      if (curItf.isSub && curItf.dot1q === null) {
+        printLine("% Configuring IP routing on a LAN subinterface is only allowed if that subinterface is already configured as part of an IEEE 802.10, IEEE 802.1Q, or ISL VLAN.", "err-msg");
+        return;
+      }
+      var parts = trimmed.split(/\s+/);
+      if (parts.length === 4) {
+        curItf.ip = parts.at(2);
+        curItf.mask = parts.at(3);
+        return;
+      }
+      printLine("% Incomplete or invalid IP address command.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && (lower === "sw mode acc" || lower === "switchport mode access")) {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        dev.interfaces[targetList.at(i)].mode = "access";
+      }
+      return;
+    }
+    if (dev.type === "switch" && (lower === "sw mode trunk" || lower === "switchport mode trunk")) {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        dev.interfaces[targetList.at(i)].mode = "trunk";
+      }
+      return;
+    }
+    if (dev.type === "switch" && (lower.indexOf("sw acc vlan ") === 0 || lower.indexOf("switchport access vlan ") === 0)) {
+      var tokens = trimmed.split(/\s+/);
+      var vToken = tokens.at(tokens.length - 1);
+      var vId = parseInt(vToken, 10);
+      if (!isNaN(vId) && vId >= 1 && vId <= 4094) {
+        if (!dev.vlans[vToken]) {
+          dev.vlans[vToken] = { id: vId, name: "VLAN" + padVlanId(vId), status: "active", protected: false };
+          printLine("% Access VLAN does not exist. Creating vlan " + vId, "sys-msg");
+        }
+        var i;
+        for (i = 0; i < targetList.length; i++) {
+          dev.interfaces[targetList.at(i)].accessVlan = vId;
+        }
+        return;
+      }
+      printLine("% Invalid VLAN ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && lower.indexOf("switchport trunk native vlan ") === 0) {
+      var nTok = trimmed.split(/\s+/).at(4);
+      var nId = parseInt(nTok, 10);
+      if (!isNaN(nId) && nId >= 1 && nId <= 4094) {
+        var i;
+        for (i = 0; i < targetList.length; i++) {
+          dev.interfaces[targetList.at(i)].nativeVlan = nId;
+        }
+        return;
+      }
+    }
+    if (dev.type === "switch" && lower.indexOf("switchport trunk allowed vlan ") === 0) {
+      var aList = trimmed.split(/\s+/).at(4);
+      if (aList) {
+        var i;
+        for (i = 0; i < targetList.length; i++) {
+          dev.interfaces[targetList.at(i)].allowedVlans = aList;
+        }
+        return;
+      }
+    }
+
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+  }
+}
+
+cliInput.addEventListener("keydown", function(e) {
+  var dev = getDevice();
+  if (e.key === "Enter") {
+    var cmd = cliInput.value;
+    cliInput.value = "";
+    processCommand(cmd);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    if (dev.history.length > 0 && dev.historyIndex > 0) {
+      dev.historyIndex--;
+      cliInput.value = dev.history.at(dev.historyIndex);
+    }
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    if (dev.historyIndex < dev.history.length - 1) {
+      dev.historyIndex++;
+      cliInput.value = dev.history.at(dev.historyIndex);
+    } else {
+      dev.historyIndex = dev.history.length;
+      cliInput.value = "";
+    }
+  }
+});
+
+switchDevice("R1");
+renderCables();
