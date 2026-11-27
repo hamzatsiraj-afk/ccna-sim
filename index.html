@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCNA Network Simulator — IOS CLI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="terminal-window">
+    <header class="terminal-header">
+      <div class="header-left">
+        <div class="window-dots">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+
+        <!-- NEW: Two buttons to switch between Router and Switch -->
+        <div class="device-switcher">
+          <button id="btn-R1" class="device-tab active" data-device="R1">
+            R1 <span class="device-type">(Router)</span>
+          </button>
+          <button id="btn-SW1" class="device-tab" data-device="SW1">
+            SW1 <span class="device-type">(2960 Switch)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="mode-badge" class="mode-badge">User EXEC</div>
+    </header>
+
+    <main id="terminal-output" class="terminal-output"></main>
+
+    <div class="terminal-input-line">
+      <span id="prompt" class="prompt">R1&gt;</span>
+      <input
+        type="text"
+        id="cli-input"
+        class="cli-input"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        autofocus
+      />
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
