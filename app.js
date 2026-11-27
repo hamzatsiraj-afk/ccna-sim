@@ -12,6 +12,8 @@ function createSwitchInterfaces() {
       protocol: "up",
       mode: "dynamic auto",
       vlan: 1,
+      nativeVlan: 1,       // NEW: 802.1Q native VLAN
+      allowedVlans: "all", // NEW: 802.1Q allowed VLANs
       description: ""
     };
   }
@@ -22,11 +24,15 @@ function createSwitchInterfaces() {
       protocol: "up",
       mode: "dynamic auto",
       vlan: 1,
+      nativeVlan: 1,       // NEW: 802.1Q native VLAN
+      allowedVlans: "all", // NEW: 802.1Q allowed VLANs
       description: ""
     };
   }
   return interfaces;
 }
+
+
 
 var devices = {
   R1: {
@@ -175,8 +181,9 @@ document.querySelector(".terminal-window").addEventListener("click", function (e
 
 function normalizeInterfaceName(raw) {
   var clean = raw.trim().toLowerCase();
-  var match = clean.match(/^(fa|fastethernet|gi|g|gigabitethernet)\s*(\d+\/\d+)$/);
+    var match = clean.match(/^(fa|fastethernet|gi|g|gigabitethernet)\s*(\d+\/\d+(?:\.\d+)?)$/);
   if (!match) return null;
+
 
   var typePart = match.at(1);
   var numPart = match.at(2);
@@ -347,6 +354,11 @@ function executePrivilegedCommand(dev, rawSubCmd) {
       showInterfacesStatus(dev);
       return;
     }
+        if (dev.type === "switch" && arg1.startsWith("int") && arg2.startsWith("tr")) {
+      showInterfacesTrunk(dev);
+      return;
+    }
+
   }
 
   printLine("% Invalid input detected at '^' marker.", "line-error");
@@ -387,6 +399,20 @@ function handleGlobalConfigMode(dev, tokens) {
     }
 
     var intName = normalizeInterfaceName(tokens.slice(1).join(" "));
+        if (intName && dev.type === "router" && intName.indexOf(".") !== -1 && !dev.interfaces.hasOwnProperty(intName)) {
+      var parentIf = intName.split(".").at(0);
+      if (dev.interfaces.hasOwnProperty(parentIf)) {
+        dev.interfaces[intName] = {
+          short: intName.replace("GigabitEthernet", "Gi").replace("FastEthernet", "Fa"),
+          ip: "unassigned",
+          mask: "",
+          dot1q: null,
+          status: dev.interfaces[parentIf].status,
+          protocol: dev.interfaces[parentIf].protocol
+        };
+      }
+    }
+
     if (!intName || !dev.interfaces.hasOwnProperty(intName)) {
       printLine("% Invalid interface type and number.", "line-error");
       return;
@@ -496,6 +522,21 @@ function handleInterfaceConfigMode(dev, tokens) {
     });
     return;
   }
+  if (dev.type === "router" && cmd.startsWith("enc") && tokens.at(1) && tokens.at(1).toLowerCase().startsWith("dot1q") && tokens.at(2)) {
+    var dot1qVlan = parseInt(tokens.at(2), 10);
+    if (isNaN(dot1qVlan) || dot1qVlan < 1 || dot1qVlan > 4094) {
+      printLine("% Invalid VLAN ID.", "line-error");
+      return;
+    }
+    dev.selectedInterfaces.forEach(function (intName) {
+      if (intName.indexOf(".") === -1) {
+        printLine("% Command only valid on subinterfaces.", "line-error");
+        return;
+      }
+      dev.interfaces[intName].dot1q = dot1qVlan;
+    });
+    return;
+  }
 
   if (cmd === "no" && tokens.at(1) && tokens.at(1).toLowerCase().startsWith("shut")) {
     dev.selectedInterfaces.forEach(function (intName) {
@@ -552,7 +593,28 @@ function handleInterfaceConfigMode(dev, tokens) {
       });
       return;
     }
-  }
+        if (sub1 === "trunk" && sub2 === "native" && tokens.at(3) === "vlan" && tokens.at(4)) {
+      var natVlan = parseInt(tokens.at(4), 10);
+      if (isNaN(natVlan) || natVlan < 1 || natVlan > 4094) {
+        printLine("% Invalid VLAN ID.", "line-error");
+        return;
+      }
+      dev.selectedInterfaces.forEach(function (intName) {
+        dev.interfaces[intName].nativeVlan = natVlan;
+      });
+      return;
+    }
+
+    if (sub1 === "trunk" && sub2 === "allowed" && tokens.at(3) === "vlan" && tokens.at(4)) {
+      var allowedList = tokens.slice(4).join("");
+      dev.selectedInterfaces.forEach(function (intName) {
+        dev.interfaces[intName].allowedVlans = allowedList;
+      });
+      return;
+    }
+    }
+-
+
 
   printLine("% Invalid input detected at '^' marker.", "line-error");
 }
@@ -626,6 +688,34 @@ function showInterfacesStatus(dev) {
     var status = (iface.status === "up" ? "connected" : "disabled").padEnd(13);
     var vlan = (iface.mode === "trunk" ? "trunk" : String(iface.vlan)).padEnd(11);
     printLine(port + name + status + vlan + "a-full  a-100 10/100BaseTX");
+  });
+  printLine("");
+}
+function showInterfacesTrunk(dev) {
+  var trunks = Object.values(dev.interfaces).filter(function (iface) {
+    return iface.mode === "trunk";
+  });
+
+  if (trunks.length === 0) {
+    printLine("");
+    return;
+  }
+
+  printLine("");
+  printLine("Port        Mode             Encapsulation  Status        Native vlan");
+  trunks.forEach(function (iface) {
+    var port = iface.short.padEnd(12);
+    var mode = "on".padEnd(17);
+    var encap = "802.1q".padEnd(15);
+    var status = (iface.status === "up" ? "trunking" : "not-trunking").padEnd(14);
+    printLine(port + mode + encap + status + iface.nativeVlan);
+  });
+
+  printLine("");
+  printLine("Port        Vlans allowed on trunk");
+  trunks.forEach(function (iface) {
+    var allowed = iface.allowedVlans === "all" ? "1-4094" : iface.allowedVlans;
+    printLine(iface.short.padEnd(12) + allowed);
   });
   printLine("");
 }
