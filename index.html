@@ -3,48 +3,98 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CCNA Network Simulator — IOS CLI</title>
+  <title>CCNA Network Simulator — Week 2 Topology &amp; IOS CLI</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="terminal-window">
-    <header class="terminal-header">
-      <div class="header-left">
-        <div class="window-dots">
-          <span class="dot red"></span>
-          <span class="dot yellow"></span>
-          <span class="dot green"></span>
+  <div class="app-container">
+    <!-- TOP: VISUAL TOPOLOGY & CABLING WORKSPACE -->
+    <section class="topology-panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="brand-title">CCNA Lab Sim</span>
+          <span class="cable-label">Cables:</span>
+          <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
+            Select Device
+          </button>
+          <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">
+            Straight-Through (-----)
+          </button>
+          <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">
+            Crossover (- - -)
+          </button>
+          <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">
+            Delete Cable
+          </button>
         </div>
-
-        <!-- NEW: Two buttons to switch between Router and Switch -->
-        <div class="device-switcher">
-          <button id="btn-R1" class="device-tab active" data-device="R1">
-            R1 <span class="device-type">(Router)</span>
-          </button>
-          <button id="btn-SW1" class="device-tab" data-device="SW1">
-            SW1 <span class="device-type">(2960 Switch)</span>
-          </button>
+        <div class="toolbar-right">
+          <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
+          <span id="cabling-status" class="status-hint">Click a device to open its CLI</span>
         </div>
       </div>
 
-      <div id="mode-badge" class="mode-badge">User EXEC</div>
-    </header>
+      <div id="canvas-area" class="canvas-area">
+        <svg id="cable-svg" class="cable-svg"></svg>
 
-    <main id="terminal-output" class="terminal-output"></main>
+        <div id="node-R1" class="device-node router-node" style="left: 46%; top: 24px;" onclick="handleNodeClick('R1')">
+          <div class="node-icon">R1</div>
+          <div class="node-name">Router (2911)</div>
+        </div>
 
-    <div class="terminal-input-line">
-      <span id="prompt" class="prompt">R1&gt;</span>
-      <input
-        type="text"
-        id="cli-input"
-        class="cli-input"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        autofocus
-      />
-    </div>
+        <div id="node-SW1" class="device-node switch-node" style="left: 46%; top: 145px;" onclick="handleNodeClick('SW1')">
+          <div class="node-icon">SW1</div>
+          <div class="node-name">Switch (2960)</div>
+        </div>
+
+        <div id="node-PC1" class="device-node pc-node" style="left: 20%; top: 245px;" onclick="handleNodeClick('PC1')">
+          <div class="node-icon">PC1</div>
+          <div class="node-name">PC1 (VLAN 10)</div>
+        </div>
+
+        <div id="node-PC2" class="device-node pc-node" style="left: 72%; top: 245px;" onclick="handleNodeClick('PC2')">
+          <div class="node-icon">PC2</div>
+          <div class="node-name">PC2 (VLAN 20)</div>
+        </div>
+
+        <!-- Port Picker Popup -->
+        <div id="port-picker" class="port-picker hidden">
+          <div id="port-picker-title" class="picker-title">Select Port</div>
+          <div id="port-picker-list" class="picker-list"></div>
+          <button class="picker-cancel" onclick="closePortPicker()">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM: CISCO IOS / PC TERMINAL -->
+    <section class="terminal-wrapper">
+      <header class="terminal-header">
+        <div class="header-left">
+          <div class="device-switcher">
+            <button id="btn-R1" class="device-btn active" onclick="switchDevice('R1')">R1</button>
+            <button id="btn-SW1" class="device-btn" onclick="switchDevice('SW1')">SW1</button>
+            <button id="btn-PC1" class="device-btn" onclick="switchDevice('PC1')">PC1</button>
+            <button id="btn-PC2" class="device-btn" onclick="switchDevice('PC2')">PC2</button>
+          </div>
+        </div>
+        <span id="mode-badge" class="mode-badge">User EXEC</span>
+      </header>
+
+      <main id="terminal-output" class="terminal-output"></main>
+
+      <div class="terminal-input-line">
+        <span id="prompt" class="prompt">Router&gt;</span>
+        <input
+          type="text"
+          id="cli-input"
+          class="cli-input"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          autofocus
+        />
+      </div>
+    </section>
   </div>
 
   <script src="app.js"></script>
