@@ -573,6 +573,112 @@ function padVlanId(id) {
   while (s.length < 4) s = "0" + s;
   return s;
 }
+function ipToInt(ip) {
+  var parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  var n = 0;
+  var i;
+  for (i = 0; i < 4; i++) {
+    var octet = parseInt(parts.at(i), 10);
+    if (isNaN(octet) || octet < 0 || octet > 255 || String(octet) !== parts.at(i)) return null;
+    n = (n * 256) + octet;
+  }
+  return n;
+}
+
+function isSameSubnet(ipA, maskA, ipB) {
+  var a = ipToInt(ipA);
+  var m = ipToInt(maskA);
+  var b = ipToInt(ipB);
+  if (a === null || m === null || b === null) return false;
+  return Math.floor(a / (4294967296 - m)) === Math.floor(b / (4294967296 - m));
+}
+
+function getLinkForPort(devId, portName) {
+  var i;
+  for (i = 0; i < links.length; i++) {
+    var lk = links.at(i);
+    if (lk.devA === devId && lk.portA === portName) {
+      return { link: lk, peerDev: lk.devB, peerPort: lk.portB };
+    }
+    if (lk.devB === devId && lk.portB === portName) {
+      return { link: lk, peerDev: lk.devA, peerPort: lk.portA };
+    }
+  }
+  return null;
+}
+
+function findRouterInterfaceForVlan(vlanId) {
+  var r1 = devices["R1"];
+  var sw1 = devices["SW1"];
+  var rKeys = Object.keys(r1.interfaces);
+  var i;
+  for (i = 0; i < rKeys.length; i++) {
+    var rk = rKeys.at(i);
+    var rItf = r1.interfaces[rk];
+    if (!rItf.adminUp || rItf.ip === "unassigned" || !isInterfacePhysicallyUp("R1", rk)) continue;
+    var parentPort = rItf.isSub ? rItf.parent : rk;
+    var rHop = getLinkForPort("R1", parentPort);
+    if (!rHop || !isLinkUp(rHop.link) || rHop.peerDev !== "SW1") continue;
+    var swPort = sw1.interfaces[rHop.peerPort];
+    if (rItf.isSub && swPort.mode === "trunk" && rItf.dot1q === vlanId) return rItf;
+    if (!rItf.isSub && swPort.mode !== "trunk" && swPort.accessVlan === vlanId) return rItf;
+  }
+  return null;
+}
+
+function canReachTarget(srcPcId, targetIp) {
+  var srcPc = devices[srcPcId];
+  var srcNic = srcPc.interfaces["FastEthernet0"];
+  if (srcNic.ip === "0.0.0.0" || srcNic.mask === "0.0.0.0") return false;
+
+  var pcHop = getLinkForPort(srcPcId, "FastEthernet0");
+  if (!pcHop || !isLinkUp(pcHop.link) || pcHop.peerDev !== "SW1") return false;
+
+  var sw1 = devices["SW1"];
+  var swIngress = sw1.interfaces[pcHop.peerPort];
+  if (!swIngress || swIngress.mode === "trunk") return false;
+  var srcVlan = swIngress.accessVlan;
+
+  var r1 = devices["R1"];
+  var rKeys = Object.keys(r1.interfaces);
+  var i;
+  for (i = 0; i < rKeys.length; i++) {
+    var rk = rKeys.at(i);
+    var rItf = r1.interfaces[rk];
+    if (rItf.ip === targetIp && findRouterInterfaceForVlan(srcVlan) === rItf) {
+      return true;
+    }
+  }
+
+  var otherPcId = srcPcId === "PC1" ? "PC2" : "PC1";
+  var otherPc = devices[otherPcId];
+  var otherNic = otherPc.interfaces["FastEthernet0"];
+  if (otherNic.ip !== targetIp) return false;
+
+  var otherHop = getLinkForPort(otherPcId, "FastEthernet0");
+  if (!otherHop || !isLinkUp(otherHop.link) || otherHop.peerDev !== "SW1") return false;
+
+  var swEgress = sw1.interfaces[otherHop.peerPort];
+  if (!swEgress || swEgress.mode === "trunk") return false;
+  var dstVlan = swEgress.accessVlan;
+
+  if (srcVlan === dstVlan && isSameSubnet(srcNic.ip, srcNic.mask, otherNic.ip)) {
+    return true;
+  }
+
+  if (srcVlan !== dstVlan) {
+    var srcGwItf = findRouterInterfaceForVlan(srcVlan);
+    var dstGwItf = findRouterInterfaceForVlan(dstVlan);
+    if (srcGwItf && dstGwItf) {
+      var validSrcGw = srcNic.gateway === srcGwItf.ip && isSameSubnet(srcNic.ip, srcNic.mask, srcGwItf.ip);
+      var validDstGw = otherNic.gateway === dstGwItf.ip && isSameSubnet(otherNic.ip, otherNic.mask, dstGwItf.ip);
+      if (validSrcGw && validDstGw) return true;
+    }
+  }
+
+  return false;
+}
 
 function processPCCommand(dev, trimmed) {
   var lower = trimmed.toLowerCase();
@@ -582,6 +688,7 @@ function processPCCommand(dev, trimmed) {
     printLine("PC Commands:");
     printLine("  ipconfig                         Display current IP configuration");
     printLine("  ipconfig <ip> <mask> <gateway>   Configure static IPv4 settings");
+    printLine("  ping <ip>                        Send ICMP echo requests to a target");
     return;
   }
 
@@ -605,6 +712,31 @@ function processPCCommand(dev, trimmed) {
       return;
     }
     printLine("Usage: ipconfig <ip-address> <subnet-mask> <default-gateway>", "err-msg");
+    return;
+  }
+
+  if (lower.indexOf("ping ") === 0) {
+    var targetIp = trimmed.substring(5).trim();
+    if (!targetIp) {
+      printLine("Usage: ping <ip-address>", "err-msg");
+      return;
+    }
+    printLine("");
+    printLine("Pinging " + targetIp + " with 32 bytes of data:");
+    var reachable = targetIp === "127.0.0.1" || (nic.ip !== "0.0.0.0" && targetIp === nic.ip) || canReachTarget(dev.id, targetIp);
+    if (reachable) {
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("\nPing statistics for " + targetIp + ":\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)\n");
+    } else {
+      printLine("Request timed out.", "err-msg");
+      printLine("Request timed out.", "err-msg");
+      printLine("Request timed out.", "err-msg");
+      printLine("Request timed out.", "err-msg");
+      printLine("\nPing statistics for " + targetIp + ":\n    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)\n");
+    }
     return;
   }
 
@@ -650,7 +782,6 @@ function executeShowCommand(dev, lower) {
       var vidStr = vlanIds.at(i);
       var vObj = dev.vlans[vidStr];
       var assignedPorts = new Array();
-
       var ifKeys = Object.keys(dev.interfaces);
       var j;
       for (j = 0; j < ifKeys.length; j++) {
