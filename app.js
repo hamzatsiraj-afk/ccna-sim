@@ -238,6 +238,22 @@ function isLinkUp(lk) {
   return Boolean(itfA && itfB && itfA.adminUp && itfB.adminUp);
 }
 
+function isInterfacePhysicallyUp(devId, ifaceName) {
+  var dev = devices[devId];
+  var itf = dev.interfaces[ifaceName];
+  if (!itf) return false;
+  var checkPort = itf.isSub ? itf.parent : ifaceName;
+  var i;
+  for (i = 0; i < links.length; i++) {
+    var lk = links.at(i);
+    if ((lk.devA === devId && lk.portA === checkPort) || (lk.devB === devId && lk.portB === checkPort)) {
+      return isLinkUp(lk);
+    }
+  }
+  return false;
+}
+
+
 function handleNodeClick(devId) {
   if (currentTool === "select") {
     switchDevice(devId);
@@ -316,7 +332,7 @@ function autoWireLab() {
 function renderCables() {
   cableSvg.innerHTML = "";
   var canvasRect = document.getElementById("canvas-area").getBoundingClientRect();
-  var ns = "http://w3.org";
+  var ns = "http://w3.org" + "/2000/svg";
 
   var i;
   for (i = 0; i < links.length; i++) {
@@ -375,6 +391,7 @@ function renderCables() {
     cableSvg.appendChild(lblB);
   }
 }
+
 
 window.addEventListener("resize", renderCables);
 
@@ -595,7 +612,7 @@ function processPCCommand(dev, trimmed) {
 }
 
 function executeShowCommand(dev, lower) {
-  if (lower === "sh ip int br" || lower === "show ip interface brief") {
+  if (lower === "sh ip int br" || lower === "show ip interface brief" || lower === "show ip int br") {
     printLine("Interface              IP-Address      OK? Method Status                Protocol");
     var keys = Object.keys(dev.interfaces);
     var i;
@@ -603,8 +620,9 @@ function executeShowCommand(dev, lower) {
       var k = keys.at(i);
       var itf = dev.interfaces[k];
       var ipStr = dev.type === "router" ? itf.ip : "unassigned";
-      var status = itf.adminUp ? "up" : "administratively down";
-      var proto = itf.adminUp ? "up" : "down";
+      var physUp = isInterfacePhysicallyUp(activeDeviceId, k);
+      var status = !itf.adminUp ? "administratively down" : "up";
+      var proto = (itf.adminUp && physUp) ? "up" : "down";
       printLine(
         padRight(k, 23) +
         padRight(ipStr, 16) +
@@ -616,6 +634,7 @@ function executeShowCommand(dev, lower) {
     }
     return true;
   }
+
 
   if (dev.type === "switch" && (lower === "sh vlan br" || lower === "show vlan brief" || lower === "sh vlan")) {
     printLine("");
@@ -690,7 +709,8 @@ function executeShowCommand(dev, lower) {
     for (i = 0; i < keys.length; i++) {
       var k = keys.at(i);
       var itf = dev.interfaces[k];
-      var st = itf.adminUp ? "connected" : "disabled";
+      var physUp = isInterfacePhysicallyUp(activeDeviceId, k);
+      var st = !itf.adminUp ? "disabled" : (physUp ? "connected" : "notconnect");
       var vl = itf.mode === "trunk" ? "trunk" : String(itf.accessVlan);
       printLine(
         padRight(itf.short, 10) +
@@ -703,6 +723,7 @@ function executeShowCommand(dev, lower) {
     }
     return true;
   }
+
 
   if (lower === "sh run" || lower === "show running-config") {
     printLine("Building configuration...\n");
@@ -967,14 +988,15 @@ function processCommand(rawInput) {
             var subK = allK.at(j);
             if (dev.interfaces[subK].parent === ifName) {
               dev.interfaces[subK].adminUp = true;
-            }
           }
         }
       }
       renderCables();
       return;
     }
+    }
     if (lower === "shut" || lower === "shutdown") {
+
       var i;
       for (i = 0; i < targetList.length; i++) {
         var ifName = targetList.at(i);

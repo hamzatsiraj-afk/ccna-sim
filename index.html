@@ -36,25 +36,32 @@
       <div id="canvas-area" class="canvas-area">
         <svg id="cable-svg" class="cable-svg"></svg>
 
-        <div id="node-R1" class="device-node router-node" style="left: 46%; top: 24px;" onclick="handleNodeClick('R1')">
+        <div id="node-R1" class="device-node router-node" style="left: 45%; top: 8px;" onclick="handleNodeClick('R1')">
           <div class="node-icon">R1</div>
           <div class="node-name">Router (2911)</div>
         </div>
 
-        <div id="node-SW1" class="device-node switch-node" style="left: 46%; top: 145px;" onclick="handleNodeClick('SW1')">
+        <div id="node-SW1" class="device-node switch-node" style="left: 45%; top: 82px;" onclick="handleNodeClick('SW1')">
           <div class="node-icon">SW1</div>
           <div class="node-name">Switch (2960)</div>
         </div>
 
-        <div id="node-PC1" class="device-node pc-node" style="left: 20%; top: 245px;" onclick="handleNodeClick('PC1')">
+        <div id="node-PC1" class="device-node pc-node" style="left: 20%; top: 156px;" onclick="handleNodeClick('PC1')">
           <div class="node-icon">PC1</div>
           <div class="node-name">PC1 (VLAN 10)</div>
         </div>
 
-        <div id="node-PC2" class="device-node pc-node" style="left: 72%; top: 245px;" onclick="handleNodeClick('PC2')">
+        <div id="node-PC2" class="device-node pc-node" style="left: 70%; top: 156px;" onclick="handleNodeClick('PC2')">
           <div class="node-icon">PC2</div>
           <div class="node-name">PC2 (VLAN 20)</div>
         </div>
+
+        <div id="port-picker" class="port-picker hidden">
+          <div id="port-picker-title" class="picker-title">Select Port</div>
+          <div id="port-picker-list" class="picker-list"></div>
+          <button class="picker-cancel" onclick="closePortPicker()">Cancel</button>
+        </div>
+
 
         <!-- Port Picker Popup -->
         <div id="port-picker" class="port-picker hidden">
@@ -63,6 +70,7 @@
           <button class="picker-cancel" onclick="closePortPicker()">Cancel</button>
         </div>
       </div>
+
     </section>
 
     <!-- BOTTOM: CISCO IOS / PC TERMINAL -->

@@ -26,7 +26,7 @@ body {
 
 /* TOPOLOGY PANEL */
 .topology-panel {
-  height: 365px;
+  height: 300px;
   background-color: #161b22;
   border: 1px solid #30363d;
   border-radius: 8px;
@@ -116,7 +116,7 @@ body {
 .device-node {
   position: absolute;
   width: 112px;
-  padding: 8px 6px;
+  padding: 5px 6px;
   background-color: #0d1117;
   border: 2px solid #30363d;
   border-radius: 8px;
@@ -172,20 +172,22 @@ body {
 
 /* PORT PICKER POPUP */
 .port-picker {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 220px;
-  max-height: 270px;
-  background-color: #010409;
-  border: 1px solid #388bfd;
-  border-radius: 6px;
-  padding: 10px;
-  z-index: 10;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 460px;
+  max-width: 92vw;
+  max-height: 85vh;
+  background-color: #0d1117;
+  border: 2px solid #388bfd;
+  border-radius: 8px;
+  padding: 14px;
+  z-index: 100;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+  gap: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
 }
 
 .port-picker.hidden {
@@ -194,15 +196,15 @@ body {
 
 .picker-title {
   color: #58a6ff;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: bold;
 }
 
 .picker-list {
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
 .picker-item {
@@ -210,10 +212,10 @@ body {
   color: #c9d1d9;
   border: 1px solid #30363d;
   border-radius: 4px;
-  padding: 5px 8px;
-  text-align: left;
+  padding: 6px 4px;
+  text-align: center;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -221,6 +223,7 @@ body {
   background-color: #1f6feb;
   color: #ffffff;
 }
+
 
 .picker-item:disabled {
   opacity: 0.45;
