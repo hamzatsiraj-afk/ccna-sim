@@ -1254,3 +1254,146 @@ cliInput.addEventListener("keydown", function(e) {
 
 switchDevice("R1");
 renderCables();
+/* ================= WEEK 4: MISSION AUTO-GRADER & SAVE/LOAD ================= */
+
+var missionOpen = false;
+
+function toggleMissionPanel() {
+  missionOpen = !missionOpen;
+  var drawer = document.getElementById("mission-drawer");
+  if (missionOpen) {
+    drawer.className = "mission-drawer";
+    evaluateMission();
+  } else {
+    drawer.className = "mission-drawer hidden";
+  }
+  renderCables();
+}
+
+
+function getMissionTasks() {
+  var r1 = devices["R1"];
+  var sw1 = devices["SW1"];
+  var pc1 = devices["PC1"].interfaces["FastEthernet0"];
+  var pc2 = devices["PC2"].interfaces["FastEthernet0"];
+
+  // 1. All 3 cables properly wired and link-up
+  var c1 = getLinkForPort("PC1", "FastEthernet0");
+  var c2 = getLinkForPort("PC2", "FastEthernet0");
+  var c3 = getLinkForPort("R1", "GigabitEthernet0/0");
+  var wiredOk = Boolean(
+    c1 && c1.peerDev === "SW1" && c1.link.validCable &&
+    c2 && c2.peerDev === "SW1" && c2.link.validCable &&
+    c3 && c3.peerDev === "SW1" && c3.link.validCable
+  );
+
+  // 2. VLAN 10 and VLAN 20 created on SW1
+  var vlansOk = Boolean(sw1.vlans["10"] && sw1.vlans["20"]);
+
+  // 3. PC1 and PC2 switch ports set to access mode in VLAN 10 & VLAN 20
+  var pc1PortOk = Boolean(
+    c1 && c1.peerDev === "SW1" &&
+    sw1.interfaces[c1.peerPort].mode === "access" &&
+    sw1.interfaces[c1.peerPort].accessVlan === 10
+  );
+  var pc2PortOk = Boolean(
+    c2 && c2.peerDev === "SW1" &&
+    sw1.interfaces[c2.peerPort].mode === "access" &&
+    sw1.interfaces[c2.peerPort].accessVlan === 20
+  );
+
+  // 4. SW1 uplink port to R1 configured as 802.1Q trunk
+  var trunkOk = Boolean(
+    c3 && c3.peerDev === "SW1" &&
+    sw1.interfaces[c3.peerPort].mode === "trunk"
+  );
+
+  // 5. R1 Gi0/0 enabled + Gi0/0.10 & Gi0/0.20 subinterfaces configured with dot1Q & IPs
+  var sub10 = r1.interfaces["GigabitEthernet0/0.10"];
+  var sub20 = r1.interfaces["GigabitEthernet0/0.20"];
+  var routerOk = Boolean(
+    r1.interfaces["GigabitEthernet0/0"].adminUp &&
+    sub10 && sub10.dot1q === 10 && sub10.ip !== "unassigned" &&
+    sub20 && sub20.dot1q === 20 && sub20.ip !== "unassigned"
+  );
+
+  // 6. PC1 & PC2 configured with valid IPs and default gateways
+  var pcsOk = Boolean(
+    pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
+    pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
+  );
+
+  // 7. End-to-end inter-VLAN ping works from PC1 to PC2
+  var pingOk = Boolean(pcsOk && canReachTarget("PC1", pc2.ip));
+
+  return new Array(
+    { label: "Wire PC1, PC2, and R1 Gi0/0 to SW1 with valid cables", done: wiredOk },
+    { label: "Create VLAN 10 and VLAN 20 on SW1", done: vlansOk },
+    { label: "Assign PC1's switch port to access VLAN 10", done: pc1PortOk },
+    { label: "Assign PC2's switch port to access VLAN 20", done: pc2PortOk },
+    { label: "Set SW1's uplink port to R1 as 'switchport mode trunk'", done: trunkOk },
+    { label: "Configure R1 Gi0/0.10 & Gi0/0.20 (dot1Q + IPs) & no shut Gi0/0", done: routerOk },
+    { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
+  );
+}
+
+function evaluateMission() {
+  var tasks = getMissionTasks();
+  var listEl = document.getElementById("mission-checklist");
+  var btnEl = document.getElementById("btn-toggle-mission");
+  if (!listEl || !btnEl) return;
+
+  listEl.innerHTML = "";
+  var completed = 0;
+  var i;
+  for (i = 0; i < tasks.length; i++) {
+    var t = tasks.at(i);
+    if (t.done) completed++;
+    var li = document.createElement("li");
+    li.className = t.done ? "task-done" : "";
+    li.textContent = (t.done ? "[✓] " : "[ ] ") + t.label;
+    listEl.appendChild(li);
+  }
+
+  btnEl.textContent = "Lab Mission (" + completed + "/" + tasks.length + ")";
+}
+
+function saveLabState() {
+  var snapshot = {
+    devices: devices,
+    links: links,
+    activeDeviceId: activeDeviceId
+  };
+  localStorage.setItem("ccna_sim_save_v1", JSON.stringify(snapshot));
+  cablingStatus.textContent = "Lab saved to browser storage!";
+}
+
+function loadLabState() {
+  var raw = localStorage.getItem("ccna_sim_save_v1");
+  if (!raw) {
+    cablingStatus.textContent = "No saved lab found in browser.";
+    return;
+  }
+  var snapshot = JSON.parse(raw);
+  devices = snapshot.devices;
+  links = snapshot.links;
+  switchDevice(snapshot.activeDeviceId || "R1");
+  renderCables();
+  evaluateMission();
+  cablingStatus.textContent = "Saved lab loaded successfully!";
+}
+
+// Re-grade mission automatically after every CLI command or auto-wire
+var _origProcessCommand = processCommand;
+processCommand = function(rawInput) {
+  _origProcessCommand(rawInput);
+  evaluateMission();
+};
+
+var _origAutoWireLab = autoWireLab;
+autoWireLab = function() {
+  _origAutoWireLab();
+  evaluateMission();
+};
+
+evaluateMission();

@@ -338,3 +338,89 @@ body {
 .ok-msg {
   color: #56d364;
 }
+/* MISSION DRAWER & HEADER CONTROLS */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mission-btn {
+  border-color: #238636;
+  color: #56d364;
+  font-weight: bold;
+}
+
+.mission-btn:hover {
+  background-color: #238636;
+  color: #ffffff;
+}
+
+.workspace-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.mission-drawer {
+  width: 350px;
+  max-width: 42%;
+  height: 100%;
+  overflow-y: auto;
+  background-color: #0d1117;
+  border-left: 1px solid #30363d;
+  padding: 12px;
+  flex-shrink: 0;
+}
+
+
+.mission-drawer.hidden {
+  display: none;
+}
+
+.mission-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.mission-tag {
+  background-color: #1f6feb;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-right: 6px;
+}
+
+.mission-story {
+  font-size: 0.76rem;
+  color: #8b949e;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+
+.mission-checklist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.76rem;
+}
+
+.mission-checklist li {
+  padding: 4px 6px;
+  border-radius: 4px;
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  color: #c9d1d9;
+}
+
+.mission-checklist li.task-done {
+  border-color: #238636;
+  color: #56d364;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
