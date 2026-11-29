@@ -1,7 +1,8 @@
 {
   "name": "CCNA Network Simulator",
   "short_name": "CCNA Sim",
-  "description": "Interactive Cisco IOS CLI, VLAN, and Topology Lab Simulator",
+  "description": "Interactive Network CLI, VLAN, and Topology Lab Simulator (Unofficial Study Tool)",
+: "Interactive Cisco IOS CLI, VLAN, and Topology Lab Simulator",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0d1117",

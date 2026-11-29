@@ -27,7 +27,7 @@ function createRouterState() {
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
-      { text: "Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4", cls: "" },
+      { text: • "RouterOS CLI Emulator, Version 15.1", cls: "" },
       { text: "Type '?' for available commands.\n", cls: "sys-msg" }
     )
   };
@@ -83,7 +83,7 @@ function createSwitchState() {
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
-      { text: "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE", cls: "" },
+      { text: "SwitchOS CLI Emulator, Version 15.0", cls: "" },
       { text: "Type '?' for available commands.\n", cls: "sys-msg" }
     )
   };
@@ -102,7 +102,7 @@ function createPCState(id, label) {
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
-      { text: label + " Packet Tracer PC Command Line 1.0", cls: "" },
+      { text: label + " Virtual PC Command Line 1.0", cls: "" },
       { text: "Type 'help' or 'ipconfig' to view/set IP settings.\n", cls: "sys-msg" }
     )
   };
