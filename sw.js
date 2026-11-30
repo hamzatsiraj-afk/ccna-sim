@@ -1,13 +1,14 @@
-var CACHE_NAME = "ccna-sim-cache-v8";
+var CACHE_NAME = "ccna-sim-cache-v9";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=8",
-  "./app.js",
+  "./style.css?v=9",
+  "./app.js?v=9",
   "./manifest.json"
 ];
 
 self.addEventListener("install", function(event) {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
       return cache.addAll(ASSETS);
@@ -15,10 +16,32 @@ self.addEventListener("install", function(event) {
   );
 });
 
+self.addEventListener("activate", function(event) {
+  event.waitUntil(
+    caches.keys().then(function(keys) {
+      return Promise.all(
+        keys.map(function(key) {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      );
+    }).then(function() {
+      return self.clients.claim();
+    })
+  );
+});
+
 self.addEventListener("fetch", function(event) {
   event.respondWith(
-    caches.match(event.request).then(function(cached) {
-      return cached || fetch(event.request);
+    fetch(event.request).then(function(response) {
+      var copy = response.clone();
+      caches.open(CACHE_NAME).then(function(cache) {
+        cache.put(event.request, copy);
+      });
+      return response;
+    }).catch(function() {
+      return caches.match(event.request);
     })
   );
 });
