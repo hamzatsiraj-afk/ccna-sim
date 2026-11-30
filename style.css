@@ -424,35 +424,40 @@ body {
   opacity: 0.85;
 }
 
-/* MOBILE FIT-TO-WIDTH & VERTICAL SCROLL (SWIPE UP/DOWN) */
+/* MOBILE FIT-TO-WIDTH & FULL-HEIGHT STACKED LAYOUT */
 @media (max-width: 932px) {
   html, body {
     width: 100% !important;
     max-width: 100vw !important;
+    min-height: 100dvh !important;
+    height: auto !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
-    height: auto !important;
-    display: block !important;
+    display: flex !important;
+    flex-direction: column !important;
     padding: 6px !important;
+    box-sizing: border-box !important;
   }
 
   .app-container {
     width: 100% !important;
     max-width: 100% !important;
+    min-height: calc(100dvh - 12px) !important;
     height: auto !important;
     display: flex !important;
     flex-direction: column !important;
+    justify-content: flex-start !important;
     gap: 8px !important;
   }
 
-  .topology-panel, .terminal-wrapper {
+  .topology-panel {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-  }
-
-  .topology-panel {
     height: auto !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    z-index: 2 !important;
   }
 
   .toolbar {
@@ -476,11 +481,13 @@ body {
   .workspace-body {
     flex-direction: column !important;
     width: 100% !important;
+    height: auto !important;
   }
 
   .canvas-area {
     width: 100% !important;
-    height: 205px !important;
+    height: 210px !important;
+    flex-shrink: 0 !important;
   }
 
   .device-node {
@@ -504,17 +511,17 @@ body {
 
   #node-SW1 {
     left: 39% !important;
-    top: 72px !important;
+    top: 74px !important;
   }
 
   #node-PC1 {
     left: 8% !important;
-    top: 138px !important;
+    top: 142px !important;
   }
 
   #node-PC2 {
     left: 68% !important;
-    top: 138px !important;
+    top: 142px !important;
   }
 
   .mission-drawer {
@@ -526,10 +533,24 @@ body {
     border-top: 1px solid #30363d !important;
   }
 
+  .terminal-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    min-height: 340px !important;
+    height: auto !important;
+    position: relative !important;
+    z-index: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
   .terminal-header {
     padding: 6px 8px !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
+    flex-shrink: 0 !important;
   }
 
   .device-btn {
@@ -537,26 +558,25 @@ body {
     font-size: 0.74rem !important;
   }
 
-  .terminal-wrapper {
-    min-width: 0 !important;
-    height: 320px !important;
-  }
-
   .terminal-output {
     min-width: 0 !important;
     width: 100% !important;
-    font-size: 0.68rem !important;
+    flex: 1 1 auto !important;
+    min-height: 220px !important;
+    font-size: 0.7rem !important;
     padding: 8px 10px !important;
     overflow-x: auto !important;
+    overflow-y: auto !important;
   }
 
   .terminal-input-line {
     min-width: 0 !important;
     width: 100% !important;
+    position: relative !important;
+    flex-shrink: 0 !important;
   }
 
   .cli-input {
     font-size: 16px !important;
   }
 }
-
