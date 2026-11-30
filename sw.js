@@ -2,7 +2,7 @@ var CACHE_NAME = "ccna-sim-cache-v8";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
+  "./style.css?v=8",
   "./app.js",
   "./manifest.json"
 ];
