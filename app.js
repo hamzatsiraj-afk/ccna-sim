@@ -27,9 +27,10 @@ function createRouterState() {
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
-      { text: • "RouterOS CLI Emulator, Version 15.1", cls: "" },
+      { text: "RouterOS CLI Emulator, Version 15.1", cls: "" },
       { text: "Type '?' for available commands.\n", cls: "sys-msg" }
     )
+
   };
 }
 
