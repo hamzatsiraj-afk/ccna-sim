@@ -424,3 +424,60 @@ body {
   text-decoration: line-through;
   opacity: 0.85;
 }
+/* MOBILE / IPHONE RESPONSIVE LAYOUT */
+@media (max-width: 768px) {
+  body {
+    height: auto;
+    min-height: 100vh;
+    align-items: flex-start;
+    padding: 6px;
+  }
+
+  .app-container {
+    height: auto;
+    min-height: 96vh;
+  }
+
+  .topology-panel {
+    height: auto;
+    min-height: 290px;
+  }
+
+  .workspace-body {
+    flex-direction: column;
+  }
+
+  .canvas-area {
+    min-height: 225px;
+  }
+
+  .device-node {
+    width: 84px;
+    padding: 4px;
+  }
+
+  .node-icon {
+    font-size: 0.82rem;
+  }
+
+  .node-name {
+    font-size: 0.65rem;
+  }
+
+  .mission-drawer {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 220px;
+    border-left: none;
+    border-top: 1px solid #30363d;
+  }
+
+  .terminal-wrapper {
+    min-height: 320px;
+  }
+
+  .cli-input {
+    font-size: 16px; /* Prevents iPhone Safari from auto-zooming in when typing */
+  }
+}
