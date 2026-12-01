@@ -403,6 +403,45 @@ function renderCables() {
   }
 }
 
+function animatePacket(hopIds, success) {
+  if (!cableSvg || !hopIds || hopIds.length < 2) return;
+  var canvasRect = document.getElementById("canvas-area").getBoundingClientRect();
+  var ns = "http://w3.org" + "/2000/svg";
+  var dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("r", "7");
+  dot.setAttribute("fill", success ? "#58a6ff" : "#f85149");
+  dot.setAttribute("stroke", "#ffffff");
+  dot.setAttribute("stroke-width", "2");
+  cableSvg.appendChild(dot);
+
+  var step = 0;
+  var progress = 0;
+
+  function tick() {
+    if (step >= hopIds.length - 1) {
+      if (dot.parentNode) dot.parentNode.removeChild(dot);
+      return;
+    }
+    var elA = document.getElementById("node-" + hopIds.at(step)).getBoundingClientRect();
+    var elB = document.getElementById("node-" + hopIds.at(step + 1)).getBoundingClientRect();
+    var x1 = elA.left - canvasRect.left + elA.width / 2;
+    var y1 = elA.top - canvasRect.top + elA.height / 2;
+    var x2 = elB.left - canvasRect.left + elB.width / 2;
+    var y2 = elB.top - canvasRect.top + elB.height / 2;
+
+    dot.setAttribute("cx", x1 + (x2 - x1) * progress);
+    dot.setAttribute("cy", y1 + (y2 - y1) * progress);
+
+    progress += 0.06;
+    if (progress >= 1) {
+      progress = 0;
+      step++;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+}
 
 window.addEventListener("resize", renderCables);
 
