@@ -799,6 +799,18 @@ function processPCCommand(dev, trimmed) {
     printLine("");
     printLine("Pinging " + targetIp + " with 32 bytes of data:");
     var reachable = targetIp === "127.0.0.1" || (nic.ip !== "0.0.0.0" && targetIp === nic.ip) || canReachTarget(dev.id, targetIp);
+        var otherPc = dev.id === "PC1" ? "PC2" : "PC1";
+    var isGatewayPing = targetIp === nic.gateway && nic.gateway !== "0.0.0.0";
+    if (reachable && targetIp !== "127.0.0.1" && targetIp !== nic.ip) {
+      if (isGatewayPing) {
+        animatePacket(new Array(dev.id, "SW1", "R1", "SW1", dev.id), true);
+      } else {
+        animatePacket(new Array(dev.id, "SW1", "R1", "SW1", otherPc, "SW1", "R1", "SW1", dev.id), true);
+      }
+    } else if (!reachable) {
+      animatePacket(new Array(dev.id, "SW1"), false);
+    }
+
     if (reachable) {
       printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
       printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
