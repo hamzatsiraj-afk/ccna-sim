@@ -1319,7 +1319,9 @@ function processCommand(rawInput) {
     printLine("% Invalid input detected at '^' marker.", "err-msg");
   }
 }
+}
 
+cliInput.addEventListener("keydown", function(e) {
 cliInput.addEventListener("keydown", function(e) {
   var dev = getDevice();
   if (e.key === "Enter") {
