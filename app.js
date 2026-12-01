@@ -1278,7 +1278,66 @@ function getMissionTasks() {
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
 
-  // 1. All 3 cables properly wired and link-up
+  if (currentMission === "mission2") {
+    var m2c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m2c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m2r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+    var m2r1 = getLinkForPort("R1", "GigabitEthernet0/1");
+
+    var m2WiredOk = Boolean(
+      m2c1 && m2c1.peerDev === "SW1" && m2c1.link.validCable &&
+      m2c2 && m2c2.peerDev === "SW1" && m2c2.link.validCable &&
+      m2r0 && m2r0.peerDev === "SW1" && m2r0.link.validCable &&
+      m2r1 && m2r1.peerDev === "SW1" && m2r1.link.validCable
+    );
+
+    var m2VlansOk = Boolean(sw1.vlans["10"] && sw1.vlans["20"]);
+
+    var m2Pc1Ok = Boolean(
+      m2c1 && m2c1.peerDev === "SW1" &&
+      sw1.interfaces[m2c1.peerPort].mode === "access" &&
+      sw1.interfaces[m2c1.peerPort].accessVlan === 10
+    );
+
+    var m2Pc2Ok = Boolean(
+      m2c2 && m2c2.peerDev === "SW1" &&
+      sw1.interfaces[m2c2.peerPort].mode === "access" &&
+      sw1.interfaces[m2c2.peerPort].accessVlan === 20
+    );
+
+    var m2UplinksOk = Boolean(
+      m2r0 && m2r0.peerDev === "SW1" &&
+      sw1.interfaces[m2r0.peerPort].mode === "access" &&
+      sw1.interfaces[m2r0.peerPort].accessVlan === 10 &&
+      m2r1 && m2r1.peerDev === "SW1" &&
+      sw1.interfaces[m2r1.peerPort].mode === "access" &&
+      sw1.interfaces[m2r1.peerPort].accessVlan === 20
+    );
+
+    var gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m2RouterOk = Boolean(
+      gi0.adminUp && gi0.ip !== "unassigned" &&
+      gi1.adminUp && gi1.ip !== "unassigned"
+    );
+
+    var m2PcsOk = Boolean(
+      pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
+      pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
+    );
+    var m2PingOk = Boolean(m2PcsOk && canReachTarget("PC1", pc2.ip));
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m2WiredOk },
+      { label: "Create VLAN 10 and VLAN 20 on SW1", done: m2VlansOk },
+      { label: "Assign PC1's switch port to access VLAN 10", done: m2Pc1Ok },
+      { label: "Assign PC2's switch port to access VLAN 20", done: m2Pc2Ok },
+      { label: "Set SW1 port for R1 Gi0/0 to VLAN 10 & R1 Gi0/1 to VLAN 20 (access)", done: m2UplinksOk },
+      { label: "Configure IPs and 'no shutdown' on R1 Gi0/0 and Gi0/1", done: m2RouterOk },
+      { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: m2PingOk }
+    );
+  }
+
   var c1 = getLinkForPort("PC1", "FastEthernet0");
   var c2 = getLinkForPort("PC2", "FastEthernet0");
   var c3 = getLinkForPort("R1", "GigabitEthernet0/0");
@@ -1288,10 +1347,8 @@ function getMissionTasks() {
     c3 && c3.peerDev === "SW1" && c3.link.validCable
   );
 
-  // 2. VLAN 10 and VLAN 20 created on SW1
   var vlansOk = Boolean(sw1.vlans["10"] && sw1.vlans["20"]);
 
-  // 3. PC1 and PC2 switch ports set to access mode in VLAN 10 & VLAN 20
   var pc1PortOk = Boolean(
     c1 && c1.peerDev === "SW1" &&
     sw1.interfaces[c1.peerPort].mode === "access" &&
@@ -1303,13 +1360,11 @@ function getMissionTasks() {
     sw1.interfaces[c2.peerPort].accessVlan === 20
   );
 
-  // 4. SW1 uplink port to R1 configured as 802.1Q trunk
   var trunkOk = Boolean(
     c3 && c3.peerDev === "SW1" &&
     sw1.interfaces[c3.peerPort].mode === "trunk"
   );
 
-  // 5. R1 Gi0/0 enabled + Gi0/0.10 & Gi0/0.20 subinterfaces configured with dot1Q & IPs
   var sub10 = r1.interfaces["GigabitEthernet0/0.10"];
   var sub20 = r1.interfaces["GigabitEthernet0/0.20"];
   var routerOk = Boolean(
@@ -1318,13 +1373,11 @@ function getMissionTasks() {
     sub20 && sub20.dot1q === 20 && sub20.ip !== "unassigned"
   );
 
-  // 6. PC1 & PC2 configured with valid IPs and default gateways
   var pcsOk = Boolean(
     pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
     pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
   );
 
-  // 7. End-to-end inter-VLAN ping works from PC1 to PC2
   var pingOk = Boolean(pcsOk && canReachTarget("PC1", pc2.ip));
 
   return new Array(
