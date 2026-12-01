@@ -1424,10 +1424,12 @@ function evaluateMission() {
 
 function saveLabState() {
   var snapshot = {
+    currentMission: currentMission,
     devices: devices,
     links: links,
     activeDeviceId: activeDeviceId
   };
+
   localStorage.setItem("ccna_sim_save_v1", JSON.stringify(snapshot));
   cablingStatus.textContent = "Lab saved to browser storage!";
 }
