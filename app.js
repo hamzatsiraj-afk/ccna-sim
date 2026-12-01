@@ -1320,8 +1320,7 @@ function processCommand(rawInput) {
   }
 }
 }
-
-cliInput.addEventListener("keydown", function(e) {
+}
 cliInput.addEventListener("keydown", function(e) {
   var dev = getDevice();
   if (e.key === "Enter") {
