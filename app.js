@@ -1,3 +1,4 @@
+var currentMission = "mission1";
 var terminalOutput = document.getElementById("terminal-output");
 var cliInput = document.getElementById("cli-input");
 var promptEl = document.getElementById("prompt");

@@ -9,6 +9,7 @@ var ASSETS = [
 
 
 
+
 self.addEventListener("install", function(event) {
   self.skipWaiting();
   event.waitUntil(
