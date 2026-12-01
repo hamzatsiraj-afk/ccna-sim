@@ -986,6 +986,11 @@ function executeShowCommand(dev, lower) {
 
   return false;
 }
+function processCommand(rawInput) {
+  var dev = getDevice();
+  var trimmed = rawInput.trim();
+  printLine(getPromptString(dev) + " " + rawInput);
+  if (trimmed === "") return;
 
   if (trimmed.toLowerCase() === "clear" || trimmed.toLowerCase() === "cls") {
     dev.lines = new Array();
@@ -1203,14 +1208,16 @@ function executeShowCommand(dev, lower) {
           for (j = 0; j < allK.length; j++) {
             var subK = allK.at(j);
             if (dev.interfaces[subK].parent === ifName) {
+            if (dev.interfaces[subK].parent === ifName) {
               dev.interfaces[subK].adminUp = true;
+            }
           }
         }
       }
       renderCables();
       return;
     }
-    }
+
     if (lower === "shut" || lower === "shutdown") {
 
       var i;
