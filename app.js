@@ -637,6 +637,31 @@ function findRouterInterfaceForVlan(vlanId) {
   }
   return null;
 }
+function canRouterReachTarget(dev, targetIp) {
+  if (dev.type !== "router") return false;
+  var rKeys = Object.keys(dev.interfaces);
+  var i;
+  for (i = 0; i < rKeys.length; i++) {
+    var rk = rKeys.at(i);
+    var rItf = dev.interfaces[rk];
+    if (rItf.adminUp && rItf.ip === targetIp && isInterfacePhysicallyUp(dev.id, rk)) {
+      return true;
+    }
+  }
+  var pcIds = new Array("PC1", "PC2");
+  var p;
+  for (p = 0; p < pcIds.length; p++) {
+    var pcId = pcIds.at(p);
+    var pc = devices[pcId];
+    var nic = pc.interfaces["FastEthernet0"];
+    if (nic.ip === targetIp && nic.gateway !== "0.0.0.0") {
+      if (canReachTarget(pcId, nic.gateway)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 function canReachTarget(srcPcId, targetIp) {
   var srcPc = devices[srcPcId];
