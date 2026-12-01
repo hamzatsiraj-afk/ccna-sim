@@ -1441,6 +1441,10 @@ function loadLabState() {
     return;
   }
   var snapshot = JSON.parse(raw);
+  var savedMission = snapshot.currentMission || "mission1";
+  var selectEl = document.getElementById("mission-select");
+  if (selectEl) selectEl.value = savedMission;
+  switchMission(savedMission);
   devices = snapshot.devices;
   links = snapshot.links;
   switchDevice(snapshot.activeDeviceId || "R1");
@@ -1448,6 +1452,7 @@ function loadLabState() {
   evaluateMission();
   cablingStatus.textContent = "Saved lab loaded successfully!";
 }
+
 
 // Re-grade mission automatically after every CLI command or auto-wire
 var _origProcessCommand = processCommand;
