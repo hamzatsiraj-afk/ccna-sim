@@ -1045,6 +1045,13 @@ function executeShowCommand(dev, lower) {
       printLine("Type escape sequence to abort.");
       printLine("Sending 5, 100-byte ICMP Echos to " + target + ", timeout is 2 seconds:");
       var ok = canRouterReachTarget(dev, target);
+           var dstPc = devices["PC2"].interfaces["FastEthernet0"].ip === target ? "PC2" : "PC1";
+      if (ok) {
+        animatePacket(new Array("R1", "SW1", dstPc, "SW1", "R1"), true);
+      } else {
+        animatePacket(new Array("R1", "SW1"), false);
+      }
+
       if (ok) {
         printLine("!!!!!", "ok-msg");
         printLine("Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/4 ms");
