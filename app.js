@@ -777,42 +777,28 @@ function executeShowCommand(dev, lower) {
     }
     return true;
   }
-
-
-  if (dev.type === "switch" && (lower === "sh vlan br" || lower === "show vlan brief" || lower === "sh vlan")) {
+  if (dev.type === "router" && (lower === "sh ip route" || lower === "show ip route")) {
+    printLine("Codes: C - connected, L - local, S - static");
     printLine("");
-    printLine("VLAN Name                             Status    Ports");
-    printLine("---- -------------------------------- --------- -------------------------------");
-
-    var vlanIds = Object.keys(dev.vlans).sort(function(a, b) {
-      return parseInt(a, 10) - parseInt(b, 10);
-    });
-
-    var i;
-    for (i = 0; i < vlanIds.length; i++) {
-      var vidStr = vlanIds.at(i);
-      var vObj = dev.vlans[vidStr];
-      var assignedPorts = new Array();
-      var ifKeys = Object.keys(dev.interfaces);
-      var j;
-      for (j = 0; j < ifKeys.length; j++) {
-        var ik = ifKeys.at(j);
-        var ifaceObj = dev.interfaces[ik];
-        if (ifaceObj.mode !== "trunk" && String(ifaceObj.accessVlan) === vidStr) {
-          assignedPorts.push(ifaceObj.short);
-        }
+    var rKeys = Object.keys(dev.interfaces);
+    var rIdx;
+    var hasRoutes = false;
+    for (rIdx = 0; rIdx < rKeys.length; rIdx++) {
+      var rk = rKeys.at(rIdx);
+      var rItf = dev.interfaces[rk];
+      if (rItf.adminUp && rItf.ip !== "unassigned" && isInterfacePhysicallyUp(activeDeviceId, rk)) {
+        hasRoutes = true;
+        printLine("C    " + rItf.ip + " (" + rItf.mask + ") is directly connected, " + rk);
+        printLine("L    " + rItf.ip + "/32 is directly connected, " + rk);
       }
-
-      printLine(
-        padRight(vObj.id, 5) +
-        padRight(vObj.name, 33) +
-        padRight(vObj.status, 10) +
-        assignedPorts.join(", ")
-      );
+    }
+    if (!hasRoutes) {
+      printLine("Gateway of last resort is not set");
     }
     printLine("");
     return true;
   }
+
 
   if (dev.type === "switch" && (lower === "sh int trunk" || lower === "show interfaces trunk")) {
     printLine("");
@@ -925,12 +911,12 @@ function executeShowCommand(dev, lower) {
   return false;
 }
 
-function processCommand(rawInput) {
-  var dev = getDevice();
-  var trimmed = rawInput.trim();
-  printLine(getPromptString(dev) + " " + rawInput);
+  if (trimmed.toLowerCase() === "clear" || trimmed.toLowerCase() === "cls") {
+    dev.lines = new Array();
+    renderTerminal();
+    return;
+  }
 
-  if (trimmed === "") return;
 
   dev.history.push(trimmed);
   dev.historyIndex = dev.history.length;
@@ -974,20 +960,25 @@ function processCommand(rawInput) {
       updatePrompt();
       return;
     }
-    if (lower === "conf t" || lower === "configure terminal") {
-      dev.mode = "config";
-      updatePrompt();
-      printLine("Enter configuration commands, one per line.  End with CNTL/Z.");
+    if (lower.indexOf("ping ") === 0) {
+      var target = trimmed.substring(5).trim();
+      if (!target) {
+        printLine("% Incomplete command.", "err-msg");
+        return;
+      }
+      printLine("Type escape sequence to abort.");
+      printLine("Sending 5, 100-byte ICMP Echos to " + target + ", timeout is 2 seconds:");
+      var ok = canRouterReachTarget(dev, target);
+      if (ok) {
+        printLine("!!!!!", "ok-msg");
+        printLine("Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/4 ms");
+      } else {
+        printLine(".....", "err-msg");
+        printLine("Success rate is 0 percent (0/5)");
+      }
       return;
     }
-    if (lower === "wr" || lower === "write" || lower === "copy run start" || lower === "copy running-config startup-config") {
-      printLine("Building configuration...\n[OK]");
-      return;
-    }
-    if (executeShowCommand(dev, lower)) return;
-    printLine("% Invalid input detected at '^' marker.", "err-msg");
-    return;
-  }
+
 
   if (dev.mode === "config") {
     if (lower === "exit" || lower === "end") {
