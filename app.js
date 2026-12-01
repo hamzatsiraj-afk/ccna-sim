@@ -1565,5 +1565,6 @@ autoWireLab = function() {
   _origAutoWireLab();
   evaluateMission();
 };
+switchDevice("R1");
 
 evaluateMission();
