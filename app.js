@@ -1074,6 +1074,17 @@ function processCommand(rawInput) {
   }
 
   if (dev.mode === "priv") {
+        if (trimmed === "?") {
+      printLine("  configure terminal   Enter configuration mode");
+      printLine("  disable              Turn off privileged commands");
+      printLine("  ping <ip>            Send echo messages");
+      printLine("  show running-config  Current operating configuration");
+      printLine("  show ip route        IP routing table");
+      printLine("  show ip ospf         OSPF information");
+      printLine("  show ip protocols    IP routing protocol process parameters");
+      printLine("  show vlan brief      VTP VLAN status");
+      return;
+    }
     if (lower === "disable") {
       dev.mode = "user";
       updatePrompt();
