@@ -1262,6 +1262,61 @@ function processCommand(rawInput) {
     printLine("% Invalid input detected at '^' marker.", "err-msg");
     return;
   }
+    if (dev.mode === "dhcp-config") {
+    var pool = dev.dhcp.pools[dev.dhcp.currentPool];
+    if (trimmed === "?") {
+      printLine("  network <net> <mask>    Network number and mask");
+      printLine("  default-router <ip>     Default routers");
+      printLine("  dns-server <ip>         DNS servers");
+      printLine("  exit                    Exit from DHCP pool configuration mode");
+      printLine("  end                     Exit from configure mode");
+      return;
+    }
+    if (lower === "exit") {
+      dev.dhcp.currentPool = null;
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.dhcp.currentPool = null;
+      dev.mode = "priv";
+      updatePrompt();
+      printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
+      return;
+    }
+    if (lower.indexOf("network ") === 0) {
+      var nParts = trimmed.substring(8).trim().split(/\s+/);
+      if (nParts.length === 2 && isValidIp(nParts.at(0)) && isValidMask(nParts.at(1))) {
+        pool.network = nParts.at(0);
+        pool.mask = nParts.at(1);
+        return;
+      }
+      printLine("% Invalid network or subnet mask.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("default-router ") === 0) {
+      var gwIp = trimmed.substring(15).trim();
+      if (isValidIp(gwIp)) {
+        pool.defaultRouter = gwIp;
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("dns-server ") === 0) {
+      var dnsIp = trimmed.substring(11).trim();
+      if (isValidIp(dnsIp)) {
+        pool.dnsServer = dnsIp;
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
   if (dev.mode === "config-router") {
     if (lower === "exit") {
       dev.mode = "config";
