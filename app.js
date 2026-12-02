@@ -514,6 +514,7 @@ function getPromptString(dev) {
   if (dev.mode === "config-if-range") return dev.hostname + "(config-if-range)#";
   if (dev.mode === "config-vlan") return dev.hostname + "(config-vlan)#";
     if (dev.mode === "config-router") return dev.hostname + "(config-router)#";
+      if (dev.mode === "dhcp-config") return dev.hostname + "(dhcp-config)#";
   return dev.hostname + ">";
 }
 
@@ -1774,7 +1775,7 @@ function loadLabState() {
     if (devices.R1 && !devices.R1.dhcp) {
     devices.R1.dhcp = { excluded: new Array(), pools: {}, bindings: new Array(), currentPool: null };
   }
-  
+
   links = snapshot.links;
   switchDevice(snapshot.activeDeviceId || "R1");
   renderCables();
