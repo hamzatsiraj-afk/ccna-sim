@@ -479,6 +479,19 @@ function renderTerminal() {
   }
   terminalOutput.scrollTop = terminalOutput.scrollHeight;
 }
+function isValidIp(ip) {
+  if (!ip) return false;
+  var octets = ip.split(".");
+  if (octets.length !== 4) return false;
+  var i;
+  for (i = 0; i < 4; i++) {
+    var part = octets.at(i);
+    if (part.length === 0) return false;
+    var num = parseInt(part, 10);
+    if (isNaN(num) || num < 0 || num > 255 || String(num) !== part) return false;
+  }
+  return true;
+}
 
 function printLine(text, cls) {
   var dev = getDevice();
