@@ -1277,6 +1277,8 @@ function processCommand(rawInput) {
       printLine("  show ip route        IP routing table");
       printLine("  show ip ospf         OSPF information");
       printLine("  show ip protocols    IP routing protocol process parameters");
+            printLine("  show ip dhcp binding DHCP address bindings");
+      printLine("  show ip dhcp pool    DHCP pools information");
       printLine("  show vlan brief      VTP VLAN status");
       return;
     }
