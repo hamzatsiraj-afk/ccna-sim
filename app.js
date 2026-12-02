@@ -886,6 +886,50 @@ function processPCCommand(dev, trimmed) {
     printLine("");
     return;
   }
+  if (lower === "ipconfig /release") {
+    nic.ip = "0.0.0.0";
+    nic.mask = "0.0.0.0";
+    nic.gateway = "0.0.0.0";
+    nic.dhcpObtained = false;
+    var r1Rel = devices["R1"];
+    if (r1Rel && r1Rel.dhcp) {
+      var keep = new Array();
+      var bi;
+      for (bi = 0; bi < r1Rel.dhcp.bindings.length; bi++) {
+        if (r1Rel.dhcp.bindings.at(bi).client !== dev.id) {
+          keep.push(r1Rel.dhcp.bindings.at(bi));
+        }
+      }
+      r1Rel.dhcp.bindings = keep;
+    }
+    printLine("IPv4 address released for FastEthernet0.", "sys-msg");
+    return;
+  }
+
+  if (lower === "ipconfig /renew") {
+    printLine("Discovering DHCP server on FastEthernet0...");
+    var lease = requestDhcpLease(dev);
+    if (lease) {
+      nic.ip = lease.ip;
+      nic.mask = lease.mask;
+      nic.gateway = lease.gateway;
+      nic.dhcpObtained = true;
+      animatePacket(new Array(dev.id, "SW1", "R1", "SW1", dev.id), true);
+      printLine("");
+      printLine("DHCP Lease Obtained on FastEthernet0:", "ok-msg");
+      printLine("   IPv4 Address. . . . . . . . . . . : " + nic.ip);
+      printLine("   Subnet Mask . . . . . . . . . . . : " + nic.mask);
+      printLine("   Default Gateway . . . . . . . . . : " + nic.gateway);
+      if (lease.dns) {
+        printLine("   DNS Server. . . . . . . . . . . . : " + lease.dns);
+      }
+      printLine("");
+      return;
+    }
+    animatePacket(new Array(dev.id, "SW1"), false);
+    printLine("An error occurred while renewing interface FastEthernet0 : unable to contact your DHCP server.", "err-msg");
+    return;
+  }
 
   if (lower.indexOf("ipconfig ") === 0) {
     var parts = trimmed.split(/\s+/);
