@@ -871,6 +871,8 @@ function processPCCommand(dev, trimmed) {
     printLine("PC Commands:");
     printLine("  ipconfig                         Display current IP configuration");
     printLine("  ipconfig <ip> <mask> <gateway>   Configure static IPv4 settings");
+        printLine("  ipconfig /renew                  Request an IPv4 address from DHCP");
+    printLine("  ipconfig /release                Release current DHCP IPv4 lease");
     printLine("  ping <ip>                        Send ICMP echo requests to a target");
     return;
   }
