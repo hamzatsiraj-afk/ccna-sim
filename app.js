@@ -1491,6 +1491,64 @@ function getMissionTasks() {
   var sw1 = devices["SW1"];
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
+  if (currentMission === "mission3") {
+    var m3c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m3c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m3r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+    var m3r1 = getLinkForPort("R1", "GigabitEthernet0/1");
+
+    var m3WiredOk = Boolean(
+      m3c1 && m3c1.peerDev === "SW1" && m3c1.link.validCable &&
+      m3c2 && m3c2.peerDev === "SW1" && m3c2.link.validCable &&
+      m3r0 && m3r0.peerDev === "SW1" && m3r0.link.validCable &&
+      m3r1 && m3r1.peerDev === "SW1" && m3r1.link.validCable
+    );
+
+    var m3SwitchOk = Boolean(
+      sw1.vlans["10"] && sw1.vlans["20"] &&
+      m3c1 && m3c1.peerDev === "SW1" && sw1.interfaces[m3c1.peerPort].mode === "access" && sw1.interfaces[m3c1.peerPort].accessVlan === 10 &&
+      m3c2 && m3c2.peerDev === "SW1" && sw1.interfaces[m3c2.peerPort].mode === "access" && sw1.interfaces[m3c2.peerPort].accessVlan === 20 &&
+      m3r0 && m3r0.peerDev === "SW1" && sw1.interfaces[m3r0.peerPort].mode === "access" && sw1.interfaces[m3r0.peerPort].accessVlan === 10 &&
+      m3r1 && m3r1.peerDev === "SW1" && sw1.interfaces[m3r1.peerPort].mode === "access" && sw1.interfaces[m3r1.peerPort].accessVlan === 20
+    );
+
+    var m3Gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var m3Gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m3RouterIfacesOk = Boolean(
+      m3Gi0.adminUp && m3Gi0.ip !== "unassigned" &&
+      m3Gi1.adminUp && m3Gi1.ip !== "unassigned"
+    );
+
+    var m3OspfProcOk = Boolean(
+      r1.ospf && r1.ospf.processId !== null && r1.ospf.routerId !== ""
+    );
+
+    var area0Count = 0;
+    if (r1.ospf && r1.ospf.networks) {
+      var oi;
+      for (oi = 0; oi < r1.ospf.networks.length; oi++) {
+        if (r1.ospf.networks.at(oi).area === "0") {
+          area0Count++;
+        }
+      }
+    }
+    var m3OspfNetsOk = Boolean(area0Count >= 2);
+
+    var m3PcsOk = Boolean(
+      pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
+      pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
+    );
+    var m3PingOk = Boolean(m3PcsOk && canReachTarget("PC1", pc2.ip));
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m3WiredOk },
+      { label: "Configure VLAN 10 & 20 access ports on SW1 (PCs + R1 uplinks)", done: m3SwitchOk },
+      { label: "Configure IPs and 'no shutdown' on R1 Gi0/0 and Gi0/1", done: m3RouterIfacesOk },
+      { label: "Start OSPF on R1 ('router ospf 1') and set 'router-id'", done: m3OspfProcOk },
+      { label: "Advertise both subnets in OSPF Area 0 ('network ... area 0')", done: m3OspfNetsOk },
+      { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: m3PingOk }
+    );
+  }
 
   if (currentMission === "mission2") {
     var m2c1 = getLinkForPort("PC1", "FastEthernet0");
