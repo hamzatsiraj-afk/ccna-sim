@@ -499,6 +499,7 @@ function getPromptString(dev) {
   if (dev.mode === "config-subif") return dev.hostname + "(config-subif)#";
   if (dev.mode === "config-if-range") return dev.hostname + "(config-if-range)#";
   if (dev.mode === "config-vlan") return dev.hostname + "(config-vlan)#";
+    if (dev.mode === "config-router") return dev.hostname + "(config-router)#";
   return dev.hostname + ">";
 }
 
