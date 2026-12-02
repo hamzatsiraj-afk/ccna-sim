@@ -1771,6 +1771,10 @@ function loadLabState() {
   if (devices.R2 && !devices.R2.ospf) {
     devices.R2.ospf = { enabled: false, processId: 1, routerId: "", networks: new Array() };
   }
+    if (devices.R1 && !devices.R1.dhcp) {
+    devices.R1.dhcp = { excluded: new Array(), pools: {}, bindings: new Array(), currentPool: null };
+  }
+  
   links = snapshot.links;
   switchDevice(snapshot.activeDeviceId || "R1");
   renderCables();
