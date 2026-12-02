@@ -1807,6 +1807,65 @@ function getMissionTasks() {
   var sw1 = devices["SW1"];
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
+    if (currentMission === "mission4") {
+    var m4c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m4c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m4r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+    var m4r1 = getLinkForPort("R1", "GigabitEthernet0/1");
+
+    var m4WiredOk = Boolean(
+      m4c1 && m4c1.peerDev === "SW1" && m4c1.link.validCable &&
+      m4c2 && m4c2.peerDev === "SW1" && m4c2.link.validCable &&
+      m4r0 && m4r0.peerDev === "SW1" && m4r0.link.validCable &&
+      m4r1 && m4r1.peerDev === "SW1" && m4r1.link.validCable
+    );
+
+    var m4SwitchOk = Boolean(
+      sw1.vlans["10"] && sw1.vlans["20"] &&
+      m4c1 && m4c1.peerDev === "SW1" && sw1.interfaces[m4c1.peerPort].mode === "access" && sw1.interfaces[m4c1.peerPort].accessVlan === 10 &&
+      m4c2 && m4c2.peerDev === "SW1" && sw1.interfaces[m4c2.peerPort].mode === "access" && sw1.interfaces[m4c2.peerPort].accessVlan === 20 &&
+      m4r0 && m4r0.peerDev === "SW1" && sw1.interfaces[m4r0.peerPort].mode === "access" && sw1.interfaces[m4r0.peerPort].accessVlan === 10 &&
+      m4r1 && m4r1.peerDev === "SW1" && sw1.interfaces[m4r1.peerPort].mode === "access" && sw1.interfaces[m4r1.peerPort].accessVlan === 20
+    );
+
+    var m4Gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var m4Gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m4RouterOk = Boolean(
+      m4Gi0.adminUp && m4Gi0.ip !== "unassigned" &&
+      m4Gi1.adminUp && m4Gi1.ip !== "unassigned"
+    );
+
+    var m4ExclOk = Boolean(r1.dhcp && r1.dhcp.excluded && r1.dhcp.excluded.length >= 2);
+
+    var validPools = 0;
+    if (r1.dhcp && r1.dhcp.pools) {
+      var dpKeys = Object.keys(r1.dhcp.pools);
+      var dpi;
+      for (dpi = 0; dpi < dpKeys.length; dpi++) {
+        var dp = r1.dhcp.pools[dpKeys.at(dpi)];
+        if (dp.network && dp.mask && dp.defaultRouter) {
+          validPools++;
+        }
+      }
+    }
+    var m4PoolsOk = Boolean(validPools >= 2);
+
+    var m4DhcpPcsOk = Boolean(
+      pc1.dhcpObtained && pc1.ip !== "0.0.0.0" &&
+      pc2.dhcpObtained && pc2.ip !== "0.0.0.0"
+    );
+    var m4PingOk = Boolean(m4DhcpPcsOk && canReachTarget("PC1", pc2.ip));
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m4WiredOk },
+      { label: "Configure VLAN 10 & 20 access ports on SW1 (PCs + R1 uplinks)", done: m4SwitchOk },
+      { label: "Configure IPs and 'no shutdown' on R1 Gi0/0 and Gi0/1", done: m4RouterOk },
+      { label: "Exclude gateway IPs on R1 ('ip dhcp excluded-address ...')", done: m4ExclOk },
+      { label: "Create 2 DHCP pools on R1 ('network' & 'default-router')", done: m4PoolsOk },
+      { label: "Renew DHCP leases on PC1 & PC2 ('ipconfig /renew') and ping", done: m4PingOk }
+    );
+  }
+
   if (currentMission === "mission3") {
     var m3c1 = getLinkForPort("PC1", "FastEthernet0");
     var m3c2 = getLinkForPort("PC2", "FastEthernet0");
