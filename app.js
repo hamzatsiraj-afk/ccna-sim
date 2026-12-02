@@ -1485,6 +1485,28 @@ function toggleMissionPanel() {
   renderCables();
 }
 
+function switchMission(missionId) {
+  currentMission = missionId || "mission1";
+  var tagEl = document.querySelector(".mission-tag");
+  var titleEl = document.getElementById("mission-title");
+  var storyEl = document.getElementById("mission-story");
+
+  if (currentMission === "mission3") {
+    if (tagEl) tagEl.textContent = "MISSION 03";
+    if (titleEl) titleEl.textContent = "Operation: OSPF Single-Area Routing";
+    if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1 (VLAN 10 & 20), assign R1 interface IPs, enable OSPFv2 Process 1 with a Router-ID, and advertise both networks in Area 0.";
+  } else if (currentMission === "mission2") {
+    if (tagEl) tagEl.textContent = "MISSION 02";
+    if (titleEl) titleEl.textContent = "Operation: Static Routing";
+    if (storyEl) storyEl.textContent = "Connect R1 Gi0/0 (VLAN 10) and Gi0/1 (VLAN 20) to SW1 using dedicated access uplinks and verify full Layer 3 reachability between PC1 and PC2.";
+  } else {
+    if (tagEl) tagEl.textContent = "MISSION 01";
+    if (titleEl) titleEl.textContent = "Operation: Router-on-a-Stick";
+    if (storyEl) storyEl.textContent = "Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs & 802.1Q trunking, and establish inter-VLAN routing on R1.";
+  }
+
+  evaluateMission();
+}
 
 function getMissionTasks() {
   var r1 = devices["R1"];
