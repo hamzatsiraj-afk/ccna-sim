@@ -1287,6 +1287,12 @@ function processCommand(rawInput) {
       updatePrompt();
       return;
     }
+        if (lower === "conf t" || lower === "configure terminal") {
+      dev.mode = "config";
+      updatePrompt();
+      printLine("Enter configuration commands, one per line.  End with CNTL/Z.");
+      return;
+    }
     if (lower.indexOf("ping ") === 0) {
       var target = trimmed.substring(5).trim();
       if (!target) {
