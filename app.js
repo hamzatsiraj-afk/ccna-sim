@@ -1730,6 +1730,12 @@ function loadLabState() {
   if (selectEl) selectEl.value = savedMission;
   switchMission(savedMission);
   devices = snapshot.devices;
+    if (devices.R1 && !devices.R1.ospf) {
+    devices.R1.ospf = { enabled: false, processId: 1, routerId: "", networks: new Array() };
+  }
+  if (devices.R2 && !devices.R2.ospf) {
+    devices.R2.ospf = { enabled: false, processId: 1, routerId: "", networks: new Array() };
+  }
   links = snapshot.links;
   switchDevice(snapshot.activeDeviceId || "R1");
   renderCables();
