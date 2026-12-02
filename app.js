@@ -531,6 +531,7 @@ function updatePrompt() {
   else if (dev.mode === "config-if-range") label = "Interface Range Config";
   else if (dev.mode === "config-vlan") label = "VLAN Config";
     else if (dev.mode === "config-router") label = "Router OSPF Config";
+      else if (dev.mode === "dhcp-config") label = "DHCP Pool Config";
   modeBadge.textContent = label;
 }
 
