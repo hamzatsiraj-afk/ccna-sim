@@ -1087,6 +1087,19 @@ function processCommand(rawInput) {
       printLine("% Invalid hostname.", "err-msg");
       return;
     }
+        if (dev.type === "router" && lower.indexOf("router ospf ") === 0) {
+      var pidStr = trimmed.substring(12).trim();
+      var pid = parseInt(pidStr, 10);
+      if (!isNaN(pid) && pid >= 1 && pid <= 65535 && String(pid) === pidStr) {
+        dev.ospf.processId = pid;
+        dev.mode = "config-router";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid OSPF process ID.", "err-msg");
+      return;
+    }
+
     if (dev.type === "switch" && lower.indexOf("vlan ") === 0) {
       var vNumStr = trimmed.substring(5).trim();
       var vNum = parseInt(vNumStr, 10);
