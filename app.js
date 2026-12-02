@@ -1197,6 +1197,9 @@ function executeShowCommand(dev, lower) {
         } else {
           printLine(" no ip address");
         }
+                if (itf.helperAddress) {
+          printLine(" ip helper-address " + itf.helperAddress);
+        }
         if (!itf.isSub && !itf.adminUp) {
           printLine(" shutdown");
         }
