@@ -514,6 +514,7 @@ function updatePrompt() {
   else if (dev.mode === "config-subif") label = "Subinterface Config";
   else if (dev.mode === "config-if-range") label = "Interface Range Config";
   else if (dev.mode === "config-vlan") label = "VLAN Config";
+    else if (dev.mode === "config-router") label = "Router OSPF Config";
   modeBadge.textContent = label;
 }
 
