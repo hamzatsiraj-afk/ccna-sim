@@ -1178,6 +1178,51 @@ function processCommand(rawInput) {
     printLine("% Invalid input detected at '^' marker.", "err-msg");
     return;
   }
+  if (dev.mode === "config-router") {
+    if (lower === "exit") {
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.mode = "priv";
+      updatePrompt();
+      printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
+      return;
+    }
+    if (lower.indexOf("router-id ") === 0) {
+      var rid = trimmed.substring(10).trim();
+      if (isValidIp(rid)) {
+        dev.ospf.routerId = rid;
+        return;
+      }
+      printLine("% Invalid router-id IPv4 address.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("network ") === 0) {
+      var nParts = trimmed.split(/\s+/);
+      if (nParts.length === 5 && nParts.at(3).toLowerCase() === "area" && isValidIp(nParts.at(1)) && isValidIp(nParts.at(2))) {
+        dev.ospf.networks.push({ net: nParts.at(1), wildcard: nParts.at(2), area: nParts.at(4) });
+        return;
+      }
+      printLine("% Incomplete or invalid network command. Use: network <ip> <wildcard> area <id>", "err-msg");
+      return;
+    }
+    if (lower.indexOf("passive-interface ") === 0) {
+      var pRaw = trimmed.substring(18).trim();
+      var pNorm = normalizeInterface(dev, pRaw);
+      if (pNorm) {
+        if (dev.ospf.passiveIfaces.indexOf(pNorm) === -1) {
+          dev.ospf.passiveIfaces.push(pNorm);
+        }
+        return;
+      }
+      printLine("% Invalid interface.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
 
   if (dev.mode === "config-if" || dev.mode === "config-subif" || dev.mode === "config-if-range") {
     var targetList = dev.mode === "config-if-range" ? dev.ifaceRange : new Array(dev.currentIface);
