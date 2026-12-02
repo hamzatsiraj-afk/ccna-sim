@@ -774,6 +774,94 @@ function canReachTarget(srcPcId, targetIp) {
 
   return false;
 }
+function isIpExcluded(r1, ipStr) {
+  var targetNum = ipToInt(ipStr);
+  var i;
+  for (i = 0; i < r1.dhcp.excluded.length; i++) {
+    var ex = r1.dhcp.excluded.at(i);
+    var sNum = ipToInt(ex.start);
+    var eNum = ipToInt(ex.end);
+    if (targetNum >= sNum && targetNum <= eNum) return true;
+  }
+  return false;
+}
+
+function requestDhcpLease(pcDev) {
+  var pcLink = getLinkForPort(pcDev.id, "FastEthernet0");
+  if (!pcLink) return null;
+  var swPort = pcLink.a.dev === "SW1" ? pcLink.a.port : (pcLink.b.dev === "SW1" ? pcLink.b.port : null);
+  if (!swPort) return null;
+  var sw1 = devices["SW1"];
+  var swIface = sw1.interfaces[swPort];
+  if (!swIface || !swIface.adminUp) return null;
+  var vlanId = swIface.accessVlan || 1;
+  var r1 = devices["R1"];
+  var rKeys = Object.keys(r1.interfaces);
+  var gwItf = null;
+  var i;
+  for (i = 0; i < rKeys.length; i++) {
+    var rk = rKeys.at(i);
+    var ritf = r1.interfaces[rk];
+    if (!ritf.adminUp || ritf.ip === "unassigned") continue;
+    if (ritf.isSub && ritf.dot1q === vlanId) {
+      var parentName = rk.split(".").at(0);
+      if (isInterfacePhysicallyUp("R1", parentName)) { gwItf = ritf; break; }
+    } else if (!ritf.isSub && isInterfacePhysicallyUp("R1", rk)) {
+      var rLink = getLinkForPort("R1", rk);
+      if (rLink) {
+        var rSwPort = rLink.a.dev === "SW1" ? rLink.a.port : (rLink.b.dev === "SW1" ? rLink.b.port : null);
+        if (rSwPort && sw1.interfaces[rSwPort] && sw1.interfaces[rSwPort].accessVlan === vlanId) {
+          gwItf = ritf;
+          break;
+        }
+      }
+    }
+  }
+  if (!gwItf) return null;
+  var poolNames = Object.keys(r1.dhcp.pools);
+  var matchedPool = null;
+  for (i = 0; i < poolNames.length; i++) {
+    var p = r1.dhcp.pools[poolNames.at(i)];
+    if (p.network && p.mask && sameSubnet(gwItf.ip, p.network, p.mask)) {
+      matchedPool = p;
+      break;
+    }
+  }
+  if (!matchedPool) return null;
+  var baseInt = (ipToInt(matchedPool.network) & ipToInt(matchedPool.mask)) >>> 0;
+  var hostOffset;
+  for (hostOffset = 1; hostOffset <= 250; hostOffset++) {
+    var candIp = intToIp((baseInt + hostOffset) >>> 0);
+    if (candIp === gwItf.ip) continue;
+    if (isIpExcluded(r1, candIp)) continue;
+    var taken = false;
+    var j;
+    for (j = 0; j < r1.dhcp.bindings.length; j++) {
+      var b = r1.dhcp.bindings.at(j);
+      if (b.ip === candIp && b.client !== pcDev.id) { taken = true; break; }
+    }
+    if (!taken) {
+      var k;
+      var updated = false;
+      for (k = 0; k < r1.dhcp.bindings.length; k++) {
+        if (r1.dhcp.bindings.at(k).client === pcDev.id) {
+          r1.dhcp.bindings.at(k).ip = candIp;
+          updated = true;
+        }
+      }
+      if (!updated) {
+        r1.dhcp.bindings.push({ ip: candIp, client: pcDev.id, mac: pcDev.id === "PC1" ? "0050.5600.0001" : "0050.5600.0002" });
+      }
+      return {
+        ip: candIp,
+        mask: matchedPool.mask,
+        gateway: matchedPool.defaultRouter || gwItf.ip,
+        dns: matchedPool.dnsServer || ""
+      };
+    }
+  }
+  return null;
+}
 
 function processPCCommand(dev, trimmed) {
   var lower = trimmed.toLowerCase();
