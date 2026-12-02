@@ -1520,7 +1520,11 @@ function switchMission(missionId) {
   var tagEl = document.querySelector(".mission-tag");
   var titleEl = document.getElementById("mission-title");
   var storyEl = document.getElementById("mission-story");
-
+  if (currentMission === "mission4") {
+    if (tagEl) tagEl.textContent = "MISSION 04";
+    if (titleEl) titleEl.textContent = "Operation: DHCP Server & Relay";
+    if (storyEl) storyEl.textContent = "Exclude gateway IPs on R1, configure DHCP pools for VLAN 10 (192.168.10.0/24) and VLAN 20 (192.168.20.0/24), and renew dynamic leases on PC1 & PC2.";
+  } else
   if (currentMission === "mission3") {
     if (tagEl) tagEl.textContent = "MISSION 03";
     if (titleEl) titleEl.textContent = "Operation: OSPF Single-Area Routing";
