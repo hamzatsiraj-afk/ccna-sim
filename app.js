@@ -1118,6 +1118,17 @@ function processCommand(rawInput) {
 
 
   if (dev.mode === "config") {
+        if (trimmed === "?") {
+      printLine("  hostname <name>       Set system's network name");
+      printLine("  interface <if>        Select an interface to configure");
+      printLine("  ip route <net> <mask> <nh>  Establish static routes");
+      printLine("  router ospf <id>      Enable a routing process");
+      printLine("  vlan <id>             VTP VLAN configuration");
+      printLine("  exit                  Exit from configure mode");
+      printLine("  end                   Exit from configure mode");
+      return;
+    }
+
     if (lower === "exit" || lower === "end") {
       dev.mode = "priv";
       updatePrompt();
