@@ -1143,6 +1143,28 @@ function executeShowCommand(dev, lower) {
     printLine("!");
     printLine("hostname " + dev.hostname);
     printLine("!");
+    if (dev.type === "router" && dev.dhcp) {
+      var exi;
+      for (exi = 0; exi < dev.dhcp.excluded.length; exi++) {
+        var exItem = dev.dhcp.excluded.at(exi);
+        if (exItem.start === exItem.end) {
+          printLine("ip dhcp excluded-address " + exItem.start);
+        } else {
+          printLine("ip dhcp excluded-address " + exItem.start + " " + exItem.end);
+        }
+      }
+      var dpNames = Object.keys(dev.dhcp.pools);
+      var dpi;
+      for (dpi = 0; dpi < dpNames.length; dpi++) {
+        var dName = dpNames.at(dpi);
+        var dPool = dev.dhcp.pools[dName];
+        printLine("ip dhcp pool " + dName);
+        if (dPool.network && dPool.mask) printLine(" network " + dPool.network + " " + dPool.mask);
+        if (dPool.defaultRouter) printLine(" default-router " + dPool.defaultRouter);
+        if (dPool.dnsServer) printLine(" dns-server " + dPool.dnsServer);
+        printLine("!");
+      }
+    }
 
     if (dev.type === "switch") {
       var vKeys = Object.keys(dev.vlans).sort(function(a, b) {
