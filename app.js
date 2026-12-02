@@ -1472,6 +1472,16 @@ function processCommand(rawInput) {
       printLine("% Incomplete or invalid IP address command.", "err-msg");
       return;
     }
+        if (dev.type === "router" && lower.indexOf("ip helper-address ") === 0) {
+      var helperIp = trimmed.substring(18).trim();
+      if (isValidIp(helperIp)) {
+        dev.interfaces[dev.currentIface].helperAddress = helperIp;
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+
     if (dev.type === "switch" && (lower === "sw mode acc" || lower === "switchport mode access")) {
       var i;
       for (i = 0; i < targetList.length; i++) {
