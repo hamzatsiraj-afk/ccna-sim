@@ -848,6 +848,27 @@ function processPCCommand(dev, trimmed) {
 }
 
 function executeShowCommand(dev, lower) {
+    if (dev.type === "router" && (lower === "sh ip ospf" || lower === "show ip ospf" || lower === "show ip protocols" || lower === "sh ip protocols")) {
+    if (!dev.ospf || !dev.ospf.processId) {
+      printLine("%OSPF: Routing process not configured", "err-msg");
+      return true;
+    }
+    var ridDisplay = dev.ospf.routerId || "auto-selected";
+    printLine("Routing Process \"ospf " + dev.ospf.processId + "\" with ID " + ridDisplay);
+    printLine("  Routing for Networks:");
+    if (dev.ospf.networks.length === 0) {
+      printLine("    (none)");
+    } else {
+      var ni;
+      for (ni = 0; ni < dev.ospf.networks.length; ni++) {
+        var netObj = dev.ospf.networks.at(ni);
+        printLine("    " + netObj.net + " " + netObj.wildcard + " area " + netObj.area);
+      }
+    }
+    printLine("  Passive Interface(s): " + (dev.ospf.passiveIfaces.length > 0 ? dev.ospf.passiveIfaces.join(", ") : "None"));
+    return true;
+  }
+
   if (lower === "sh ip int br" || lower === "show ip interface brief" || lower === "show ip int br") {
     printLine("Interface              IP-Address      OK? Method Status                Protocol");
     var keys = Object.keys(dev.interfaces);
