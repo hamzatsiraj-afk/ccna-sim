@@ -327,11 +327,11 @@ function autoWireLab() {
   links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
   links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
 
-  if (currentMission === "mission2") {
+  if (currentMission === "mission2" || currentMission === "mission3") {
     links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
     setTool("select");
     renderCables();
-    cablingStatus.textContent = "Auto-wired Mission 02: PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0, SW1 Gi0/2->R1 Gi0/1";
+    cablingStatus.textContent = "Auto-wired " + currentMission.toUpperCase() + ": PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0, SW1 Gi0/2->R1 Gi0/1";
     return;
   }
 
