@@ -1,15 +1,11 @@
-var CACHE_NAME = "ccna-sim-cache-v16";
+var CACHE_NAME = "ccna-sim-cache-v17";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=16",
-  "./app.js?v=16",
+  "./style.css?v=17",
+  "./app.js?v=17",
   "./manifest.json"
 ];
-
-
-
-
 self.addEventListener("install", function(event) {
   self.skipWaiting();
   event.waitUntil(
