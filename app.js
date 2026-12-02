@@ -26,6 +26,7 @@ function createRouterState() {
     interfaces: ifaces,
     vlans: {},
         ospf: { processId: null, routerId: "", networks: new Array(), passiveIfaces: new Array() },
+            dhcp: { excluded: new Array(), pools: {}, bindings: new Array(), currentPool: null },
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
