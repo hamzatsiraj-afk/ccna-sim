@@ -1224,6 +1224,14 @@ function processCommand(rawInput) {
       printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
       return;
     }
+        if (trimmed === "?") {
+      printLine("  router-id   Router ID for this OSPF process");
+      printLine("  network     Enable routing on an IP network");
+      printLine("  exit        Exit from router configuration mode");
+      printLine("  end         Exit from configure mode");
+      return;
+    }
+
     if (lower.indexOf("router-id ") === 0) {
       var rid = trimmed.substring(10).trim();
       if (isValidIp(rid)) {
