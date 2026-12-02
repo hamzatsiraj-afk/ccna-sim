@@ -985,6 +985,39 @@ function processPCCommand(dev, trimmed) {
 }
 
 function executeShowCommand(dev, lower) {
+    if (dev.type === "router" && (lower === "sh ip dhcp binding" || lower === "show ip dhcp binding")) {
+    printLine("Bindings from all pools not associated with VRF:");
+    printLine("IP address          Client-ID/              Lease expiration        Type");
+    printLine("                    Hardware address");
+    if (!dev.dhcp || dev.dhcp.bindings.length === 0) {
+      printLine("(no active bindings)");
+    } else {
+      var bi;
+      for (bi = 0; bi < dev.dhcp.bindings.length; bi++) {
+        var b = dev.dhcp.bindings.at(bi);
+        printLine(b.ip + "        " + b.mac + "          Infinite                Automatic");
+      }
+    }
+    return true;
+  }
+  if (dev.type === "router" && (lower === "sh ip dhcp pool" || lower === "show ip dhcp pool")) {
+    var pKeys = dev.dhcp ? Object.keys(dev.dhcp.pools) : new Array();
+    if (pKeys.length === 0) {
+      printLine("No DHCP pools configured.");
+      return true;
+    }
+    var pi;
+    for (pi = 0; pi < pKeys.length; pi++) {
+      var pName = pKeys.at(pi);
+      var pObj = dev.dhcp.pools[pName];
+      printLine("Pool " + pName + " :");
+      printLine("   Network: " + (pObj.network || "unassigned") + " / " + (pObj.mask || "unassigned"));
+      printLine("   Default-router: " + (pObj.defaultRouter || "none"));
+      if (pObj.dnsServer) printLine("   DNS-server: " + pObj.dnsServer);
+    }
+    return true;
+  }
+
     if (dev.type === "router" && (lower === "sh ip ospf" || lower === "show ip ospf" || lower === "show ip protocols" || lower === "sh ip protocols")) {
     if (!dev.ospf || !dev.ospf.processId) {
       printLine("%OSPF: Routing process not configured", "err-msg");
