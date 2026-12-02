@@ -1160,6 +1160,31 @@ function processCommand(rawInput) {
       printLine("% Invalid OSPF process ID.", "err-msg");
       return;
     }
+    if (dev.type === "router" && lower.indexOf("ip dhcp excluded-address ") === 0) {
+      var exParts = trimmed.substring(25).trim().split(/\s+/);
+      var exStart = exParts.at(0);
+      var exEnd = exParts.length > 1 ? exParts.at(1) : exStart;
+      if (isValidIp(exStart) && isValidIp(exEnd)) {
+        dev.dhcp.excluded.push({ start: exStart, end: exEnd });
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("ip dhcp pool ") === 0) {
+      var poolName = trimmed.substring(13).trim();
+      if (poolName.length > 0 && poolName.indexOf(" ") === -1) {
+        if (!dev.dhcp.pools[poolName]) {
+          dev.dhcp.pools[poolName] = { network: "", mask: "", defaultRouter: "", dnsServer: "" };
+        }
+        dev.dhcp.currentPool = poolName;
+        dev.mode = "dhcp-config";
+        updatePrompt();
+        return;
+      }
+      printLine("% Incomplete or invalid pool name.", "err-msg");
+      return;
+    }
 
     if (dev.type === "switch" && lower.indexOf("vlan ") === 0) {
       var vNumStr = trimmed.substring(5).trim();
