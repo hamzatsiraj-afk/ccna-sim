@@ -2049,67 +2049,16 @@ function switchMission(missionId) {
   var tagEl = document.querySelector(".mission-tag");
   var titleEl = document.getElementById("mission-title");
   var storyEl = document.getElementById("mission-story");
+
   if (currentMission === "mission5") {
     if (tagEl) tagEl.textContent = "MISSION 05";
     if (titleEl) titleEl.textContent = "Operation: ACL Security";
     if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1, assign IPs on R1, PC1, and PC2, create a Standard or Extended ACL on R1, apply it with 'ip access-group', and block unauthorized traffic.";
-  } else
-    var m5c1 = getLinkForPort("PC1", "FastEthernet0");
-    var m5c2 = getLinkForPort("PC2", "FastEthernet0");
-    var m5r0 = getLinkForPort("R1", "GigabitEthernet0/0");
-    var m5r1 = getLinkForPort("R1", "GigabitEthernet0/1");
-
-    var m5WiredOk = Boolean(
-      m5c1 && m5c1.peerDev === "SW1" && m5c1.link.validCable &&
-      m5c2 && m5c2.peerDev === "SW1" && m5c2.link.validCable &&
-      m5r0 && m5r0.peerDev === "SW1" && m5r0.link.validCable &&
-      m5r1 && m5r1.peerDev === "SW1" && m5r1.link.validCable
-    );
-
-    var m5SwitchOk = Boolean(
-      sw1.vlans["10"] && sw1.vlans["20"] &&
-      m5c1 && m5c1.peerDev === "SW1" && sw1.interfaces[m5c1.peerPort].mode === "access" && sw1.interfaces[m5c1.peerPort].accessVlan === 10 &&
-      m5c2 && m5c2.peerDev === "SW1" && sw1.interfaces[m5c2.peerPort].mode === "access" && sw1.interfaces[m5c2.peerPort].accessVlan === 20 &&
-      m5r0 && m5r0.peerDev === "SW1" && sw1.interfaces[m5r0.peerPort].mode === "access" && sw1.interfaces[m5r0.peerPort].accessVlan === 10 &&
-      m5r1 && m5r1.peerDev === "SW1" && sw1.interfaces[m5r1.peerPort].mode === "access" && sw1.interfaces[m5r1.peerPort].accessVlan === 20
-    );
-
-    var m5Gi0 = r1.interfaces["GigabitEthernet0/0"];
-    var m5Gi1 = r1.interfaces["GigabitEthernet0/1"];
-    var m5IpsOk = Boolean(
-      m5Gi0.adminUp && m5Gi0.ip !== "unassigned" &&
-      m5Gi1.adminUp && m5Gi1.ip !== "unassigned" &&
-      pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
-      pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
-    );
-
-    var m5AclRuleOk = Boolean(
-      r1.acls && Object.keys(r1.acls).length > 0
-    );
-
-    var m5AppliedOk = Boolean(
-      (m5Gi0.aclIn || m5Gi0.aclOut || m5Gi1.aclIn || m5Gi1.aclOut)
-    );
-
-    var m5BlockedOk = Boolean(
-      m5IpsOk && m5AclRuleOk && m5AppliedOk && !canReachTarget("PC1", pc2.ip)
-    );
-
-    return new Array(
-      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m5WiredOk },
-      { label: "Configure VLAN 10 & 20 access ports on SW1", done: m5SwitchOk },
-      { label: "Configure R1 interfaces & static IPs on PC1 and PC2", done: m5IpsOk },
-      { label: "Create an ACL rule on R1 ('access-list <1-199> ...')", done: m5AclRuleOk },
-      { label: "Apply ACL to an interface ('ip access-group <num> in/out')", done: m5AppliedOk },
-      { label: "Verify ACL blocks PC1 -> PC2 ping ('ping <PC2_IP>')", done: m5BlockedOk }
-    );
-  }
-  if (currentMission === "mission4") {
+  } else if (currentMission === "mission4") {
     if (tagEl) tagEl.textContent = "MISSION 04";
     if (titleEl) titleEl.textContent = "Operation: DHCP Server & Relay";
     if (storyEl) storyEl.textContent = "Exclude gateway IPs on R1, configure DHCP pools for VLAN 10 (192.168.10.0/24) and VLAN 20 (192.168.20.0/24), and renew dynamic leases on PC1 & PC2.";
-  } else
-  if (currentMission === "mission3") {
+  } else if (currentMission === "mission3") {
     if (tagEl) tagEl.textContent = "MISSION 03";
     if (titleEl) titleEl.textContent = "Operation: OSPF Single-Area Routing";
     if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1 (VLAN 10 & 20), assign R1 interface IPs, enable OSPFv2 Process 1 with a Router-ID, and advertise both networks in Area 0.";
@@ -2124,6 +2073,7 @@ function switchMission(missionId) {
   }
 
   evaluateMission();
+}
 
 
 function getMissionTasks() {
