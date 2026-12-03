@@ -1975,14 +1975,16 @@ function processCommand(rawInput) {
     printLine("% Invalid input detected at '^' marker.", "err-msg");
   }
 }
-}
+
 cliInput.addEventListener("keydown", function(e) {
   var dev = getDevice();
   if (e.key === "Enter") {
     var cmd = cliInput.value;
     cliInput.value = "";
     processCommand(cmd);
-  } else if (e.key === "ArrowUp") {
+    evaluateMission();
+  }
+ else if (e.key === "ArrowUp") {
     e.preventDefault();
     if (dev.history.length > 0 && dev.historyIndex > 0) {
       dev.historyIndex--;
