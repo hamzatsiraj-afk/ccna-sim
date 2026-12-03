@@ -1433,7 +1433,7 @@ function processCommand(rawInput) {
       }
       return;
     }
-
+  }
 
   if (dev.mode === "config") {
         if (trimmed === "?") {
