@@ -1397,6 +1397,7 @@ function processCommand(rawInput) {
       printLine("  show vlan brief      VTP VLAN status");
       return;
     }
+        if (executeShowCommand(dev, lower)) return;
     if (lower === "disable") {
       dev.mode = "user";
       updatePrompt();
