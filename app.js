@@ -1139,8 +1139,35 @@ function executeShowCommand(dev, lower) {
     printLine("");
     return true;
   }
-
-
+  if (dev.type === "switch" && (lower === "sh vlan br" || lower === "show vlan brief")) {
+    printLine("");
+    printLine("VLAN Name                             Status    Ports");
+    printLine("---- -------------------------------- --------- -------------------------------");
+    var vKeys = Object.keys(dev.vlans);
+    var vi;
+    for (vi = 0; vi < vKeys.length; vi++) {
+      var vId = vKeys.at(vi);
+      var vName = dev.vlans[vId].name;
+      var portsList = new Array();
+      var pKeys = Object.keys(dev.interfaces);
+      var pi;
+      for (pi = 0; pi < pKeys.length; pi++) {
+        var pk = pKeys.at(pi);
+        var pItf = dev.interfaces[pk];
+        if (pItf.mode === "access" && String(pItf.accessVlan) === String(vId)) {
+          portsList.push(pItf.short);
+        }
+      }
+      printLine(
+        padRight(String(vId), 5) +
+        padRight(vName, 33) +
+        padRight("active", 10) +
+        portsList.join(", ")
+      );
+    }
+    printLine("");
+    return true;
+  }
   if (dev.type === "switch" && (lower === "sh int trunk" || lower === "show interfaces trunk")) {
     printLine("");
     printLine("Port        Mode             Encapsulation  Status        Native vlan");
