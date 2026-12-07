@@ -1532,6 +1532,23 @@ function processCommand(rawInput) {
       printLine("% Incomplete or invalid pool name.", "err-msg");
       return;
     }
+        if (dev.type === "router" && lower.indexOf("ip nat inside source list ") === 0) {
+      if (!dev.nat) dev.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+      var natRest = trimmed.substring(26).trim();
+      var natParts = natRest.split(/\s+/);
+      var natAcl = natParts.length > 0 ? natParts.at(0) : "";
+      var kwIf = natParts.length > 1 ? natParts.at(1).toLowerCase() : "";
+      var rawOutIf = natParts.length > 2 ? natParts.at(2) : "";
+      var kwOver = natParts.length > 3 ? natParts.at(3).toLowerCase() : "";
+      var resolvedOutIf = resolveInterfaceName(dev, rawOutIf);
+      if (!natAcl || kwIf !== "interface" || !resolvedOutIf || kwOver !== "overload") {
+        printLine("% Invalid NAT command. Use: ip nat inside source list <acl> interface <if> overload", "err-msg");
+        return;
+      }
+      dev.nat.rules.push({ acl: natAcl, outIface: resolvedOutIf, overload: true });
+      return;
+    }
+
     if (dev.type === "router" && lower.indexOf("no access-list ") === 0) {
       var delAclNum = trimmed.substring(15).trim();
       if (dev.acls && dev.acls[delAclNum]) {
