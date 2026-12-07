@@ -2108,8 +2108,6 @@ function switchMission(missionId) {
 
   evaluateMission();
 }
-
-
 function getMissionTasks() {
   var r1 = devices["R1"];
   var sw1 = devices["SW1"];
