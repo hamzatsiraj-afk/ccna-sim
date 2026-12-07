@@ -1248,6 +1248,20 @@ function executeShowCommand(dev, lower) {
     }
     return true;
   }
+  if (dev.type === "router" && (lower === "show ip nat translations" || lower === "sh ip nat translations" || lower === "sh ip nat tr")) {
+    var trans = (dev.nat && dev.nat.translations) ? dev.nat.translations : new Array();
+    if (trans.length === 0) {
+      printLine("% No NAT translations active.");
+      return true;
+    }
+    printLine("Pro Inside global          Inside local           Outside local          Outside global");
+    var ti;
+    for (ti = 0; ti < trans.length; ti++) {
+      var tr = trans.at(ti);
+      printLine("icmp " + tr.insideGlobal + "   " + tr.insideLocal + "    " + tr.outsideLocal + "      " + tr.outsideGlobal);
+    }
+    return true;
+  }
 
   if (lower === "sh run" || lower === "show running-config") {
     printLine("Building configuration...\n");
