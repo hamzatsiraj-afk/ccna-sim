@@ -28,6 +28,7 @@ function createRouterState() {
         ospf: { processId: null, routerId: "", networks: new Array(), passiveIfaces: new Array() },
             dhcp: { excluded: new Array(), pools: {}, bindings: new Array(), currentPool: null },
                         acls: {},
+                            nat: { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() },
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
