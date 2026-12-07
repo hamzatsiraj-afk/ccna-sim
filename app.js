@@ -330,7 +330,7 @@ function autoWireLab() {
   links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
   links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
 
-if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5") {
+  if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5" || currentMission === "mission6") {
     links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
     setTool("select");
     renderCables();
