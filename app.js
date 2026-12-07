@@ -2454,7 +2454,9 @@ function loadLabState() {
   if (devices.R1 && !devices.R1.acls) {
     devices.R1.acls = {};
   }
-
+  if (devices.R1 && !devices.R1.nat) {
+    devices.R1.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+  }
   links = snapshot.links;
   switchDevice(snapshot.activeDeviceId || "R1");
   renderCables();
