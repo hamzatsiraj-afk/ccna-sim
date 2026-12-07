@@ -1945,6 +1945,32 @@ function processCommand(rawInput) {
       }
       return;
     }
+    if (dev.type === "router" && lower === "ip nat inside") {
+      if (!dev.nat) dev.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+      var outIdx = dev.nat.outsideIfaces.indexOf(dev.currentIface);
+      if (outIdx !== -1) dev.nat.outsideIfaces.splice(outIdx, 1);
+      if (dev.nat.insideIfaces.indexOf(dev.currentIface) === -1) dev.nat.insideIfaces.push(dev.currentIface);
+      dev.interfaces[dev.currentIface].natDir = "inside";
+      return;
+    }
+    if (dev.type === "router" && lower === "ip nat outside") {
+      if (!dev.nat) dev.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+      var inIdx = dev.nat.insideIfaces.indexOf(dev.currentIface);
+      if (inIdx !== -1) dev.nat.insideIfaces.splice(inIdx, 1);
+      if (dev.nat.outsideIfaces.indexOf(dev.currentIface) === -1) dev.nat.outsideIfaces.push(dev.currentIface);
+      dev.interfaces[dev.currentIface].natDir = "outside";
+      return;
+    }
+    if (dev.type === "router" && (lower === "no ip nat inside" || lower === "no ip nat outside")) {
+      if (dev.nat) {
+        var i1 = dev.nat.insideIfaces.indexOf(dev.currentIface);
+        if (i1 !== -1) dev.nat.insideIfaces.splice(i1, 1);
+        var i2 = dev.nat.outsideIfaces.indexOf(dev.currentIface);
+        if (i2 !== -1) dev.nat.outsideIfaces.splice(i2, 1);
+      }
+      dev.interfaces[dev.currentIface].natDir = null;
+      return;
+    }
 
     if (dev.type === "switch" && (lower === "sw mode acc" || lower === "switchport mode access")) {
       var i;
