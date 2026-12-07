@@ -811,6 +811,32 @@ function canReachTarget(srcPcId, targetIp, countHit) {
       if (validSrcGw && validDstGw) {
         var inAllowed = evaluateRouterAcl(r1, srcGwItf.aclIn, srcNic.ip, targetIp, "icmp", countHit);
         var outAllowed = evaluateRouterAcl(r1, dstGwItf.aclOut, srcNic.ip, targetIp, "icmp", countHit);
+                if (inAllowed && outAllowed && currentMission === "mission6") {
+          var natOk = false;
+          if (r1.nat && srcGwItf.natDir === "inside" && dstGwItf.natDir === "outside") {
+            var nIdx;
+            for (nIdx = 0; nIdx < r1.nat.rules.length; nIdx++) {
+              var nRule = r1.nat.rules.at(nIdx);
+              if (nRule.outIface && r1.interfaces[nRule.outIface] === dstGwItf) {
+                if (evaluateRouterAcl(r1, nRule.acl, srcNic.ip, targetIp, "icmp", false)) {
+                  natOk = true;
+                  if (countHit) {
+                    var portNum = 1024 + r1.nat.translations.length;
+                    r1.nat.translations.push({
+                      insideGlobal: dstGwItf.ip + ":" + portNum,
+                      insideLocal: srcNic.ip + ":" + portNum,
+                      outsideLocal: targetIp + ":" + portNum,
+                      outsideGlobal: targetIp + ":" + portNum
+                    });
+                  }
+                  break;
+                }
+              }
+            }
+          }
+          return natOk;
+        }
+
         return inAllowed && outAllowed;
       }
     }
