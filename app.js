@@ -37,7 +37,6 @@ function createRouterState() {
 
   };
 }
-
 function createSwitchState() {
   var ifaces = {};
   var i;
