@@ -818,7 +818,7 @@ function canReachTarget(srcPcId, targetIp, countHit) {
             for (nIdx = 0; nIdx < r1.nat.rules.length; nIdx++) {
               var nRule = r1.nat.rules.at(nIdx);
               if (nRule.outIface && r1.interfaces[nRule.outIface] === dstGwItf) {
-                if (evaluateRouterAcl(r1, nRule.acl, srcNic.ip, targetIp, "icmp", false)) {
+if (r1.acls && r1.acls[nRule.acl] && evaluateRouterAcl(r1, nRule.acl, srcNic.ip, targetIp, "icmp", false)) {
                   natOk = true;
                   if (countHit) {
                     var portNum = 1024 + r1.nat.translations.length;
