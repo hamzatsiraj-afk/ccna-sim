@@ -1373,6 +1373,14 @@ function executeShowCommand(dev, lower) {
         printLine("!");
       }
     }
+    if (dev.type === "router" && dev.nat && dev.nat.rules && dev.nat.rules.length > 0) {
+      var nri;
+      for (nri = 0; nri < dev.nat.rules.length; nri++) {
+        var nr = dev.nat.rules.at(nri);
+        printLine("ip nat inside source list " + nr.acl + " interface " + nr.outIface + (nr.overload ? " overload" : ""));
+      }
+      printLine("!");
+    }
 
     printLine("end");
     return true;
