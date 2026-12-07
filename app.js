@@ -2080,7 +2080,11 @@ function switchMission(missionId) {
   var titleEl = document.getElementById("mission-title");
   var storyEl = document.getElementById("mission-story");
 
-  if (currentMission === "mission5") {
+  if (currentMission === "mission6") {
+    if (tagEl) tagEl.textContent = "MISSION 06";
+    if (titleEl) titleEl.textContent = "Operation: NAT / PAT Overload";
+    if (storyEl) storyEl.textContent = "Configure NAT on R1, create a static NAT entry for PC1, and implement PAT for the remaining devices.";
+  } else if (currentMission === "mission5") {
     if (tagEl) tagEl.textContent = "MISSION 05";
     if (titleEl) titleEl.textContent = "Operation: ACL Security";
     if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1, assign IPs on R1, PC1, and PC2, create a Standard or Extended ACL on R1, apply it with 'ip access-group', and block unauthorized traffic.";
