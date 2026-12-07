@@ -2113,6 +2113,61 @@ function getMissionTasks() {
   var sw1 = devices["SW1"];
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
+    if (currentMission === "mission6") {
+    var m6c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m6c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m6r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+    var m6r1 = getLinkForPort("R1", "GigabitEthernet0/1");
+
+    var m6WiredOk = Boolean(
+      m6c1 && m6c1.peerDev === "SW1" && m6c1.link.validCable &&
+      m6c2 && m6c2.peerDev === "SW1" && m6c2.link.validCable &&
+      m6r0 && m6r0.peerDev === "SW1" && m6r0.link.validCable &&
+      m6r1 && m6r1.peerDev === "SW1" && m6r1.link.validCable
+    );
+
+    var m6SwitchOk = Boolean(
+      sw1.vlans["10"] && sw1.vlans["20"] &&
+      m6c1 && m6c1.peerDev === "SW1" && sw1.interfaces[m6c1.peerPort].mode === "access" && sw1.interfaces[m6c1.peerPort].accessVlan === 10 &&
+      m6c2 && m6c2.peerDev === "SW1" && sw1.interfaces[m6c2.peerPort].mode === "access" && sw1.interfaces[m6c2.peerPort].accessVlan === 20 &&
+      m6r0 && m6r0.peerDev === "SW1" && sw1.interfaces[m6r0.peerPort].mode === "access" && sw1.interfaces[m6r0.peerPort].accessVlan === 10 &&
+      m6r1 && m6r1.peerDev === "SW1" && sw1.interfaces[m6r1.peerPort].mode === "access" && sw1.interfaces[m6r1.peerPort].accessVlan === 20
+    );
+
+    var m6Gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var m6Gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m6IpsOk = Boolean(
+      m6Gi0.adminUp && m6Gi0.ip === "192.168.10.1" &&
+      m6Gi1.adminUp && m6Gi1.ip === "209.165.200.225" &&
+      pc1.ip === "192.168.10.10" && pc1.gateway === "192.168.10.1" &&
+      pc2.ip === "209.165.200.226" && pc2.gateway === "209.165.200.225"
+    );
+
+    var m6NatIfacesOk = Boolean(
+      r1.nat &&
+      r1.nat.insideIfaces.indexOf("GigabitEthernet0/0") !== -1 &&
+      r1.nat.outsideIfaces.indexOf("GigabitEthernet0/1") !== -1
+    );
+
+    var m6NatRuleOk = Boolean(
+      r1.acls && r1.acls["1"] && r1.acls["1"].length > 0 &&
+      r1.nat && r1.nat.rules.length > 0
+    );
+
+    var m6PingOk = Boolean(
+      m6WiredOk && m6SwitchOk && m6IpsOk && m6NatIfacesOk && m6NatRuleOk &&
+      r1.nat.translations.length > 0
+    );
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m6WiredOk },
+      { label: "Configure VLAN 10 (LAN) & VLAN 20 (WAN) access ports on SW1", done: m6SwitchOk },
+      { label: "Configure LAN (192.168.10.0/24) & WAN (209.165.200.224/30) IPs", done: m6IpsOk },
+      { label: "Set 'ip nat inside' on Gi0/0 and 'ip nat outside' on Gi0/1", done: m6NatIfacesOk },
+      { label: "Create ACL 1 & PAT overload ('ip nat inside source list 1 interface gi0/1 overload')", done: m6NatRuleOk },
+      { label: "Ping 209.165.200.226 from PC1 & verify PAT translation", done: m6PingOk }
+    );
+  }
     if (currentMission === "mission5") {
     var m5c1 = getLinkForPort("PC1", "FastEthernet0");
     var m5c2 = getLinkForPort("PC2", "FastEthernet0");
