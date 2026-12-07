@@ -1332,6 +1332,12 @@ function executeShowCommand(dev, lower) {
         if (itf.aclOut) {
           printLine(" ip access-group " + itf.aclOut + " out");
         }
+        if (itf.natDir === "inside") {
+          printLine(" ip nat inside");
+        }
+        if (itf.natDir === "outside") {
+          printLine(" ip nat outside");
+        }
 
         if (!itf.isSub && !itf.adminUp) {
           printLine(" shutdown");
