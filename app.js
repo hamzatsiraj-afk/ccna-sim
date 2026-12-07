@@ -1470,6 +1470,7 @@ function processCommand(rawInput) {
       printLine("  interface <if>        Select an interface to configure");
             printLine("  ip dhcp excluded-address <ip> [end]  Prevent DHCP from assigning addresses");
       printLine("  ip dhcp pool <name>   Configure DHCP address pool");
+            printLine("  ip nat inside source list <acl> interface <if> overload  Configure PAT overload");
       printLine("  ip route <net> <mask> <nh>  Establish static routes");
       printLine("  router ospf <id>      Enable a routing process");
       printLine("  vlan <id>             VTP VLAN configuration");
