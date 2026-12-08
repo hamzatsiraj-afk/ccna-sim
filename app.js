@@ -326,6 +326,129 @@ function handleNodeClick(devId) {
 function autoWireLab() {
   links = new Array();
   links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+  links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+  links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+
+  if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5" || currentMission === "mission6") {
+    links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired " + currentMission.toUpperCase() + ": PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0, SW1 Gi0/2->R1 Gi0/1";
+    evaluateMission();
+    return;
+  }
+
+  setTool("select");
+  renderCables();
+  cablingStatus.textContent = "Auto-wired CCNA Lab: PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0";
+  evaluateMission();
+}
+
+function renderCables() {
+  cableSvg.innerHTML = "";
+  var canvasRect = document.getElementById("canvas-area").getBoundingClientRect();
+  var ns = "http://w3.org" + "/2000/svg";
+
+  var i;
+  for (i = 0; i < links.length; i++) {
+    var lk = links.at(i);
+    var elA = document.getElementById("node-" + lk.devA).getBoundingClientRect();
+    var elB = document.getElementById("node-" + lk.devB).getBoundingClientRect();
+
+    var x1 = elA.left - canvasRect.left + elA.width / 2;
+    var y1 = elA.top - canvasRect.top + elA.height / 2;
+    var x2 = elB.left - canvasRect.left + elB.width / 2;
+    var y2 = elB.top - canvasRect.top + elB.height / 2;
+
+    var up = isLinkUp(lk);
+    var strokeColor = up ? "#3fb950" : "#f85149";
+
+    var line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+    line.setAttribute("stroke", strokeColor);
+    line.setAttribute("stroke-width", "3");
+    if (lk.cableType === "crossover") {
+      line.setAttribute("stroke-dasharray", "8,5");
+    }
+    cableSvg.appendChild(line);
+
+    var dotA = document.createElementNS(ns, "circle");
+    dotA.setAttribute("cx", x1 + (x2 - x1) * 0.24);
+    dotA.setAttribute("cy", y1 + (y2 - y1) * 0.24);
+    dotA.setAttribute("r", "5");
+    dotA.setAttribute("fill", strokeColor);
+    cableSvg.appendChild(dotA);
+
+    var dotB = document.createElementNS(ns, "circle");
+    dotB.setAttribute("cx", x1 + (x2 - x1) * 0.76);
+    dotB.setAttribute("cy", y1 + (y2 - y1) * 0.76);
+    dotB.setAttribute("r", "5");
+    dotB.setAttribute("fill", strokeColor);
+    cableSvg.appendChild(dotB);
+
+    var lblA = document.createElementNS(ns, "text");
+    lblA.setAttribute("x", x1 + (x2 - x1) * 0.24 + 8);
+    lblA.setAttribute("y", y1 + (y2 - y1) * 0.24 + 4);
+    lblA.setAttribute("fill", "#c9d1d9");
+    lblA.setAttribute("font-size", "11");
+    lblA.textContent = devices[lk.devA].interfaces[lk.portA].short;
+    cableSvg.appendChild(lblA);
+
+    var lblB = document.createElementNS(ns, "text");
+    lblB.setAttribute("x", x1 + (x2 - x1) * 0.76 + 8);
+    lblB.setAttribute("y", y1 + (y2 - y1) * 0.76 + 4);
+    lblB.setAttribute("fill", "#c9d1d9");
+    lblB.setAttribute("font-size", "11");
+    lblB.textContent = devices[lk.devB].interfaces[lk.portB].short;
+    cableSvg.appendChild(lblB);
+  }
+}
+
+function animatePacket(hopIds, success) {
+  if (!cableSvg || !hopIds || hopIds.length < 2) return;
+  var canvasRect = document.getElementById("canvas-area").getBoundingClientRect();
+  var ns = "http://w3.org" + "/2000/svg";
+  var dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("r", "7");
+  dot.setAttribute("fill", success ? "#58a6ff" : "#f85149");
+  dot.setAttribute("stroke", "#ffffff");
+  dot.setAttribute("stroke-width", "2");
+  cableSvg.appendChild(dot);
+
+  var step = 0;
+  var progress = 0;
+
+  function tick() {
+    if (step >= hopIds.length - 1) {
+      if (dot.parentNode) dot.parentNode.removeChild(dot);
+      return;
+    }
+    var elA = document.getElementById("node-" + hopIds.at(step)).getBoundingClientRect();
+    var elB = document.getElementById("node-" + hopIds.at(step + 1)).getBoundingClientRect();
+    var x1 = elA.left - canvasRect.left + elA.width / 2;
+    var y1 = elA.top - canvasRect.top + elA.height / 2;
+    var x2 = elB.left - canvasRect.left + elB.width / 2;
+    var y2 = elB.top - canvasRect.top + elB.height / 2;
+
+    dot.setAttribute("cx", x1 + (x2 - x1) * progress);
+    dot.setAttribute("cy", y1 + (y2 - y1) * progress);
+
+    progress += 0.06;
+    if (progress >= 1) {
+      progress = 0;
+      step++;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener("resize", renderCables);
+
 /* ================= TERMINAL & IOS CLI ENGINE ================= */
 
 function switchDevice(devId) {
@@ -647,6 +770,322 @@ function evaluateRouterAcl(routerDev, aclNum, srcIp, dstIp, proto, countHit) {
   for (ri = 0; ri < rules.length; ri++) {
     var rule = rules.at(ri);
     var protoOk = (rule.proto === "ip" || rule.proto === proto);
+        var srcOk = ipMatchesWildcard(srcIp, rule.src, rule.srcWc);
+    var dstOk = ipMatchesWildcard(dstIp, rule.dst, rule.dstWc);
+    if (protoOk && srcOk && dstOk) {
+      if (countHit) {
+        rule.matches = (rule.matches || 0) + 5;
+      }
+      return rule.action === "permit";
+    }
+  }
+  return false;
+}
+
+function canReachTarget(srcPcId, targetIp, countHit) {
+  var srcPc = devices[srcPcId];
+  var srcNic = srcPc.interfaces["FastEthernet0"];
+  if (srcNic.ip === "0.0.0.0" || srcNic.mask === "0.0.0.0") return false;
+
+  var pcHop = getLinkForPort(srcPcId, "FastEthernet0");
+  if (!pcHop || !isLinkUp(pcHop.link) || pcHop.peerDev !== "SW1") return false;
+
+  var sw1 = devices["SW1"];
+  var swIngress = sw1.interfaces[pcHop.peerPort];
+  if (!swIngress || swIngress.mode === "trunk") return false;
+  var srcVlan = swIngress.accessVlan;
+
+  var r1 = devices["R1"];
+  var rKeys = Object.keys(r1.interfaces);
+  var i;
+  for (i = 0; i < rKeys.length; i++) {
+    var rk = rKeys.at(i);
+    var rItf = r1.interfaces[rk];
+    if (rItf.ip === targetIp && findRouterInterfaceForVlan(srcVlan) === rItf) {
+      return true;
+    }
+  }
+
+  var otherPcId = srcPcId === "PC1" ? "PC2" : "PC1";
+  var otherPc = devices[otherPcId];
+  var otherNic = otherPc.interfaces["FastEthernet0"];
+  if (otherNic.ip !== targetIp) return false;
+
+  var otherHop = getLinkForPort(otherPcId, "FastEthernet0");
+  if (!otherHop || !isLinkUp(otherHop.link) || otherHop.peerDev !== "SW1") return false;
+
+  var swEgress = sw1.interfaces[otherHop.peerPort];
+  if (!swEgress || swEgress.mode === "trunk") return false;
+  var dstVlan = swEgress.accessVlan;
+
+  if (srcVlan === dstVlan && isSameSubnet(srcNic.ip, srcNic.mask, otherNic.ip)) {
+    return true;
+  }
+
+  if (srcVlan !== dstVlan) {
+    var srcGwItf = findRouterInterfaceForVlan(srcVlan);
+    var dstGwItf = findRouterInterfaceForVlan(dstVlan);
+    if (srcGwItf && dstGwItf) {
+      var validSrcGw = srcNic.gateway === srcGwItf.ip && isSameSubnet(srcNic.ip, srcNic.mask, srcGwItf.ip);
+      var validDstGw = otherNic.gateway === dstGwItf.ip && isSameSubnet(otherNic.ip, otherNic.mask, dstGwItf.ip);
+      if (validSrcGw && validDstGw) {
+        var inAllowed = evaluateRouterAcl(r1, srcGwItf.aclIn, srcNic.ip, targetIp, "icmp", countHit);
+        var outAllowed = evaluateRouterAcl(r1, dstGwItf.aclOut, srcNic.ip, targetIp, "icmp", countHit);
+        if (inAllowed && outAllowed && currentMission === "mission6") {
+          var natOk = false;
+          if (r1.nat && srcGwItf.natDir === "inside" && dstGwItf.natDir === "outside") {
+            var nIdx;
+            for (nIdx = 0; nIdx < r1.nat.rules.length; nIdx++) {
+              var nRule = r1.nat.rules.at(nIdx);
+              if (nRule.outIface && r1.interfaces[nRule.outIface] === dstGwItf) {
+                if (r1.acls && r1.acls[nRule.acl] && evaluateRouterAcl(r1, nRule.acl, srcNic.ip, targetIp, "icmp", false)) {
+                  natOk = true;
+                  if (countHit) {
+                    var portNum = 1024 + r1.nat.translations.length;
+                    r1.nat.translations.push({
+                      insideGlobal: dstGwItf.ip + ":" + portNum,
+                      insideLocal: srcNic.ip + ":" + portNum,
+                      outsideLocal: targetIp + ":" + portNum,
+                      outsideGlobal: targetIp + ":" + portNum
+                    });
+                  }
+                  break;
+                }
+              }
+            }
+          }
+          return natOk;
+        }
+        return inAllowed && outAllowed;
+      }
+    }
+  }
+
+  return false;
+}
+function isIpExcluded(r1, ipStr) {
+  var targetNum = ipToInt(ipStr);
+  var i;
+  for (i = 0; i < r1.dhcp.excluded.length; i++) {
+    var ex = r1.dhcp.excluded.at(i);
+    var sNum = ipToInt(ex.start);
+    var eNum = ipToInt(ex.end);
+    if (targetNum >= sNum && targetNum <= eNum) return true;
+  }
+  return false;
+}
+
+function requestDhcpLease(pcDev) {
+  var pcHop = getLinkForPort(pcDev.id, "FastEthernet0");
+  if (!pcHop || pcHop.peerDev !== "SW1") return null;
+  var swPort = pcHop.peerPort;
+  var sw1 = devices["SW1"];
+  var swIface = sw1.interfaces[swPort];
+  if (!swIface || !swIface.adminUp) return null;
+  var vlanId = swIface.accessVlan || 1;
+  var r1 = devices["R1"];
+  var rKeys = Object.keys(r1.interfaces);
+  var gwItf = null;
+  var i;
+  for (i = 0; i < rKeys.length; i++) {
+    var rk = rKeys.at(i);
+    var ritf = r1.interfaces[rk];
+    if (!ritf.adminUp || ritf.ip === "unassigned") continue;
+    if (ritf.isSub && ritf.dot1q === vlanId) {
+      var parentName = rk.split(".").at(0);
+      if (isInterfacePhysicallyUp("R1", parentName)) { gwItf = ritf; break; }
+    } else if (!ritf.isSub && isInterfacePhysicallyUp("R1", rk)) {
+      var rHop = getLinkForPort("R1", rk);
+      if (rHop && rHop.peerDev === "SW1") {
+        var rSwPort = rHop.peerPort;
+        if (rSwPort && sw1.interfaces[rSwPort] && sw1.interfaces[rSwPort].accessVlan === vlanId) {
+          gwItf = ritf;
+          break;
+        }
+      }
+    }
+  }
+  if (!gwItf) return null;
+  var poolNames = Object.keys(r1.dhcp.pools);
+  var matchedPool = null;
+  for (i = 0; i < poolNames.length; i++) {
+    var p = r1.dhcp.pools[poolNames.at(i)];
+    if (p.network && p.mask && sameSubnet(gwItf.ip, p.network, p.mask)) {
+      matchedPool = p;
+      break;
+    }
+  }
+  if (!matchedPool) return null;
+  var baseInt = (ipToInt(matchedPool.network) & ipToInt(matchedPool.mask)) >>> 0;
+  var hostOffset;
+  for (hostOffset = 1; hostOffset <= 250; hostOffset++) {
+    var candIp = intToIp((baseInt + hostOffset) >>> 0);
+    if (candIp === gwItf.ip) continue;
+    if (isIpExcluded(r1, candIp)) continue;
+    var taken = false;
+    var j;
+    for (j = 0; j < r1.dhcp.bindings.length; j++) {
+      var b = r1.dhcp.bindings.at(j);
+      if (b.ip === candIp && b.client !== pcDev.id) { taken = true; break; }
+    }
+    if (!taken) {
+      var k;
+      var updated = false;
+      for (k = 0; k < r1.dhcp.bindings.length; k++) {
+        if (r1.dhcp.bindings.at(k).client === pcDev.id) {
+          r1.dhcp.bindings.at(k).ip = candIp;
+          updated = true;
+        }
+      }
+      if (!updated) {
+        r1.dhcp.bindings.push({ ip: candIp, client: pcDev.id, mac: pcDev.id === "PC1" ? "0050.5600.0001" : "0050.5600.0002" });
+      }
+      return {
+        ip: candIp,
+        mask: matchedPool.mask,
+        gateway: matchedPool.defaultRouter || gwItf.ip,
+        dns: matchedPool.dnsServer || ""
+      };
+    }
+  }
+  return null;
+}
+
+function processPCCommand(dev, trimmed) {
+  var lower = trimmed.toLowerCase();
+  var nic = dev.interfaces["FastEthernet0"];
+
+  if (lower === "help" || lower === "?") {
+    printLine("PC Commands:");
+    printLine("  ipconfig                         Display current IP configuration");
+    printLine("  ipconfig <ip> <mask> <gateway>   Configure static IPv4 settings");
+    printLine("  ipconfig /renew                  Request an IPv4 address from DHCP");
+    printLine("  ipconfig /release                Release current DHCP IPv4 lease");
+    printLine("  ping <ip>                        Send ICMP echo requests to a target");
+    return;
+  }
+
+  if (lower === "ipconfig" || lower === "ipconfig /all") {
+    printLine("");
+    printLine("FastEthernet0 Connection:");
+    printLine("   IPv4 Address. . . . . . . . . . . : " + nic.ip);
+    printLine("   Subnet Mask . . . . . . . . . . . : " + nic.mask);
+    printLine("   Default Gateway . . . . . . . . . : " + nic.gateway);
+    printLine("");
+    return;
+  }
+
+  if (lower === "ipconfig /release") {
+    nic.ip = "0.0.0.0";
+    nic.mask = "0.0.0.0";
+    nic.gateway = "0.0.0.0";
+    nic.dhcpObtained = false;
+    var r1Rel = devices["R1"];
+    if (r1Rel && r1Rel.dhcp) {
+      var keep = new Array();
+      var bi;
+      for (bi = 0; bi < r1Rel.dhcp.bindings.length; bi++) {
+        if (r1Rel.dhcp.bindings.at(bi).client !== dev.id) {
+          keep.push(r1Rel.dhcp.bindings.at(bi));
+        }
+      }
+      r1Rel.dhcp.bindings = keep;
+    }
+    printLine("IPv4 address released for FastEthernet0.", "sys-msg");
+    return;
+  }
+
+  if (lower === "ipconfig /renew") {
+    printLine("Discovering DHCP server on FastEthernet0...");
+    var lease = requestDhcpLease(dev);
+    if (lease) {
+      nic.ip = lease.ip;
+      nic.mask = lease.mask;
+      nic.gateway = lease.gateway;
+      nic.dhcpObtained = true;
+      animatePacket(new Array(dev.id, "SW1", "R1", "SW1", dev.id), true);
+      printLine("");
+      printLine("DHCP Lease Obtained on FastEthernet0:", "ok-msg");
+      printLine("   IPv4 Address. . . . . . . . . . . : " + nic.ip);
+      printLine("   Subnet Mask . . . . . . . . . . . : " + nic.mask);
+      printLine("   Default Gateway . . . . . . . . . : " + nic.gateway);
+      if (lease.dns) {
+        printLine("   DNS Server. . . . . . . . . . . . : " + lease.dns);
+      }
+      printLine("");
+      return;
+    }
+    animatePacket(new Array(dev.id, "SW1"), false);
+    printLine("An error occurred while renewing interface FastEthernet0 : unable to contact your DHCP server.", "err-msg");
+    return;
+  }
+
+  if (lower.indexOf("ipconfig ") === 0) {
+    var parts = trimmed.split(/\s+/);
+    if (parts.length === 4) {
+      nic.ip = parts.at(1);
+      nic.mask = parts.at(2);
+      nic.gateway = parts.at(3);
+      printLine("IPv4 Address set to " + nic.ip + " / " + nic.mask + " (GW: " + nic.gateway + ")", "ok-msg");
+      return;
+    }
+    printLine("Usage: ipconfig <ip-address> <subnet-mask> <default-gateway>", "err-msg");
+    return;
+  }
+
+  if (lower.indexOf("ping ") === 0) {
+    var targetIp = trimmed.substring(5).trim();
+    if (!targetIp) {
+      printLine("Usage: ping <ip-address>", "err-msg");
+      return;
+    }
+    printLine("");
+    printLine("Pinging " + targetIp + " with 32 bytes of data:");
+    var reachable = targetIp === "127.0.0.1" || (nic.ip !== "0.0.0.0" && targetIp === nic.ip) || canReachTarget(dev.id, targetIp, true);
+    var otherPc = dev.id === "PC1" ? "PC2" : "PC1";
+    var isGatewayPing = targetIp === nic.gateway && nic.gateway !== "0.0.0.0";
+    var r1Dev = devices["R1"];
+    var hasAclConfigured = Boolean(r1Dev && r1Dev.acls && Object.keys(r1Dev.acls).length > 0);
+    if (reachable && targetIp !== "127.0.0.1" && targetIp !== nic.ip) {
+      if (isGatewayPing) {
+        animatePacket(new Array(dev.id, "SW1", "R1", "SW1", dev.id), true);
+      } else {
+        animatePacket(new Array(dev.id, "SW1", "R1", "SW1", otherPc, "SW1", "R1", "SW1", dev.id), true);
+      }
+    } else if (!reachable) {
+      if (hasAclConfigured && nic.gateway !== "0.0.0.0") {
+        animatePacket(new Array(dev.id, "SW1", "R1"), false);
+      } else {
+        animatePacket(new Array(dev.id, "SW1"), false);
+      }
+    }
+
+    if (reachable) {
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("Reply from " + targetIp + ": bytes=32 time<1ms TTL=128", "ok-msg");
+      printLine("\nPing statistics for " + targetIp + ":\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)\n");
+    } else if (hasAclConfigured && nic.gateway !== "0.0.0.0") {
+      printLine("Reply from " + nic.gateway + ": Destination host unreachable.", "err-msg");
+      printLine("Reply from " + nic.gateway + ": Destination host unreachable.", "err-msg");
+      printLine("Reply from " + nic.gateway + ": Destination host unreachable.", "err-msg");
+      printLine("Reply from " + nic.gateway + ": Destination host unreachable.", "err-msg");
+      printLine("\nPing statistics for " + targetIp + ":\n    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)\n");
+    } else {
+      printLine("Request timed out.", "err-msg");
+      printLine("Request timed out.", "err-msg");
+      printLine("Request timed out.", "err-msg");
+      printLine("Request timed out.", "err-msg");
+      printLine("\nPing statistics for " + targetIp + ":\n    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)\n");
+    }
+
+    return;
+  }
+
+  printLine("'" + trimmed + "' is not recognized. Type 'help' for commands.", "err-msg");
+}
+
 function executeShowCommand(dev, lower) {
   if (dev.type === "router" && (lower === "sh ip dhcp binding" || lower === "show ip dhcp binding")) {
     printLine("Bindings from all pools not associated with VRF:");
@@ -898,6 +1337,789 @@ function executeShowCommand(dev, lower) {
       }
     }
 
+
+        if (dev.type === "switch") {
+      var vKeys = Object.keys(dev.vlans).sort(function(a, b) {
+        return parseInt(a, 10) - parseInt(b, 10);
+      });
+      var vIdx;
+      for (vIdx = 0; vIdx < vKeys.length; vIdx++) {
+        var vk = vKeys.at(vIdx);
+        var vo = dev.vlans[vk];
+        if (!vo.protected) {
+          printLine("vlan " + vo.id);
+          printLine(" name " + vo.name);
+          printLine("!");
+        }
+      }
+    }
+
+    var keys = Object.keys(dev.interfaces);
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var k = keys.at(i);
+      var itf = dev.interfaces[k];
+      printLine("interface " + k);
+      if (dev.type === "router") {
+        if (itf.isSub && itf.dot1q !== null) {
+          printLine(" encapsulation dot1Q " + itf.dot1q);
+        }
+        if (itf.ip !== "unassigned") {
+          printLine(" ip address " + itf.ip + " " + itf.mask);
+        } else {
+          printLine(" no ip address");
+        }
+        if (itf.helperAddress) {
+          printLine(" ip helper-address " + itf.helperAddress);
+        }
+        if (itf.aclIn) {
+          printLine(" ip access-group " + itf.aclIn + " in");
+        }
+        if (itf.aclOut) {
+          printLine(" ip access-group " + itf.aclOut + " out");
+        }
+        if (itf.natDir === "inside") {
+          printLine(" ip nat inside");
+        }
+        if (itf.natDir === "outside") {
+          printLine(" ip nat outside");
+        }
+        if (!itf.isSub && !itf.adminUp) {
+          printLine(" shutdown");
+        }
+      } else {
+        if (itf.mode === "access") printLine(" switchport mode access");
+        if (itf.mode === "trunk") printLine(" switchport mode trunk");
+        if (itf.nativeVlan !== 1) printLine(" switchport trunk native vlan " + itf.nativeVlan);
+        if (itf.allowedVlans !== "1-4094") printLine(" switchport trunk allowed vlan " + itf.allowedVlans);
+        if (itf.accessVlan !== 1) printLine(" switchport access vlan " + itf.accessVlan);
+        if (!itf.adminUp) printLine(" shutdown");
+      }
+      printLine("!");
+    }
+    if (dev.type === "router" && dev.acls) {
+      var runAclKeys = Object.keys(dev.acls);
+      var rai;
+      for (rai = 0; rai < runAclKeys.length; rai++) {
+        var rNum = runAclKeys.at(rai);
+        var rList = dev.acls[rNum];
+        var rli;
+        for (rli = 0; rli < rList.length; rli++) {
+          var rl = rList.at(rli);
+          if (rl.type === "standard") {
+            var sTxt = rl.src === "any" ? "any" : (rl.srcWc === "0.0.0.0" ? "host " + rl.src : rl.src + " " + rl.srcWc);
+            printLine("access-list " + rNum + " " + rl.action + " " + sTxt);
+          } else {
+            var esTxt = rl.src === "any" ? "any" : (rl.srcWc === "0.0.0.0" ? "host " + rl.src : rl.src + " " + rl.srcWc);
+            var edTxt = rl.dst === "any" ? "any" : (rl.dstWc === "0.0.0.0" ? "host " + rl.dst : rl.dst + " " + rl.dstWc);
+            printLine("access-list " + rNum + " " + rl.action + " " + rl.proto + " " + esTxt + " " + edTxt);
+          }
+        }
+        printLine("!");
+      }
+    }
+    if (dev.type === "router" && dev.nat && dev.nat.rules && dev.nat.rules.length > 0) {
+      var nri;
+      for (nri = 0; nri < dev.nat.rules.length; nri++) {
+        var nr = dev.nat.rules.at(nri);
+        printLine("ip nat inside source list " + nr.acl + " interface " + nr.outIface + (nr.overload ? " overload" : ""));
+      }
+      printLine("!");
+    }
+
+    printLine("end");
+    return true;
+  }
+
+  return false;
+}
+
+function processCommand(rawInput) {
+  var dev = getDevice();
+  var trimmed = rawInput.trim();
+  printLine(getPromptString(dev) + " " + rawInput);
+  if (trimmed === "") return;
+
+  if (trimmed.toLowerCase() === "clear" || trimmed.toLowerCase() === "cls") {
+    dev.lines = new Array();
+    renderTerminal();
+    return;
+  }
+
+  dev.history.push(trimmed);
+  dev.historyIndex = dev.history.length;
+
+  if (dev.type === "pc") {
+    processPCCommand(dev, trimmed);
+    return;
+  }
+
+  var lower = trimmed.toLowerCase();
+
+  if (dev.mode.indexOf("config") === 0 && lower.indexOf("do ") === 0) {
+    var subCmd = trimmed.substring(3).trim();
+    var subLower = subCmd.toLowerCase();
+    if (executeShowCommand(dev, subLower)) return;
+    if (subLower === "wr" || subLower === "write" || subLower === "copy run start" || subLower === "copy running-config startup-config") {
+      printLine("Building configuration...\n[OK]");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "user") {
+    if (lower === "en" || lower === "enable") {
+      dev.mode = "priv";
+      updatePrompt();
+      return;
+    }
+    if (trimmed === "?") {
+      printLine("  enable   Turn on privileged commands");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "priv") {
+    if (trimmed === "?") {
+      printLine("  configure terminal   Enter configuration mode");
+      printLine("  disable              Turn off privileged commands");
+      printLine("  ping <ip>            Send echo messages");
+      printLine("  show running-config  Current operating configuration");
+      printLine("  show ip route        IP routing table");
+      printLine("  show ip ospf         OSPF information");
+      printLine("  show ip protocols    IP routing protocol process parameters");
+      printLine("  show ip dhcp binding DHCP address bindings");
+      printLine("  show ip dhcp pool    DHCP pools information");
+      printLine("  show access-lists    List IP access lists");
+      printLine("  show ip nat translations  Active NAT translations");
+      printLine("  show vlan brief      VTP VLAN status");
+      return;
+    }
+    if (executeShowCommand(dev, lower)) return;
+    if (lower === "disable") {
+      dev.mode = "user";
+      updatePrompt();
+      return;
+    }
+    if (lower === "conf t" || lower === "configure terminal") {
+      dev.mode = "config";
+      updatePrompt();
+      printLine("Enter configuration commands, one per line.  End with CNTL/Z.");
+      return;
+    }
+    if (lower.indexOf("ping ") === 0) {
+      var target = trimmed.substring(5).trim();
+      if (!target) {
+        printLine("% Incomplete command.", "err-msg");
+        return;
+      }
+      printLine("Type escape sequence to abort.");
+      printLine("Sending 5, 100-byte ICMP Echos to " + target + ", timeout is 2 seconds:");
+      var ok = canRouterReachTarget(dev, target);
+      var dstPc = devices["PC2"].interfaces["FastEthernet0"].ip === target ? "PC2" : "PC1";
+      if (ok) {
+        animatePacket(new Array("R1", "SW1", dstPc, "SW1", "R1"), true);
+      } else {
+        animatePacket(new Array("R1", "SW1"), false);
+      }
+
+      if (ok) {
+        printLine("!!!!!", "ok-msg");
+        printLine("Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/4 ms");
+      } else {
+        printLine(".....", "err-msg");
+        printLine("Success rate is 0 percent (0/5)");
+      }
+      return;
+    }
+  }
+  if (dev.mode === "config") {
+    if (trimmed === "?") {
+      printLine("  hostname <name>       Set system's network name");
+      printLine("  access-list <1-199>   Add an access list entry");
+      printLine("  interface <if>        Select an interface to configure");
+      printLine("  ip dhcp excluded-address <ip> [end]  Prevent DHCP from assigning addresses");
+      printLine("  ip dhcp pool <name>   Configure DHCP address pool");
+      printLine("  ip nat inside source list <acl> interface <if> overload  Configure PAT overload");
+      printLine("  ip route <net> <mask> <nh>  Establish static routes");
+      printLine("  router ospf <id>      Enable a routing process");
+      printLine("  vlan <id>             VTP VLAN configuration");
+      printLine("  exit                  Exit from configure mode");
+      printLine("  end                   Exit from configure mode");
+      return;
+    }
+
+    if (lower === "exit" || lower === "end") {
+      dev.mode = "priv";
+      updatePrompt();
+      printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
+      return;
+    }
+    if (lower.indexOf("hostname ") === 0) {
+      var newHost = trimmed.substring(9).trim();
+      if (newHost.length > 0 && newHost.indexOf(" ") === -1) {
+        dev.hostname = newHost;
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid hostname.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("router ospf ") === 0) {
+      var pidStr = trimmed.substring(12).trim();
+      var pid = parseInt(pidStr, 10);
+      if (!isNaN(pid) && pid >= 1 && pid <= 65535 && String(pid) === pidStr) {
+        dev.ospf.processId = pid;
+        dev.mode = "config-router";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid OSPF process ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("ip dhcp excluded-address ") === 0) {
+      var exParts = trimmed.substring(25).trim().split(/\s+/);
+      var exStart = exParts.at(0);
+      var exEnd = exParts.length > 1 ? exParts.at(1) : exStart;
+      if (isValidIp(exStart) && isValidIp(exEnd)) {
+        dev.dhcp.excluded.push({ start: exStart, end: exEnd });
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("ip dhcp pool ") === 0) {
+      var poolName = trimmed.substring(13).trim();
+      if (poolName.length > 0 && poolName.indexOf(" ") === -1) {
+        if (!dev.dhcp.pools[poolName]) {
+          dev.dhcp.pools[poolName] = { network: "", mask: "", defaultRouter: "", dnsServer: "" };
+        }
+        dev.dhcp.currentPool = poolName;
+        dev.mode = "dhcp-config";
+        updatePrompt();
+        return;
+      }
+      printLine("% Incomplete or invalid pool name.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("ip nat inside source list ") === 0) {
+      if (!dev.nat) dev.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+      var natRest = trimmed.substring(26).trim();
+      var natParts = natRest.split(/\s+/);
+      var natAcl = natParts.length > 0 ? natParts.at(0) : "";
+      var kwIf = natParts.length > 1 ? natParts.at(1).toLowerCase() : "";
+      var rawOutIf = natParts.length > 2 ? natParts.at(2) : "";
+      var kwOver = natParts.length > 3 ? natParts.at(3).toLowerCase() : "";
+      var resolvedOutIf = normalizeInterface(dev, rawOutIf);
+      if (!natAcl || kwIf !== "interface" || !resolvedOutIf || kwOver !== "overload") {
+        printLine("% Invalid NAT command. Use: ip nat inside source list <acl> interface <if> overload", "err-msg");
+        return;
+      }
+      dev.nat.rules.push({ acl: natAcl, outIface: resolvedOutIf, overload: true });
+      return;
+    }
+
+    if (dev.type === "router" && lower.indexOf("no access-list ") === 0) {
+      var delAclNum = trimmed.substring(15).trim();
+      if (dev.acls && dev.acls[delAclNum]) {
+        delete dev.acls[delAclNum];
+      }
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("access-list ") === 0) {
+      if (!dev.acls) dev.acls = {};
+      var aclParts = trimmed.substring(12).trim().split(/\s+/);
+      var aclNum = parseInt(aclParts.at(0), 10);
+      var action = aclParts.length > 1 ? aclParts.at(1).toLowerCase() : "";
+      if (isNaN(aclNum) || aclNum < 1 || aclNum > 199 || (action !== "permit" && action !== "deny")) {
+        printLine("% Invalid access-list syntax.", "err-msg");
+        return;
+      }
+      var aclKey = String(aclNum);
+      if (!dev.acls[aclKey]) dev.acls[aclKey] = new Array();
+      if (aclNum >= 1 && aclNum <= 99) {
+        var srcVal = aclParts.length > 2 ? aclParts.at(2).toLowerCase() : "";
+        var srcWc = aclParts.length > 3 ? aclParts.at(3) : "0.0.0.0";
+        if (srcVal === "host" && aclParts.length > 3) {
+          srcVal = aclParts.at(3);
+          srcWc = "0.0.0.0";
+        } else if (srcVal === "any") {
+          srcWc = "255.255.255.255";
+        }
+        if (srcVal !== "any" && !isValidIp(srcVal)) {
+          printLine("% Invalid source address.", "err-msg");
+          return;
+        }
+        dev.acls[aclKey].push({
+          type: "standard",
+          action: action,
+          proto: "ip",
+          src: srcVal,
+          srcWc: srcWc,
+          dst: "any",
+          dstWc: "255.255.255.255",
+          matches: 0
+        });
+        return;
+      }
+      if (aclNum >= 100 && aclNum <= 199) {
+        var proto = aclParts.length > 2 ? aclParts.at(2).toLowerCase() : "";
+        if (proto !== "ip" && proto !== "icmp" && proto !== "tcp" && proto !== "udp") {
+          printLine("% Invalid protocol. Use ip, icmp, tcp, or udp.", "err-msg");
+          return;
+        }
+        var idx = 3;
+        var eSrc = aclParts.length > idx ? aclParts.at(idx).toLowerCase() : "";
+        var eSrcWc = "0.0.0.0";
+        if (eSrc === "any") {
+          eSrcWc = "255.255.255.255";
+          idx += 1;
+        } else if (eSrc === "host" && aclParts.length > idx + 1) {
+          eSrc = aclParts.at(idx + 1);
+          idx += 2;
+        } else {
+          eSrcWc = aclParts.length > idx + 1 ? aclParts.at(idx + 1) : "0.0.0.0";
+          idx += 2;
+        }
+        var eDst = aclParts.length > idx ? aclParts.at(idx).toLowerCase() : "";
+        var eDstWc = "0.0.0.0";
+        if (eDst === "any") {
+          eDstWc = "255.255.255.255";
+        } else if (eDst === "host" && aclParts.length > idx + 1) {
+          eDst = aclParts.at(idx + 1);
+        } else {
+          eDstWc = aclParts.length > idx + 1 ? aclParts.at(idx + 1) : "0.0.0.0";
+        }
+        if ((eSrc !== "any" && !isValidIp(eSrc)) || (eDst !== "any" && !isValidIp(eDst))) {
+          printLine("% Invalid extended ACL address.", "err-msg");
+          return;
+        }
+        dev.acls[aclKey].push({
+          type: "extended",
+          action: action,
+          proto: proto,
+          src: eSrc,
+          srcWc: eSrcWc,
+          dst: eDst,
+          dstWc: eDstWc,
+          matches: 0
+        });
+        return;
+      }
+    }
+
+    if (dev.type === "switch" && lower.indexOf("vlan ") === 0) {
+      var vNumStr = trimmed.substring(5).trim();
+      var vNum = parseInt(vNumStr, 10);
+      if (!isNaN(vNum) && vNum >= 1 && vNum <= 4094 && String(vNum) === vNumStr) {
+        if (vNum === 1 || (vNum >= 1002 && vNum <= 1005)) {
+          printLine("% Default VLAN " + vNum + " may not be modified.", "err-msg");
+          return;
+        }
+        if (!dev.vlans[vNumStr]) {
+          dev.vlans[vNumStr] = { id: vNum, name: "VLAN" + padVlanId(vNum), status: "active", protected: false };
+        }
+        dev.currentVlan = vNumStr;
+        dev.mode = "config-vlan";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid VLAN ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && (lower.indexOf("int range ") === 0 || lower.indexOf("interface range ") === 0)) {
+      var spaceIdx = trimmed.indexOf("range ");
+      var rangeExpr = trimmed.substring(spaceIdx + 6).trim();
+      var parsedList = parseInterfaceRange(dev, rangeExpr);
+      if (parsedList && parsedList.length > 0) {
+        dev.ifaceRange = parsedList;
+        dev.currentIface = null;
+        dev.mode = "config-if-range";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid interface range detected.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("int ") === 0 || lower.indexOf("interface ") === 0) {
+      var firstSpace = trimmed.indexOf(" ");
+      var rawIf = trimmed.substring(firstSpace + 1).trim();
+      var normIf = normalizeInterface(dev, rawIf);
+      if (normIf) {
+        dev.currentIface = normIf;
+        dev.ifaceRange = new Array();
+        dev.mode = dev.interfaces[normIf].isSub ? "config-subif" : "config-if";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid interface type and number.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "config-vlan") {
+    if (lower === "exit") {
+      dev.currentVlan = null;
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.currentVlan = null;
+      dev.mode = "priv";
+      updatePrompt();
+      return;
+    }
+    if (lower.indexOf("name ") === 0) {
+      var vName = trimmed.substring(5).trim();
+      if (vName.length > 0 && vName.indexOf(" ") === -1) {
+        dev.vlans[dev.currentVlan].name = vName;
+        return;
+      }
+      printLine("% Invalid VLAN name.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "dhcp-config") {
+    var pool = dev.dhcp.pools[dev.dhcp.currentPool];
+    if (trimmed === "?") {
+      printLine("  network <net> <mask>    Network number and mask");
+      printLine("  default-router <ip>     Default routers");
+      printLine("  dns-server <ip>         DNS servers");
+      printLine("  exit                    Exit from DHCP pool configuration mode");
+      printLine("  end                     Exit from configure mode");
+      return;
+    }
+    if (lower === "exit") {
+      dev.dhcp.currentPool = null;
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.dhcp.currentPool = null;
+      dev.mode = "priv";
+      updatePrompt();
+      printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
+      return;
+    }
+    if (lower.indexOf("network ") === 0) {
+      var nParts = trimmed.substring(8).trim().split(/\s+/);
+      if (nParts.length === 2 && isValidIp(nParts.at(0)) && isValidMask(nParts.at(1))) {
+        pool.network = nParts.at(0);
+        pool.mask = nParts.at(1);
+        return;
+      }
+      printLine("% Invalid network or subnet mask.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("default-router ") === 0) {
+      var gwIp = trimmed.substring(15).trim();
+      if (isValidIp(gwIp)) {
+        pool.defaultRouter = gwIp;
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("dns-server ") === 0) {
+      var dnsIp = trimmed.substring(11).trim();
+      if (isValidIp(dnsIp)) {
+        pool.dnsServer = dnsIp;
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "config-router") {
+    if (lower === "exit") {
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.mode = "priv";
+      updatePrompt();
+      printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
+      return;
+    }
+    if (trimmed === "?") {
+      printLine("  router-id   Router ID for this OSPF process");
+      printLine("  network     Enable routing on an IP network");
+      printLine("  exit        Exit from router configuration mode");
+      printLine("  end         Exit from configure mode");
+      return;
+    }
+
+    if (lower.indexOf("router-id ") === 0) {
+      var rid = trimmed.substring(10).trim();
+      if (isValidIp(rid)) {
+        dev.ospf.routerId = rid;
+        return;
+      }
+      printLine("% Invalid router-id IPv4 address.", "err-msg");
+      return;
+    }
+    if (lower.indexOf("network ") === 0) {
+      var nParts = trimmed.split(/\s+/);
+      if (nParts.length === 5 && nParts.at(3).toLowerCase() === "area" && isValidIp(nParts.at(1)) && isValidIp(nParts.at(2))) {
+        dev.ospf.networks.push({ net: nParts.at(1), wildcard: nParts.at(2), area: nParts.at(4) });
+        return;
+      }
+      printLine("% Incomplete or invalid network command. Use: network <ip> <wildcard> area <id>", "err-msg");
+      return;
+    }
+    if (lower.indexOf("passive-interface ") === 0) {
+      var pRaw = trimmed.substring(18).trim();
+      var pNorm = normalizeInterface(dev, pRaw);
+      if (pNorm) {
+        if (dev.ospf.passiveIfaces.indexOf(pNorm) === -1) {
+          dev.ospf.passiveIfaces.push(pNorm);
+        }
+        return;
+      }
+      printLine("% Invalid interface.", "err-msg");
+      return;
+    }
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+    return;
+  }
+
+  if (dev.mode === "config-if" || dev.mode === "config-subif" || dev.mode === "config-if-range") {
+    var targetList = dev.mode === "config-if-range" ? dev.ifaceRange : new Array(dev.currentIface);
+
+    if (lower === "exit") {
+      dev.currentIface = null;
+      dev.ifaceRange = new Array();
+      dev.mode = "config";
+      updatePrompt();
+      return;
+    }
+    if (lower === "end") {
+      dev.currentIface = null;
+      dev.ifaceRange = new Array();
+      dev.mode = "priv";
+      updatePrompt();
+      return;
+    }
+    if (lower.indexOf("int ") === 0 || lower.indexOf("interface ") === 0) {
+      var fSpace = trimmed.indexOf(" ");
+      var rIf = trimmed.substring(fSpace + 1).trim();
+      var nIf = normalizeInterface(dev, rIf);
+      if (nIf) {
+        dev.currentIface = nIf;
+        dev.ifaceRange = new Array();
+        dev.mode = dev.interfaces[nIf].isSub ? "config-subif" : "config-if";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid interface.", "err-msg");
+      return;
+    }
+    if (lower === "no shut" || lower === "no shutdown") {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        var ifName = targetList.at(i);
+        var ifObj = dev.interfaces[ifName];
+        if (!ifObj.adminUp) {
+          ifObj.adminUp = true;
+          printLine("%LINK-3-UPDOWN: Interface " + ifName + ", changed state to up", "sys-msg");
+          printLine("%LINEPROTO-5-UPDOWN: Line protocol on Interface " + ifName + ", changed state to up", "sys-msg");
+        }
+        if (dev.type === "router" && !ifObj.isSub) {
+          var allK = Object.keys(dev.interfaces);
+          var j;
+          for (j = 0; j < allK.length; j++) {
+            var subK = allK.at(j);
+            if (dev.interfaces[subK].parent === ifName) {
+              dev.interfaces[subK].adminUp = true;
+            }
+          }
+        }
+      }
+      renderCables();
+      return;
+    }
+
+    if (lower === "shut" || lower === "shutdown") {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        var ifName = targetList.at(i);
+        var ifObj = dev.interfaces[ifName];
+        if (ifObj.adminUp) {
+          ifObj.adminUp = false;
+          printLine("%LINK-5-CHANGED: Interface " + ifName + ", changed state to administratively down", "sys-msg");
+          printLine("%LINEPROTO-5-UPDOWN: Line protocol on Interface " + ifName + ", changed state to down", "sys-msg");
+        }
+      }
+      renderCables();
+      return;
+    }
+    if (dev.type === "router" && (lower.indexOf("encap dot1q ") === 0 || lower.indexOf("encapsulation dot1q ") === 0)) {
+      if (!dev.interfaces[dev.currentIface].isSub) {
+        printLine("% Command only valid on subinterfaces.", "err-msg");
+        return;
+      }
+      var tokens = trimmed.split(/\s+/);
+      var qId = parseInt(tokens.at(tokens.length - 1), 10);
+      if (!isNaN(qId) && qId >= 1 && qId <= 4094) {
+        dev.interfaces[dev.currentIface].dot1q = qId;
+        return;
+      }
+      printLine("% Invalid 802.1Q VLAN ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && (lower.indexOf("ip add ") === 0 || lower.indexOf("ip address ") === 0)) {
+      var curItf = dev.interfaces[dev.currentIface];
+      if (curItf.isSub && curItf.dot1q === null) {
+        printLine("% Configuring IP routing on a LAN subinterface is only allowed if that subinterface is already configured as part of an IEEE 802.10, IEEE 802.1Q, or ISL VLAN.", "err-msg");
+        return;
+      }
+      var parts = trimmed.split(/\s+/);
+      if (parts.length === 4) {
+        curItf.ip = parts.at(2);
+        curItf.mask = parts.at(3);
+        return;
+      }
+      printLine("% Incomplete or invalid IP address command.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("ip helper-address ") === 0) {
+      var helperIp = trimmed.substring(18).trim();
+      if (isValidIp(helperIp)) {
+        dev.interfaces[dev.currentIface].helperAddress = helperIp;
+        return;
+      }
+      printLine("% Invalid IP address.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("no ip access-group ") === 0) {
+      var noAgParts = trimmed.substring(19).trim().split(/\s+/);
+      var noDir = noAgParts.length > 1 ? noAgParts.at(1).toLowerCase() : "";
+      if (noDir === "in") {
+        dev.interfaces[dev.currentIface].aclIn = null;
+        return;
+      }
+      if (noDir === "out") {
+        dev.interfaces[dev.currentIface].aclOut = null;
+        return;
+      }
+      printLine("% Incomplete command. Specify 'in' or 'out'.", "err-msg");
+      return;
+    }
+    if (dev.type === "router" && lower.indexOf("ip access-group ") === 0) {
+      var agParts = trimmed.substring(16).trim().split(/\s+/);
+      var agNum = agParts.at(0);
+      var agDir = agParts.length > 1 ? agParts.at(1).toLowerCase() : "";
+      var agParsed = parseInt(agNum, 10);
+      if (isNaN(agParsed) || agParsed < 1 || agParsed > 199 || (agDir !== "in" && agDir !== "out")) {
+        printLine("% Invalid access-group command. Use: ip access-group <1-199> <in|out>", "err-msg");
+        return;
+      }
+      if (agDir === "in") {
+        dev.interfaces[dev.currentIface].aclIn = String(agParsed);
+      } else {
+        dev.interfaces[dev.currentIface].aclOut = String(agParsed);
+      }
+      return;
+    }
+    if (dev.type === "router" && lower === "ip nat inside") {
+      if (!dev.nat) dev.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+      var outIdx = dev.nat.outsideIfaces.indexOf(dev.currentIface);
+      if (outIdx !== -1) dev.nat.outsideIfaces.splice(outIdx, 1);
+      if (dev.nat.insideIfaces.indexOf(dev.currentIface) === -1) dev.nat.insideIfaces.push(dev.currentIface);
+      dev.interfaces[dev.currentIface].natDir = "inside";
+      return;
+    }
+    if (dev.type === "router" && lower === "ip nat outside") {
+      if (!dev.nat) dev.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+      var inIdx = dev.nat.insideIfaces.indexOf(dev.currentIface);
+      if (inIdx !== -1) dev.nat.insideIfaces.splice(inIdx, 1);
+      if (dev.nat.outsideIfaces.indexOf(dev.currentIface) === -1) dev.nat.outsideIfaces.push(dev.currentIface);
+      dev.interfaces[dev.currentIface].natDir = "outside";
+      return;
+    }
+    if (dev.type === "router" && (lower === "no ip nat inside" || lower === "no ip nat outside")) {
+      if (dev.nat) {
+        var i1 = dev.nat.insideIfaces.indexOf(dev.currentIface);
+        if (i1 !== -1) dev.nat.insideIfaces.splice(i1, 1);
+        var i2 = dev.nat.outsideIfaces.indexOf(dev.currentIface);
+        if (i2 !== -1) dev.nat.outsideIfaces.splice(i2, 1);
+      }
+      dev.interfaces[dev.currentIface].natDir = null;
+      return;
+    }
+
+    if (dev.type === "switch" && (lower === "sw mode acc" || lower === "switchport mode access")) {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        dev.interfaces[targetList.at(i)].mode = "access";
+      }
+      return;
+    }
+    if (dev.type === "switch" && (lower === "sw mode trunk" || lower === "switchport mode trunk")) {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        dev.interfaces[targetList.at(i)].mode = "trunk";
+      }
+      return;
+    }
+    if (dev.type === "switch" && (lower.indexOf("sw acc vlan ") === 0 || lower.indexOf("switchport access vlan ") === 0)) {
+      var tokens = trimmed.split(/\s+/);
+      var vToken = tokens.at(tokens.length - 1);
+      var vId = parseInt(vToken, 10);
+      if (!isNaN(vId) && vId >= 1 && vId <= 4094) {
+        if (!dev.vlans[vToken]) {
+          dev.vlans[vToken] = { id: vId, name: "VLAN" + padVlanId(vId), status: "active", protected: false };
+          printLine("% Access VLAN does not exist. Creating vlan " + vId, "sys-msg");
+        }
+        var i;
+        for (i = 0; i < targetList.length; i++) {
+          dev.interfaces[targetList.at(i)].accessVlan = vId;
+        }
+        return;
+      }
+      printLine("% Invalid VLAN ID.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && lower.indexOf("switchport trunk native vlan ") === 0) {
+      var nTok = trimmed.split(/\s+/).at(4);
+      var nId = parseInt(nTok, 10);
+      if (!isNaN(nId) && nId >= 1 && nId <= 4094) {
+        var i;
+        for (i = 0; i < targetList.length; i++) {
+          dev.interfaces[targetList.at(i)].nativeVlan = nId;
+        }
+        return;
+      }
+    }
+    if (dev.type === "switch" && lower.indexOf("switchport trunk allowed vlan ") === 0) {
+      var aList = trimmed.split(/\s+/).at(4);
+      if (aList) {
+        var i;
+        for (i = 0; i < targetList.length; i++) {
+          dev.interfaces[targetList.at(i)].allowedVlans = aList;
+        }
+        return;
+      }
+    }
+
+    printLine("% Invalid input detected at '^' marker.", "err-msg");
+  }
+}
+
 cliInput.addEventListener("paste", function(e) {
   var clip = e.clipboardData || window.clipboardData;
   if (!clip) return;
@@ -1114,3 +2336,292 @@ function getMissionTasks() {
     var m4WiredOk = Boolean(
       m4c1 && m4c1.peerDev === "SW1" && m4c1.link.validCable &&
       m4c2 && m4c2.peerDev === "SW1" && m4c2.link.validCable &&
+      m4r0 && m4r0.peerDev === "SW1" && m4r0.link.validCable &&
+      m4r1 && m4r1.peerDev === "SW1" && m4r1.link.validCable
+    );
+
+    var m4SwitchOk = Boolean(
+      sw1.vlans["10"] && sw1.vlans["20"] &&
+      m4c1 && m4c1.peerDev === "SW1" && sw1.interfaces[m4c1.peerPort].mode === "access" && sw1.interfaces[m4c1.peerPort].accessVlan === 10 &&
+      m4c2 && m4c2.peerDev === "SW1" && sw1.interfaces[m4c2.peerPort].mode === "access" && sw1.interfaces[m4c2.peerPort].accessVlan === 20 &&
+      m4r0 && m4r0.peerDev === "SW1" && sw1.interfaces[m4r0.peerPort].mode === "access" && sw1.interfaces[m4r0.peerPort].accessVlan === 10 &&
+      m4r1 && m4r1.peerDev === "SW1" && sw1.interfaces[m4r1.peerPort].mode === "access" && sw1.interfaces[m4r1.peerPort].accessVlan === 20
+    );
+
+    var m4Gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var m4Gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m4RouterOk = Boolean(
+      m4Gi0.adminUp && m4Gi0.ip !== "unassigned" &&
+      m4Gi1.adminUp && m4Gi1.ip !== "unassigned"
+    );
+
+    var m4ExclOk = Boolean(r1.dhcp && r1.dhcp.excluded && r1.dhcp.excluded.length >= 2);
+
+    var validPools = 0;
+    if (r1.dhcp && r1.dhcp.pools) {
+      var dpKeys = Object.keys(r1.dhcp.pools);
+      var dpi;
+      for (dpi = 0; dpi < dpKeys.length; dpi++) {
+        var dp = r1.dhcp.pools[dpKeys.at(dpi)];
+        if (dp.network && dp.mask && dp.defaultRouter) {
+          validPools++;
+        }
+      }
+    }
+    var m4PoolsOk = Boolean(validPools >= 2);
+
+    var m4DhcpPcsOk = Boolean(
+      pc1.dhcpObtained && pc1.ip !== "0.0.0.0" &&
+      pc2.dhcpObtained && pc2.ip !== "0.0.0.0"
+    );
+    var m4PingOk = Boolean(m4DhcpPcsOk && canReachTarget("PC1", pc2.ip));
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m4WiredOk },
+      { label: "Configure VLAN 10 & 20 access ports on SW1 (PCs + R1 uplinks)", done: m4SwitchOk },
+      { label: "Configure IPs and 'no shutdown' on R1 Gi0/0 and Gi0/1", done: m4RouterOk },
+      { label: "Exclude gateway IPs on R1 ('ip dhcp excluded-address ...')", done: m4ExclOk },
+      { label: "Create 2 DHCP pools on R1 ('network' & 'default-router')", done: m4PoolsOk },
+      { label: "Renew DHCP leases on PC1 & PC2 ('ipconfig /renew') and ping", done: m4PingOk }
+    );
+  }
+
+  if (currentMission === "mission3") {
+    var m3c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m3c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m3r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+    var m3r1 = getLinkForPort("R1", "GigabitEthernet0/1");
+
+    var m3WiredOk = Boolean(
+      m3c1 && m3c1.peerDev === "SW1" && m3c1.link.validCable &&
+      m3c2 && m3c2.peerDev === "SW1" && m3c2.link.validCable &&
+      m3r0 && m3r0.peerDev === "SW1" && m3r0.link.validCable &&
+      m3r1 && m3r1.peerDev === "SW1" && m3r1.link.validCable
+    );
+
+    var m3SwitchOk = Boolean(
+      sw1.vlans["10"] && sw1.vlans["20"] &&
+      m3c1 && m3c1.peerDev === "SW1" && sw1.interfaces[m3c1.peerPort].mode === "access" && sw1.interfaces[m3c1.peerPort].accessVlan === 10 &&
+      m3c2 && m3c2.peerDev === "SW1" && sw1.interfaces[m3c2.peerPort].mode === "access" && sw1.interfaces[m3c2.peerPort].accessVlan === 20 &&
+      m3r0 && m3r0.peerDev === "SW1" && sw1.interfaces[m3r0.peerPort].mode === "access" && sw1.interfaces[m3r0.peerPort].accessVlan === 10 &&
+      m3r1 && m3r1.peerDev === "SW1" && sw1.interfaces[m3r1.peerPort].mode === "access" && sw1.interfaces[m3r1.peerPort].accessVlan === 20
+    );
+
+    var m3Gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var m3Gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m3RouterIfacesOk = Boolean(
+      m3Gi0.adminUp && m3Gi0.ip !== "unassigned" &&
+      m3Gi1.adminUp && m3Gi1.ip !== "unassigned"
+    );
+
+    var m3OspfProcOk = Boolean(
+      r1.ospf && r1.ospf.processId !== null && r1.ospf.routerId !== ""
+    );
+
+    var area0Count = 0;
+    if (r1.ospf && r1.ospf.networks) {
+      var oi;
+      for (oi = 0; oi < r1.ospf.networks.length; oi++) {
+        if (r1.ospf.networks.at(oi).area === "0") {
+          area0Count++;
+        }
+      }
+    }
+    var m3OspfNetsOk = Boolean(area0Count >= 2);
+
+    var m3PcsOk = Boolean(
+      pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
+      pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
+    );
+    var m3PingOk = Boolean(m3PcsOk && canReachTarget("PC1", pc2.ip));
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m3WiredOk },
+      { label: "Configure VLAN 10 & 20 access ports on SW1 (PCs + R1 uplinks)", done: m3SwitchOk },
+      { label: "Configure IPs and 'no shutdown' on R1 Gi0/0 and Gi0/1", done: m3RouterIfacesOk },
+      { label: "Start OSPF on R1 ('router ospf 1') and set 'router-id'", done: m3OspfProcOk },
+      { label: "Advertise both subnets in OSPF Area 0 ('network ... area 0')", done: m3OspfNetsOk },
+      { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: m3PingOk }
+    );
+  }
+
+  if (currentMission === "mission2") {
+    var m2c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m2c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m2r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+    var m2r1 = getLinkForPort("R1", "GigabitEthernet0/1");
+
+    var m2WiredOk = Boolean(
+      m2c1 && m2c1.peerDev === "SW1" && m2c1.link.validCable &&
+      m2c2 && m2c2.peerDev === "SW1" && m2c2.link.validCable &&
+      m2r0 && m2r0.peerDev === "SW1" && m2r0.link.validCable &&
+      m2r1 && m2r1.peerDev === "SW1" && m2r1.link.validCable
+    );
+
+    var m2VlansOk = Boolean(sw1.vlans["10"] && sw1.vlans["20"]);
+
+    var m2Pc1Ok = Boolean(
+      m2c1 && m2c1.peerDev === "SW1" &&
+      sw1.interfaces[m2c1.peerPort].mode === "access" &&
+      sw1.interfaces[m2c1.peerPort].accessVlan === 10
+    );
+
+    var m2Pc2Ok = Boolean(
+      m2c2 && m2c2.peerDev === "SW1" &&
+      sw1.interfaces[m2c2.peerPort].mode === "access" &&
+      sw1.interfaces[m2c2.peerPort].accessVlan === 20
+    );
+
+    var m2UplinksOk = Boolean(
+      m2r0 && m2r0.peerDev === "SW1" &&
+      sw1.interfaces[m2r0.peerPort].mode === "access" &&
+      sw1.interfaces[m2r0.peerPort].accessVlan === 10 &&
+      m2r1 && m2r1.peerDev === "SW1" &&
+      sw1.interfaces[m2r1.peerPort].mode === "access" &&
+      sw1.interfaces[m2r1.peerPort].accessVlan === 20
+    );
+
+    var gi0 = r1.interfaces["GigabitEthernet0/0"];
+    var gi1 = r1.interfaces["GigabitEthernet0/1"];
+    var m2RouterOk = Boolean(
+      gi0.adminUp && gi0.ip !== "unassigned" &&
+      gi1.adminUp && gi1.ip !== "unassigned"
+    );
+
+    var m2PcsOk = Boolean(
+      pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
+      pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
+    );
+    var m2PingOk = Boolean(m2PcsOk && canReachTarget("PC1", pc2.ip));
+
+    return new Array(
+      { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m2WiredOk },
+      { label: "Create VLAN 10 and VLAN 20 on SW1", done: m2VlansOk },
+      { label: "Assign PC1's switch port to access VLAN 10", done: m2Pc1Ok },
+      { label: "Assign PC2's switch port to access VLAN 20", done: m2Pc2Ok },
+      { label: "Set SW1 port for R1 Gi0/0 to VLAN 10 & R1 Gi0/1 to VLAN 20 (access)", done: m2UplinksOk },
+      { label: "Configure IPs and 'no shutdown' on R1 Gi0/0 and Gi0/1", done: m2RouterOk },
+      { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: m2PingOk }
+    );
+  }
+
+  var c1 = getLinkForPort("PC1", "FastEthernet0");
+  var c2 = getLinkForPort("PC2", "FastEthernet0");
+  var c3 = getLinkForPort("R1", "GigabitEthernet0/0");
+  var wiredOk = Boolean(
+    c1 && c1.peerDev === "SW1" && c1.link.validCable &&
+    c2 && c2.peerDev === "SW1" && c2.link.validCable &&
+    c3 && c3.peerDev === "SW1" && c3.link.validCable
+  );
+
+  var vlansOk = Boolean(sw1.vlans["10"] && sw1.vlans["20"]);
+
+  var pc1PortOk = Boolean(
+    c1 && c1.peerDev === "SW1" &&
+    sw1.interfaces[c1.peerPort].mode === "access" &&
+    sw1.interfaces[c1.peerPort].accessVlan === 10
+  );
+  var pc2PortOk = Boolean(
+    c2 && c2.peerDev === "SW1" &&
+    sw1.interfaces[c2.peerPort].mode === "access" &&
+    sw1.interfaces[c2.peerPort].accessVlan === 20
+  );
+
+  var trunkOk = Boolean(
+    c3 && c3.peerDev === "SW1" &&
+    sw1.interfaces[c3.peerPort].mode === "trunk"
+  );
+
+  var sub10 = r1.interfaces["GigabitEthernet0/0.10"];
+  var sub20 = r1.interfaces["GigabitEthernet0/0.20"];
+  var routerOk = Boolean(
+    r1.interfaces["GigabitEthernet0/0"].adminUp &&
+    sub10 && sub10.dot1q === 10 && sub10.ip !== "unassigned" &&
+    sub20 && sub20.dot1q === 20 && sub20.ip !== "unassigned"
+  );
+
+  var pcsOk = Boolean(
+    pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
+    pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
+  );
+
+  var pingOk = Boolean(pcsOk && canReachTarget("PC1", pc2.ip));
+
+  return new Array(
+    { label: "Wire PC1, PC2, and R1 Gi0/0 to SW1 with valid cables", done: wiredOk },
+    { label: "Create VLAN 10 and VLAN 20 on SW1", done: vlansOk },
+    { label: "Assign PC1's switch port to access VLAN 10", done: pc1PortOk },
+    { label: "Assign PC2's switch port to access VLAN 20", done: pc2PortOk },
+    { label: "Set SW1's uplink port to R1 as 'switchport mode trunk'", done: trunkOk },
+    { label: "Configure R1 Gi0/0.10 & Gi0/0.20 (dot1Q + IPs) & no shut Gi0/0", done: routerOk },
+    { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
+  );
+}
+
+function evaluateMission() {
+  var tasks = getMissionTasks();
+  var listEl = document.getElementById("mission-checklist");
+  var btnEl = document.getElementById("btn-toggle-mission");
+  if (!listEl || !btnEl) return;
+
+  listEl.innerHTML = "";
+  var completed = 0;
+  var i;
+  for (i = 0; i < tasks.length; i++) {
+    var t = tasks.at(i);
+    if (t.done) completed++;
+    var li = document.createElement("li");
+    li.className = t.done ? "task-done" : "";
+    li.textContent = (t.done ? "[✓] " : "[ ] ") + t.label;
+    listEl.appendChild(li);
+  }
+
+  btnEl.textContent = "Lab Mission (" + completed + "/" + tasks.length + ")";
+}
+
+function saveLabState() {
+  var snapshot = {
+    currentMission: currentMission,
+    devices: devices,
+    links: links,
+    activeDeviceId: activeDeviceId
+  };
+
+  localStorage.setItem("ccna_sim_save_v1", JSON.stringify(snapshot));
+  cablingStatus.textContent = "Lab saved to browser storage!";
+}
+
+function loadLabState() {
+  var raw = localStorage.getItem("ccna_sim_save_v1");
+  if (!raw) {
+    cablingStatus.textContent = "No saved lab found in browser.";
+    return;
+  }
+  var snapshot = JSON.parse(raw);
+  var savedMission = snapshot.currentMission || "mission1";
+  var selectEl = document.getElementById("mission-select");
+  if (selectEl) selectEl.value = savedMission;
+  switchMission(savedMission);
+  devices = snapshot.devices;
+  if (devices.R1 && !devices.R1.ospf) {
+    devices.R1.ospf = { processId: null, routerId: "", networks: new Array(), passiveIfaces: new Array() };
+  }
+  if (devices.R1 && !devices.R1.dhcp) {
+    devices.R1.dhcp = { excluded: new Array(), pools: {}, bindings: new Array(), currentPool: null };
+  }
+  if (devices.R1 && !devices.R1.acls) {
+    devices.R1.acls = {};
+  }
+  if (devices.R1 && !devices.R1.nat) {
+    devices.R1.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
+  }
+  links = snapshot.links;
+  switchDevice(snapshot.activeDeviceId || "R1");
+  renderCables();
+  evaluateMission();
+  cablingStatus.textContent = "Saved lab loaded successfully!";
+}
+
+switchDevice("R1");
+renderCables();
+evaluateMission();
