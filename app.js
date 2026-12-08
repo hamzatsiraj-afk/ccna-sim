@@ -2102,6 +2102,22 @@ function processCommand(rawInput) {
   }
 }
 }
+cliInput.addEventListener("paste", function(e) {
+  var clip = e.clipboardData || window.clipboardData;
+  if (!clip) return;
+  var text = clip.getData("text");
+  if (!text || (text.indexOf("\n") === -1 && text.indexOf("\r") === -1)) return;
+  e.preventDefault();
+  var lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (line.length > 0) {
+      cliInput.value = line;
+      var enterEvt = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true });
+      cliInput.dispatchEvent(enterEvt);
+    }
+  }
+});
 cliInput.addEventListener("keydown", function(e) {
   var dev = getDevice();
   if (e.key === "Enter") {
