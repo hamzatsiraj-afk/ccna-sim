@@ -2103,7 +2103,6 @@ function processCommand(rawInput) {
     printLine("% Invalid input detected at '^' marker.", "err-msg");
   }
 }
-}
 cliInput.addEventListener("paste", function(e) {
   var clip = e.clipboardData || window.clipboardData;
   if (!clip) return;
@@ -2152,31 +2151,7 @@ renderCables();
 /* ================= WEEK 4: MISSION AUTO-GRADER & SAVE/LOAD ================= */
 
 var missionOpen = false;
-var missionOpen = false;
 
-cliInput.addEventListener("keydown", function(e) {
-  var dev = getDevice();
-  if (e.key === "Enter") {
-    var val = cliInput.value;
-    cliInput.value = "";
-    processCommand(val);
-  } else if (e.key === "ArrowUp") {
-    e.preventDefault();
-    if (dev.history.length > 0 && dev.historyIndex > 0) {
-      dev.historyIndex--;
-      cliInput.value = dev.history.at(dev.historyIndex);
-    }
-  } else if (e.key === "ArrowDown") {
-    e.preventDefault();
-    if (dev.historyIndex < dev.history.length - 1) {
-      dev.historyIndex++;
-      cliInput.value = dev.history.at(dev.historyIndex);
-    } else {
-      dev.historyIndex = dev.history.length;
-      cliInput.value = "";
-    }
-  }
-});
 
 function toggleMissionPanel() {
   missionOpen = !missionOpen;
