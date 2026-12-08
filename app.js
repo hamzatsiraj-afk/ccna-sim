@@ -2103,6 +2103,7 @@ function processCommand(rawInput) {
     printLine("% Invalid input detected at '^' marker.", "err-msg");
   }
 }
+}
 cliInput.addEventListener("paste", function(e) {
   var clip = e.clipboardData || window.clipboardData;
   if (!clip) return;
