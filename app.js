@@ -335,6 +335,7 @@ function autoWireLab() {
     setTool("select");
     renderCables();
     cablingStatus.textContent = "Auto-wired " + currentMission.toUpperCase() + ": PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0, SW1 Gi0/2->R1 Gi0/1";
+    evaluateMission();
     return;
   }
 
