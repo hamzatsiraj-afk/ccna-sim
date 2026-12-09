@@ -1393,6 +1393,19 @@ function executeShowCommand(dev, lower) {
         if (itf.nativeVlan !== 1) printLine(" switchport trunk native vlan " + itf.nativeVlan);
         if (itf.allowedVlans !== "1-4094") printLine(" switchport trunk allowed vlan " + itf.allowedVlans);
         if (itf.accessVlan !== 1) printLine(" switchport access vlan " + itf.accessVlan);
+                if (itf.portSecurity && itf.portSecurity.enabled) {
+          printLine(" switchport port-security");
+          if (itf.portSecurity.maxMac !== 1) printLine(" switchport port-security maximum " + itf.portSecurity.maxMac);
+          if (itf.portSecurity.violation !== "shutdown") printLine(" switchport port-security violation " + itf.portSecurity.violation);
+          if (itf.portSecurity.sticky) {
+            printLine(" switchport port-security mac-address sticky");
+            var smi;
+            for (smi = 0; smi < itf.portSecurity.stickyMacs.length; smi++) {
+              printLine(" switchport port-security mac-address sticky " + itf.portSecurity.stickyMacs.at(smi));
+            }
+          }
+        }
+
         if (!itf.adminUp) printLine(" shutdown");
       }
       printLine("!");
