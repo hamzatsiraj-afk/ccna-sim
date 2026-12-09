@@ -2325,7 +2325,7 @@ function getMissionTasks() {
     var m7TrunkSecOk = Boolean(
       trkIf && trkIf.mode === "trunk" &&
       trkIf.nativeVlan && trkIf.nativeVlan !== 1 &&
-      trkIf.allowedVlans && trkIf.allowedVlans !== "all"
+      trkIf.allowedVlans && trkIf.allowedVlans !== "1-4094"
     );
 
     var m7Tasks = new Array();
