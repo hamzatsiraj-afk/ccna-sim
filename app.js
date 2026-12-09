@@ -1184,6 +1184,42 @@ function executeShowCommand(dev, lower) {
     printLine("");
     return true;
   }
+    if (dev.type === "switch" && (lower === "sh port-security" || lower === "show port-security")) {
+    printLine("Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action");
+    printLine("                (Count)       (Count)          (Count)");
+    printLine("---------------------------------------------------------------------------");
+    var psKeys = Object.keys(dev.interfaces);
+    var psi;
+    for (psi = 0; psi < psKeys.length; psi++) {
+      var psKey = psKeys.at(psi);
+      var psItf = dev.interfaces[psKey];
+      if (psItf.portSecurity && psItf.portSecurity.enabled) {
+        var curCnt = psItf.portSecurity.stickyMacs ? psItf.portSecurity.stickyMacs.length : 0;
+        var actStr = psItf.portSecurity.violation.charAt(0).toUpperCase() + psItf.portSecurity.violation.slice(1);
+        printLine(psItf.short + "          " + psItf.portSecurity.maxMac + "              " + curCnt + "            0                  " + actStr);
+      }
+    }
+    printLine("---------------------------------------------------------------------------");
+    return true;
+  }
+  if (dev.type === "switch" && (lower.indexOf("sh port-security int ") === 0 || lower.indexOf("show port-security interface ") === 0)) {
+    var rawPsIf = lower.replace(/^sh(ow)?\s+port-security\s+int(erface)?\s+/, "").trim();
+    var normPsIf = normalizeInterface(rawPsIf);
+    var targetPs = normPsIf ? dev.interfaces[normPsIf] : null;
+    if (!targetPs) {
+      printLine("% Invalid interface.", "err-msg");
+      return true;
+    }
+    var psObj = targetPs.portSecurity || { enabled: false, maxMac: 1, sticky: false, violation: "shutdown", stickyMacs: new Array() };
+    printLine("Port Security              : " + (psObj.enabled ? "Enabled" : "Disabled"));
+    printLine("Port Status                : " + (psObj.enabled ? "Secure-up" : "Secure-down"));
+    printLine("Violation Mode             : " + psObj.violation.charAt(0).toUpperCase() + psObj.violation.slice(1));
+    printLine("Maximum MAC Addresses      : " + psObj.maxMac);
+    printLine("Total MAC Addresses        : " + (psObj.stickyMacs ? psObj.stickyMacs.length : 0));
+    printLine("Sticky MAC Addresses       : " + (psObj.sticky ? psObj.stickyMacs.length : 0));
+    return true;
+  }
+
   if (dev.type === "switch" && (lower === "sh vlan br" || lower === "show vlan brief")) {
     printLine("");
     printLine("VLAN Name                             Status    Ports");
