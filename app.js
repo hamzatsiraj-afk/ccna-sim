@@ -2223,6 +2223,59 @@ function getMissionTasks() {
   var sw1 = devices["SW1"];
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
+  if (currentMission === "mission7") {
+    var m7c1 = getLinkForPort("PC1", "FastEthernet0");
+    var m7c2 = getLinkForPort("PC2", "FastEthernet0");
+    var m7r0 = getLinkForPort("R1", "GigabitEthernet0/0");
+
+    var m7WiredOk = Boolean(
+      m7c1 && m7c1.peerDev === "SW1" && m7c1.link.validCable &&
+      m7c2 && m7c2.peerDev === "SW1" && m7c2.link.validCable &&
+      m7r0 && m7r0.peerDev === "SW1" && m7r0.link.validCable
+    );
+
+    var p1If = m7c1 && m7c1.peerDev === "SW1" ? sw1.interfaces[m7c1.peerPort] : null;
+    var p2If = m7c2 && m7c2.peerDev === "SW1" ? sw1.interfaces[m7c2.peerPort] : null;
+    var trkIf = m7r0 && m7r0.peerDev === "SW1" ? sw1.interfaces[m7r0.peerPort] : null;
+
+    var m7AccessOk = Boolean(
+      sw1.vlans["10"] && sw1.vlans["20"] &&
+      p1If && p1If.mode === "access" && p1If.accessVlan === 10 &&
+      p2If && p2If.mode === "access" && p2If.accessVlan === 20
+    );
+
+    var m7PsEnabledOk = Boolean(
+      p1If && p1If.portSecurity && p1If.portSecurity.enabled &&
+      p2If && p2If.portSecurity && p2If.portSecurity.enabled
+    );
+
+    var m7StickyMaxOk = Boolean(
+      m7PsEnabledOk &&
+      p1If.portSecurity.maxMac >= 1 && p1If.portSecurity.sticky &&
+      p2If.portSecurity.maxMac >= 1 && p2If.portSecurity.sticky
+    );
+
+    var m7ViolationOk = Boolean(
+      m7PsEnabledOk &&
+      (p1If.portSecurity.violation === "shutdown" || p1If.portSecurity.violation === "restrict") &&
+      (p2If.portSecurity.violation === "shutdown" || p2If.portSecurity.violation === "restrict")
+    );
+
+    var m7TrunkSecOk = Boolean(
+      trkIf && trkIf.mode === "trunk" &&
+      trkIf.nativeVlan && trkIf.nativeVlan !== 1 &&
+      trkIf.allowedVlans && trkIf.allowedVlans !== "all"
+    );
+
+    var m7Tasks = new Array();
+    m7Tasks.push({ label: "1. Wire PC1->Fa0/1, PC2->Fa0/11, and SW1 Gi0/1->R1 Gi0/0", done: m7WiredOk });
+    m7Tasks.push({ label: "2. Configure Fa0/1 (VLAN 10) and Fa0/11 (VLAN 20) as access ports", done: m7AccessOk });
+    m7Tasks.push({ label: "3. Enable 'switchport port-security' on Fa0/1 and Fa0/11", done: m7PsEnabledOk });
+    m7Tasks.push({ label: "4. Set port-security 'maximum' and 'mac-address sticky' on both ports", done: m7StickyMaxOk });
+    m7Tasks.push({ label: "5. Set port-security 'violation' (shutdown or restrict) on both ports", done: m7ViolationOk });
+    m7Tasks.push({ label: "6. Harden Gi0/1 trunk: change Native VLAN (not 1) & restrict allowed VLANs", done: m7TrunkSecOk });
+    return m7Tasks;
+  }
 
   if (currentMission === "mission6") {
     var m6c1 = getLinkForPort("PC1", "FastEthernet0");
