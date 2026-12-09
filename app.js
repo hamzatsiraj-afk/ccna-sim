@@ -2188,7 +2188,11 @@ function switchMission(missionId) {
     if (tagEl) tagEl.textContent = "MISSION 06";
     if (titleEl) titleEl.textContent = "Operation: NAT / PAT Overload";
     if (storyEl) storyEl.textContent = "Configure R1 Gi0/0 as 'ip nat inside' (192.168.10.1/24), Gi0/1 as 'ip nat outside' (209.165.200.225/30), create ACL 1 for 192.168.10.0/24, and enable PAT overload to reach 209.165.200.226.";
-  } else if (currentMission === "mission5") {
+  }   if (currentMission === "mission7") {
+    addLink("pc1", "eth0", "sw1", "Fa0/1", "straight");
+    addLink("pc2", "eth0", "sw1", "Fa0/11", "straight");
+    addLink("sw1", "Gi0/1", "r1", "Gi0/0", "straight");
+  }else if (currentMission === "mission5") {
     if (tagEl) tagEl.textContent = "MISSION 05";
     if (titleEl) titleEl.textContent = "Operation: ACL Security";
     if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1, assign IPs on R1, PC1, and PC2, create a Standard or Extended ACL on R1, apply it with 'ip access-group', and block unauthorized traffic.";
