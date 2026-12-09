@@ -2115,6 +2115,54 @@ function processCommand(rawInput) {
         return;
       }
     }
+    if (dev.type === "switch" && (lower === "no switchport port-security" || lower === "no sw port-security")) {
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        var psIf = dev.interfaces[targetList.at(i)];
+        psIf.portSecurity = { enabled: false, maxMac: 1, sticky: false, violation: "shutdown", stickyMacs: new Array() };
+      }
+      return;
+    }
+    if (dev.type === "switch" && (lower.indexOf("switchport port-security") === 0 || lower.indexOf("sw port-security") === 0)) {
+      var psNorm = lower.replace(/^sw\s+/, "switchport ");
+      var psTokens = psNorm.split(/\s+/);
+      var i;
+      for (i = 0; i < targetList.length; i++) {
+        var ifName = targetList.at(i);
+        var psIf = dev.interfaces[ifName];
+        if (!psIf.portSecurity) {
+          psIf.portSecurity = { enabled: false, maxMac: 1, sticky: false, violation: "shutdown", stickyMacs: new Array() };
+        }
+        if (psIf.mode !== "access") {
+          printLine("Command rejected: " + ifName + " is not an access port.", "err-msg");
+          continue;
+        }
+        if (psTokens.length === 2) {
+          psIf.portSecurity.enabled = true;
+        } else if (psTokens.at(2) === "maximum" && psTokens.length === 4) {
+          var mVal = parseInt(psTokens.at(3), 10);
+          if (!isNaN(mVal) && mVal >= 1 && mVal <= 132) {
+            psIf.portSecurity.maxMac = mVal;
+          } else {
+            printLine("% Invalid maximum MAC count (1-132).", "err-msg");
+          }
+        } else if (psTokens.at(2) === "mac-address" && psTokens.at(3) === "sticky") {
+          psIf.portSecurity.sticky = true;
+          var peerLink = getLinkForPort(dev.name, ifName);
+          if (peerLink && devices[peerLink.peerDev] && devices[peerLink.peerDev].interfaces[peerLink.peerPort]) {
+            var peerMac = devices[peerLink.peerDev].interfaces[peerLink.peerPort].mac;
+            if (peerMac && psIf.portSecurity.stickyMacs.indexOf(peerMac) === -1) {
+              psIf.portSecurity.stickyMacs.push(peerMac);
+            }
+          }
+        } else if (psTokens.at(2) === "violation" && (psTokens.at(3) === "shutdown" || psTokens.at(3) === "restrict" || psTokens.at(3) === "protect")) {
+          psIf.portSecurity.violation = psTokens.at(3);
+        } else {
+          printLine("% Invalid input detected at '^' marker.", "err-msg");
+        }
+      }
+      return;
+    }
 
     printLine("% Invalid input detected at '^' marker.", "err-msg");
   }
