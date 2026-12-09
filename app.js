@@ -1204,7 +1204,7 @@ function executeShowCommand(dev, lower) {
   }
   if (dev.type === "switch" && (lower.indexOf("sh port-security int ") === 0 || lower.indexOf("show port-security interface ") === 0)) {
     var rawPsIf = lower.replace(/^sh(ow)?\s+port-security\s+int(erface)?\s+/, "").trim();
-    var normPsIf = normalizeInterface(rawPsIf);
+    var normPsIf = normalizeInterface(dev, rawPsIf);
     var targetPs = normPsIf ? dev.interfaces[normPsIf] : null;
     if (!targetPs) {
       printLine("% Invalid interface.", "err-msg");
