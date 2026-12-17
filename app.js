@@ -2233,6 +2233,49 @@ cliInput.addEventListener("paste", function(e) {
     }
   }
 });
+function autoCompleteCommand(dev, rawText) {
+  var trimmed = rawText.replace(/^\s+/, "");
+  if (!trimmed) return rawText;
+  var words = trimmed.split(/\s+/);
+  var lastWord = words.at(words.length - 1).toLowerCase();
+  if (!lastWord) return rawText;
+
+  var dict = new Array(
+    "enable", "configure", "terminal", "hostname", "interface", "range",
+    "ip", "address", "route", "dhcp", "excluded-address", "pool",
+    "network", "default-router", "dns-server", "helper-address",
+    "access-list", "access-group", "nat", "inside", "outside",
+    "source", "list", "overload", "router", "ospf", "router-id",
+    "passive-interface", "area", "encapsulation", "dot1Q",
+    "shutdown", "switchport", "mode", "access", "trunk",
+    "native", "allowed", "vlan", "name", "port-security",
+    "maximum", "mac-address", "sticky", "violation", "restrict", "protect",
+    "show", "running-config", "brief", "status", "interfaces",
+    "protocols", "binding", "access-lists", "translations",
+    "copy", "startup-config", "write", "ping", "ipconfig",
+    "clear", "exit", "end",
+    "GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2",
+    "FastEthernet0/1", "FastEthernet0/11", "FastEthernet0/24"
+  );
+
+  var matches = new Array();
+  for (var i = 0; i < dict.length; i++) {
+    var candidate = dict.at(i);
+    if (candidate.toLowerCase().indexOf(lastWord) === 0) {
+      matches.push(candidate);
+    }
+  }
+
+  if (matches.length === 1) {
+    words.pop();
+    words.push(matches.at(0));
+    return words.join(" ") + " ";
+  } else if (matches.length > 1) {
+    printToTerminal(dev, dev.prompt + rawText);
+    printToTerminal(dev, matches.join("  "));
+  }
+  return rawText;
+}
 
 cliInput.addEventListener("keydown", function(e) {
   var dev = getDevice();
