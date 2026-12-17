@@ -423,6 +423,16 @@ body {
   text-decoration: line-through;
   opacity: 0.85;
 }
+.mission-complete-banner {
+  background: rgba(35, 134, 54, 0.2);
+  border: 1px solid #2ea043;
+  color: #7ee787;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  text-align: center;
+}
 
 /* MOBILE FULL-SCREEN SPLIT LAYOUT (TOPOLOGY FIXED TOP + TERMINAL BOTTOM) */
 @media (max-width: 932px) {
