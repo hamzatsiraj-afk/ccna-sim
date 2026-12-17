@@ -2284,6 +2284,9 @@ cliInput.addEventListener("keydown", function(e) {
     cliInput.value = "";
     processCommand(cmd);
     evaluateMission();
+  } else if (e.key === "Tab") {
+    e.preventDefault();
+    cliInput.value = autoCompleteCommand(dev, cliInput.value);
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
     if (dev.history.length > 0 && dev.historyIndex > 0) {
