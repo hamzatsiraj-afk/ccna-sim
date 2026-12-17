@@ -2320,6 +2320,14 @@ function toggleMissionPanel() {
   }
   renderCables();
 }
+function resetCurrentLab() {
+  switchMission(currentMission);
+  var statusEl = document.getElementById("cabling-status");
+  if (statusEl) {
+    statusEl.textContent = "Lab reset to clean state (" + currentMission.toUpperCase() + ")";
+  }
+}
+
 
 function switchMission(missionId) {
   currentMission = missionId || "mission1";
