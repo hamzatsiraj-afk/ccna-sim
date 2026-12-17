@@ -2786,6 +2786,15 @@ function evaluateMission() {
   }
 
   btnEl.textContent = "Lab Mission (" + completed + "/" + tasks.length + ")";
+    var bannerEl = document.getElementById("mission-complete-banner");
+  if (bannerEl) {
+    if (tasks.length > 0 && completed === tasks.length) {
+      bannerEl.classList.remove("hidden");
+    } else {
+      bannerEl.classList.add("hidden");
+    }
+  }
+
 }
 
 function saveLabState() {
