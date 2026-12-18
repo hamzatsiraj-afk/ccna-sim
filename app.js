@@ -2394,6 +2394,12 @@ function getMissionTasks() {
   var sw1 = devices["SW1"];
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
+    if (currentMission === "daily") {
+    generateDailyChallenge();
+    if (tagEl) tagEl.textContent = "DAILY CHALLENGE";
+    if (titleEl) titleEl.textContent = "Daily CCNA Challenge: VLAN " + dailyChallenge.vlan1 + " & VLAN " + dailyChallenge.vlan2;
+    if (storyEl) storyEl.textContent = "Wire PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0. Configure VLAN " + dailyChallenge.vlan1 + " (" + dailyChallenge.subnet1 + ".0/24) & VLAN " + dailyChallenge.vlan2 + " (" + dailyChallenge.subnet2 + ".0/24) with 802.1Q trunking, Router-on-a-Stick subinterfaces (.1), PC IPs (.10), and verify end-to-end ping!";
+  } else if (currentMission === "mission7") {
   if (currentMission === "mission7") {
     var m7c1 = getLinkForPort("PC1", "FastEthernet0");
     var m7c2 = getLinkForPort("PC2", "FastEthernet0");
