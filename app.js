@@ -2918,6 +2918,16 @@ function evaluateMission() {
 function saveLabState() {
   var snapshot = {
     currentMission: currentMission,
+      if (snapshot.dailyChallenge) {
+    dailyChallenge = snapshot.dailyChallenge;
+    if (savedMission === "daily") {
+      var titleEl = document.getElementById("mission-title");
+      var storyEl = document.getElementById("mission-story");
+      if (titleEl) titleEl.textContent = "Daily CCNA Challenge: VLAN " + dailyChallenge.vlan1 + " & VLAN " + dailyChallenge.vlan2;
+      if (storyEl) storyEl.textContent = "Wire PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0. Configure VLAN " + dailyChallenge.vlan1 + " (" + dailyChallenge.subnet1 + ".0/24) & VLAN " + dailyChallenge.vlan2 + " (" + dailyChallenge.subnet2 + ".0/24) with 802.1Q trunking, Router-on-a-Stick subinterfaces (.1), PC IPs (.10), and verify end-to-end ping!";
+    }
+  }
+
     devices: devices,
     links: links,
     activeDeviceId: activeDeviceId
