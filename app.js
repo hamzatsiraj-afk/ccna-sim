@@ -7,6 +7,18 @@ var dailyChallenge = {
   mask: "255.255.255.0",
   cidr: "/24"
 };
+function generateDailyChallenge() {
+  var v1 = Math.floor(Math.random() * 40) + 10;
+  var v2 = v1 + Math.floor(Math.random() * 30) + 5;
+  var oct2A = Math.floor(Math.random() * 200) + 10;
+  var oct2B = oct2A + 1;
+  dailyChallenge.vlan1 = v1;
+  dailyChallenge.vlan2 = v2;
+  dailyChallenge.subnet1 = "172." + oct2A + ".0";
+  dailyChallenge.subnet2 = "172." + oct2B + ".0";
+  dailyChallenge.mask = "255.255.255.0";
+  dailyChallenge.cidr = "/24";
+}
 var terminalOutput = document.getElementById("terminal-output");
 var cliInput = document.getElementById("cli-input");
 var promptEl = document.getElementById("prompt");
