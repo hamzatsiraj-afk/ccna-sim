@@ -1,0 +1,14 @@
+# CCNA Network Simulator (PWA)
+
+An interactive, browser-based **CCNA Network Simulator & CLI Lab Trainer** built with pure HTML, CSS, and JavaScript. Designed as an installable **Progressive Web App (PWA)** for both Windows desktop and iPhone Safari, complete with offline support, visual topology cabling, animated packet traversal, and 7 auto-graded CCNA lab missions.
+
+- **Live App (PWA):** [https://github.io](https://github.io)
+- **Source Code:** [https://github.com](https://github.com)
+## Key Features
+
+- **Multi-Device CLI Engine:** Switch seamlessly between `R1` (Router), `SW1` (Layer-2 Switch), `PC1`, and `PC2` with independent command histories (`↑`/`↓`), `Tab` auto-completion, `?` context help, and realistic IOS mode transitions (`>`, `#`, `(config)#`, `(config-if)#`, `(config-subif)#`, `(config-if-range)#`, `(config-vlan)#`, `(config-router)#`, `(dhcp-config)#`).
+- **Interactive Visual Topology & Cabling:** Wire devices using Straight-Through and Crossover cables via a 4-column Port Picker modal with live green/red Layer-1 link status LEDs, or use **Auto-Wire Lab** and **Reset Lab** for fast lab setup.
+- **Animated Layer-2 & Layer-3 Packet Engine:** End-to-end ICMP `ping` validates Layer-1 link states, VLAN isolation, 802.1Q trunking, static routes, OSPF, DHCP leases, ACL filtering, and PAT overload—drawing glowing packet animations across hops (`PC -> SW1 -> R1 -> SW1 -> PC`) or dropping red packets on misconfigurations.
+- **7 Auto-Graded CCNA Lab Missions:** Real-time objective tracking (`0/6` or `0/7` up to `100%`) with automatic verification and a completion banner.
+- **Offline PWA & Save/Load Persistence:** Save and restore lab progress via `localStorage`, or install as a standalone app on Windows (Chrome/Edge) and iPhone (Safari Home Screen) with full offline caching.
+
