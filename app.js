@@ -2882,6 +2882,74 @@ function showSmartHint() {
 
 printLine("[SMART HINT] Next Step: " + nextTask.text, "sys-msg");
 printLine("   Tip: " + tip, "sys-msg");}
+function showExactSolution() {
+  var tasks = getMissionTasks();
+  var nextTask = null;
+  for (var i = 0; i < tasks.length; i++) {
+    if (!tasks.at(i).done) {
+      nextTask = tasks.at(i);
+      break;
+    }
+  }
+
+  if (!nextTask) {
+    printLine("[SOLUTION] All objectives for this mission are already complete!", "sys-msg");
+    return;
+  }
+
+  var t = nextTask.text.toLowerCase();
+  printLine("[EXACT COMMANDS] For: " + nextTask.text, "sys-msg");
+
+  if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
+    printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
+    return;
+  }
+
+  if (currentMission === "daily") {
+    var v1 = dailyChallenge.vlan1;
+    var v2 = dailyChallenge.vlan2;
+    var s1 = dailyChallenge.subnet1;
+    var s2 = dailyChallenge.subnet2;
+    if (t.indexOf("create vlan") !== -1) {
+      printLine("   Switch to SW1 and type: en -> conf t -> vlan " + v1 + " -> vlan " + v2 + " -> end", "sys-msg");
+    } else if (t.indexOf("assign pc1") !== -1) {
+      printLine("   On SW1: conf t -> int fa0/1 -> switchport mode access -> switchport access vlan " + v1 + " -> int fa0/11 -> switchport mode access -> switchport access vlan " + v2 + " -> end", "sys-msg");
+    } else if (t.indexOf("trunk") !== -1) {
+      printLine("   On SW1: conf t -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
+    } else if (t.indexOf("gi0/0.") !== -1) {
+      printLine("   On R1: en -> conf t -> int gi0/0 -> no shut -> int gi0/0." + v1 + " -> encapsulation dot1Q " + v1 + " -> ip add " + s1 + ".1 255.255.255.0 -> int gi0/0." + v2 + " -> encapsulation dot1Q " + v2 + " -> ip add " + s2 + ".1 255.255.255.0 -> end", "sys-msg");
+    } else {
+      printLine("   On PC1: ipconfig " + s1 + ".10 255.255.255.0 " + s1 + ".1", "sys-msg");
+      printLine("   On PC2: ipconfig " + s2 + ".10 255.255.255.0 " + s2 + ".1 -> then type: ping " + s1 + ".10", "sys-msg");
+    }
+    return;
+  }
+
+  if (t.indexOf("vlan") !== -1 && t.indexOf("assign") === -1 && t.indexOf("trunk") === -1 && t.indexOf("native") === -1) {
+    printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> end", "sys-msg");
+  } else if (t.indexOf("assign") !== -1 || t.indexOf("access") !== -1 || t.indexOf("uplink") !== -1) {
+    printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+  } else if (t.indexOf("native") !== -1 || t.indexOf("allowed") !== -1) {
+    printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode trunk -> switchport trunk native vlan 99 -> switchport trunk allowed vlan 10,20,99 -> end", "sys-msg");
+  } else if (t.indexOf("trunk") !== -1) {
+    printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
+  } else if (t.indexOf("subif") !== -1 || t.indexOf("gi0/0.") !== -1) {
+    printLine("   On R1: en -> conf t -> int gi0/0 -> no shut -> int gi0/0.10 -> encapsulation dot1Q 10 -> ip add 192.168.10.1 255.255.255.0 -> int gi0/0.20 -> encapsulation dot1Q 20 -> ip add 192.168.20.1 255.255.255.0 -> end", "sys-msg");
+  } else if (t.indexOf("ospf") !== -1) {
+    printLine("   On R1: en -> conf t -> router ospf 1 -> router-id 1.1.1.1 -> network 192.168.10.0 0.0.0.255 area 0 -> network 192.168.20.0 0.0.0.255 area 0 -> end", "sys-msg");
+  } else if (t.indexOf("dhcp") !== -1) {
+    printLine("   On R1: ip dhcp excluded-address 192.168.10.1 -> ip dhcp excluded-address 192.168.20.1 -> ip dhcp pool VLAN10 -> network 192.168.10.0 255.255.255.0 -> default-router 192.168.10.1 -> ip dhcp pool VLAN20 -> network 192.168.20.0 255.255.255.0 -> default-router 192.168.20.1 (then run 'ipconfig /renew' on PC1 & PC2)", "sys-msg");
+  } else if (t.indexOf("acl") !== -1 || t.indexOf("access-list") !== -1) {
+    printLine("   On R1: en -> conf t -> access-list 10 deny 192.168.10.0 0.0.0.255 -> access-list 10 permit any -> int gi0/1 -> ip access-group 10 out -> end", "sys-msg");
+  } else if (t.indexOf("nat") !== -1 || t.indexOf("pat") !== -1) {
+    printLine("   On R1: en -> conf t -> int gi0/0 -> ip nat inside -> int gi0/1 -> ip nat outside -> exit -> access-list 1 permit 192.168.10.0 0.0.0.255 -> ip nat inside source list 1 interface gi0/1 overload -> end", "sys-msg");
+  } else if (t.indexOf("port-security") !== -1 || t.indexOf("sticky") !== -1 || t.indexOf("violation") !== -1) {
+    printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport port-security -> switchport port-security maximum 1 -> switchport port-security mac-address sticky -> switchport port-security violation restrict -> end (repeat on fa0/11)", "sys-msg");
+  } else {
+    printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1 | On PC2: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1 -> then ping 192.168.10.10", "sys-msg");
+  }
+}
+
 
 function evaluateMission() {
   var tasks = getMissionTasks();
