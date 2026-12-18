@@ -2850,8 +2850,7 @@ function showSmartHint() {
   }
 
   if (!nextTask) {
-    appendLine("[SMART HINT] All objectives for this mission are complete! Try switching missions or clicking Reset Lab for a fresh challenge.");
-    return;
+    printLine("[SMART HINT] All objectives for this mission are complete! Try switching missions or clicking Reset Lab for a fresh challenge.", "sys-msg");
   }
 
   var t = nextTask.text.toLowerCase();
@@ -2881,9 +2880,8 @@ function showSmartHint() {
     tip = "On PC1 & PC2: set IP/mask/gateway via 'ipconfig <ip> <mask> <gateway>', then test connectivity with 'ping <target-ip>'.";
   }
 
-  appendLine("[SMART HINT] Next Step: " + nextTask.text);
-  appendLine("   Tip: " + tip);
-}
+printLine("[SMART HINT] Next Step: " + nextTask.text, "sys-msg");
+printLine("   Tip: " + tip, "sys-msg");}
 
 function evaluateMission() {
   var tasks = getMissionTasks();
