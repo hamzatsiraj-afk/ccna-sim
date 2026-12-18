@@ -2395,11 +2395,58 @@ function getMissionTasks() {
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
   var pc2 = devices["PC2"].interfaces["FastEthernet0"];
     if (currentMission === "daily") {
-    generateDailyChallenge();
-    if (tagEl) tagEl.textContent = "DAILY CHALLENGE";
-    if (titleEl) titleEl.textContent = "Daily CCNA Challenge: VLAN " + dailyChallenge.vlan1 + " & VLAN " + dailyChallenge.vlan2;
-    if (storyEl) storyEl.textContent = "Wire PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0. Configure VLAN " + dailyChallenge.vlan1 + " (" + dailyChallenge.subnet1 + ".0/24) & VLAN " + dailyChallenge.vlan2 + " (" + dailyChallenge.subnet2 + ".0/24) with 802.1Q trunking, Router-on-a-Stick subinterfaces (.1), PC IPs (.10), and verify end-to-end ping!";
-  } else if (currentMission === "mission7") {
+    var dV1 = dailyChallenge.vlan1;
+    var dV2 = dailyChallenge.vlan2;
+    var dc1 = getLinkForPort("PC1", "FastEthernet0");
+    var dc2 = getLinkForPort("PC2", "FastEthernet0");
+    var dr0 = getLinkForPort("R1", "GigabitEthernet0/0");
+
+    var dWiredOk = Boolean(
+      dc1 && dc1.peerDev === "SW1" && dc1.link.validCable &&
+      dc2 && dc2.peerDev === "SW1" && dc2.link.validCable &&
+      dr0 && dr0.peerDev === "SW1" && dr0.link.validCable
+    );
+
+    var dVlansOk = Boolean(sw1.vlans[String(dV1)] && sw1.vlans[String(dV2)]);
+    var dAccessOk = Boolean(
+      dc1 && sw1.interfaces[dc1.peerPort] &&
+      sw1.interfaces[dc1.peerPort].mode === "access" &&
+      sw1.interfaces[dc1.peerPort].accessVlan === dV1 &&
+      dc2 && sw1.interfaces[dc2.peerPort] &&
+      sw1.interfaces[dc2.peerPort].mode === "access" &&
+      sw1.interfaces[dc2.peerPort].accessVlan === dV2
+    );
+
+    var dTrunkOk = Boolean(
+      dr0 && sw1.interfaces[dr0.peerPort] &&
+      sw1.interfaces[dr0.peerPort].mode === "trunk"
+    );
+
+    var sub1 = r1.interfaces["GigabitEthernet0/0." + dV1];
+    var sub2 = r1.interfaces["GigabitEthernet0/0." + dV2];
+    var dSubifsOk = Boolean(
+      r1.interfaces["GigabitEthernet0/0"].adminUp &&
+      sub1 && sub1.dot1q === dV1 && sub1.ip === dailyChallenge.subnet1 + ".1" &&
+      sub2 && sub2.dot1q === dV2 && sub2.ip === dailyChallenge.subnet2 + ".1"
+    );
+
+    var dPcsOk = Boolean(
+      pc1.ip === dailyChallenge.subnet1 + ".10" &&
+      pc1.gateway === dailyChallenge.subnet1 + ".1" &&
+      pc2.ip === dailyChallenge.subnet2 + ".10" &&
+      pc2.gateway === dailyChallenge.subnet2 + ".1" &&
+      canReachTarget("PC1", dailyChallenge.subnet2 + ".10").ok
+    );
+
+    var dTasks = new Array();
+    dTasks.push({ done: dWiredOk, text: "Wire PC1, PC2, and R1 Gi0/0 to SW1" });
+    dTasks.push({ done: dVlansOk, text: "SW1: Create VLAN " + dV1 + " & VLAN " + dV2 });
+    dTasks.push({ done: dAccessOk, text: "SW1: Assign PC1 to VLAN " + dV1 + " & PC2 to VLAN " + dV2 });
+    dTasks.push({ done: dTrunkOk, text: "SW1: Configure uplink port as 802.1Q trunk" });
+    dTasks.push({ done: dSubifsOk, text: "R1: Configure Gi0/0." + dV1 + " (.1) & Gi0/0." + dV2 + " (.1) + no shut" });
+    dTasks.push({ done: dPcsOk, text: "PCs: Set IPs (.10) & Gateways (.1) + verify end-to-end ping" });
+    return dTasks;
+  }
   if (currentMission === "mission7") {
     var m7c1 = getLinkForPort("PC1", "FastEthernet0");
     var m7c2 = getLinkForPort("PC2", "FastEthernet0");
