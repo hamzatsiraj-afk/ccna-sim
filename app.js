@@ -2839,6 +2839,51 @@ function getMissionTasks() {
     { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
   );
 }
+function showSmartHint() {
+  var tasks = getMissionTasks();
+  var nextTask = null;
+  for (var i = 0; i < tasks.length; i++) {
+    if (!tasks.at(i).done) {
+      nextTask = tasks.at(i);
+      break;
+    }
+  }
+
+  if (!nextTask) {
+    appendLine("[SMART HINT] All objectives for this mission are complete! Try switching missions or clicking Reset Lab for a fresh challenge.");
+    return;
+  }
+
+  var t = nextTask.text.toLowerCase();
+  var tip = "Check the objective list in the Mission Drawer and verify your device configs with 'show running-config' or 'ipconfig'.";
+
+  if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
+    tip = "Select the Straight-Through cable tool (or click Auto-Wire Lab) to connect the required devices.";
+  } else if (t.indexOf("vlan") !== -1 && t.indexOf("assign") === -1 && t.indexOf("trunk") === -1) {
+    tip = "On SW1: enter 'conf t', then create each VLAN with 'vlan <id>' and 'name <label>'.";
+  } else if (t.indexOf("assign") !== -1 || t.indexOf("access") !== -1) {
+    tip = "On SW1: enter 'int fa0/1' (or 'int range ...'), then 'switchport mode access' and 'switchport access vlan <id>'.";
+  } else if (t.indexOf("trunk") !== -1 || t.indexOf("native") !== -1) {
+    tip = "On SW1: select the uplink port (e.g., 'int gi0/1'), then run 'switchport mode trunk' (plus 'switchport trunk native vlan <id>' if required).";
+  } else if (t.indexOf("subif") !== -1 || t.indexOf("dot1q") !== -1 || t.indexOf("gi0/0.") !== -1) {
+    tip = "On R1: run 'int gi0/0' -> 'no shut', then 'int gi0/0.<vlan>' -> 'encapsulation dot1Q <vlan>' -> 'ip address <ip> <mask>'.";
+  } else if (t.indexOf("ospf") !== -1) {
+    tip = "On R1: enter 'conf t' -> 'router ospf 1' -> 'router-id 1.1.1.1' -> 'network <ip> <wildcard> area 0'.";
+  } else if (t.indexOf("dhcp") !== -1) {
+    tip = "On R1: configure 'ip dhcp excluded-address <ip>', 'ip dhcp pool <name>' with 'network', 'default-router', then run 'ipconfig /renew' on PC1 & PC2.";
+  } else if (t.indexOf("acl") !== -1 || t.indexOf("access-list") !== -1) {
+    tip = "On R1: create 'access-list <num> deny/permit ...' and bind it to an interface with 'ip access-group <num> in/out'.";
+  } else if (t.indexOf("nat") !== -1 || t.indexOf("pat") !== -1) {
+    tip = "On R1: mark 'ip nat inside' on Gi0/0, 'ip nat outside' on Gi0/1, and add 'ip nat inside source list 1 interface gi0/1 overload'.";
+  } else if (t.indexOf("port-security") !== -1 || t.indexOf("sticky") !== -1) {
+    tip = "On SW1: on access ports run 'switchport port-security', 'switchport port-security maximum 1', 'switchport port-security mac-address sticky', and 'switchport port-security violation restrict'.";
+  } else if (t.indexOf("ping") !== -1 || t.indexOf("pc") !== -1) {
+    tip = "On PC1 & PC2: set IP/mask/gateway via 'ipconfig <ip> <mask> <gateway>', then test connectivity with 'ping <target-ip>'.";
+  }
+
+  appendLine("[SMART HINT] Next Step: " + nextTask.text);
+  appendLine("   Tip: " + tip);
+}
 
 function evaluateMission() {
   var tasks = getMissionTasks();
