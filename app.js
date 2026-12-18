@@ -1,4 +1,12 @@
 var currentMission = "mission1";
+var dailyChallenge = {
+  vlan1: 30,
+  vlan2: 40,
+  subnet1: "10.30.0",
+  subnet2: "10.40.0",
+  mask: "255.255.255.0",
+  cidr: "/24"
+};
 var terminalOutput = document.getElementById("terminal-output");
 var cliInput = document.getElementById("cli-input");
 var promptEl = document.getElementById("prompt");
