@@ -536,6 +536,12 @@ body {
     font-size: 0.72rem !important;
     padding: 1px 0 !important;
   }
+  .node-svg-icon {
+    width: 15px !important;
+    height: 15px !important;
+    margin-bottom: 1px !important;
+  }
+
 
   .node-name {
     font-size: 0.56rem !important;
