@@ -161,7 +161,6 @@ function createPCState(id, label, subtitle, leftPct, topPx, isServer) {
       { text: "Type 'help' or 'ipconfig' to view/set IP settings.\n", cls: "sys-msg" }
     )
   };
-}
 
 var devices = {
   R1: createRouterState(),
