@@ -124,7 +124,27 @@ function createSwitchState(id, hostname, subtitle, leftPct, topPx) {
   };
 }
 
-function createPCState(id, label) {
+function createPCState(id, label, subtitle, leftPct, topPx, isServer) {
+  var ifaces = {};
+  ifaces["FastEthernet0"] = { short: "Fa0", ip: "0.0.0.0", mask: "0.0.0.0", gateway: "0.0.0.0", adminUp: true };
+
+  return {
+    id: id,
+    type: isServer ? "server" : "pc",
+    hostname: label,
+    subtitle: subtitle || (isServer ? "Server" : label),
+    leftPct: typeof leftPct === "number" ? leftPct : (id === "PC2" ? 68 : 20),
+    topPx: typeof topPx === "number" ? topPx : 168,
+    mode: "pc",
+    interfaces: ifaces,
+    history: new Array(),
+    historyIndex: -1,
+    lines: new Array(
+      { text: label + (isServer ? " Enterprise Server CLI 1.0" : " Virtual PC Command Line 1.0"), cls: "" },
+      { text: "Type 'help' or 'ipconfig' to view/set IP settings.\n", cls: "sys-msg" }
+    )
+  };
+}
   var ifaces = {};
   ifaces["FastEthernet0"] = { short: "Fa0", ip: "0.0.0.0", mask: "0.0.0.0", gateway: "0.0.0.0", adminUp: true };
 
@@ -191,12 +211,77 @@ function setTool(tool) {
   }
 }
 
+function getDeviceSvgMarkup(type) {
+  if (type === "router") {
+    return '<svg class="node-svg-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h8M12 8v8M9 9l6 6M15 9l-6 6"></path></svg>';
+  }
+  if (type === "switch") {
+    return '<svg class="node-svg-icon" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"></rect><path d="M7 10h4M13 10h4M7 14h4M13 14h4"></path></svg>';
+  }
+  if (type === "server") {
+    return '<svg class="node-svg-icon" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="2"></rect><rect x="4" y="14" width="16" height="7" rx="2"></rect><circle cx="8" cy="6.5" r="1"></circle><circle cx="8" cy="17.5" r="1"></circle></svg>';
+  }
+  return '<svg class="node-svg-icon" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>';
+}
+
+function renderTopologyUI() {
+  var canvas = document.getElementById("canvas-area");
+  if (!canvas) return;
+
+  var oldNodes = canvas.querySelectorAll(".device-node");
+  var oi;
+  for (oi = 0; oi < oldNodes.length; oi++) {
+    oldNodes[oi].remove();
+  }
+
+  var devIds = Object.keys(devices);
+  var pickerEl = document.getElementById("port-picker");
+  var i;
+  for (i = 0; i < devIds.length; i++) {
+    var id = devIds.at(i);
+    var dev = devices[id];
+    var div = document.createElement("div");
+    div.id = "node-" + id;
+    div.className = "device-node " + dev.type + "-node";
+    div.style.left = (typeof dev.leftPct === "number" ? dev.leftPct : 40) + "%";
+    div.style.top = (typeof dev.topPx === "number" ? dev.topPx : 40) + "px";
+    div.setAttribute("onclick", "handleNodeClick('" + id + "')");
+    div.innerHTML = getDeviceSvgMarkup(dev.type) +
+      '<div class="node-info">' +
+        '<div class="node-icon">' + id + '</div>' +
+        '<div class="node-name">' + (dev.subtitle || dev.hostname) + '</div>' +
+      '</div>';
+    if (pickerEl) {
+      canvas.insertBefore(div, pickerEl);
+    } else {
+      canvas.appendChild(div);
+    }
+  }
+
+  var switcher = document.querySelector(".device-switcher");
+  if (switcher) {
+    switcher.innerHTML = "";
+    for (i = 0; i < devIds.length; i++) {
+      var sid = devIds.at(i);
+      var btn = document.createElement("button");
+      btn.id = "btn-" + sid;
+      btn.className = sid === activeDeviceId ? "device-btn active" : "device-btn";
+      btn.textContent = sid;
+      btn.setAttribute("onclick", "switchDevice('" + sid + "')");
+      switcher.appendChild(btn);
+    }
+  }
+
+  updateNodeHighlights();
+}
+
 function updateNodeHighlights() {
-  var devIds = new Array("R1", "SW1", "PC1", "PC2");
+  var devIds = Object.keys(devices);
   var i;
   for (i = 0; i < devIds.length; i++) {
     var id = devIds.at(i);
     var node = document.getElementById("node-" + id);
+    if (!node) continue;
     var baseCls = "device-node " + devices[id].type + "-node";
     if (pendingCable && pendingCable.devA === id) {
       baseCls += " cable-source";
@@ -206,6 +291,7 @@ function updateNodeHighlights() {
     node.className = baseCls;
   }
 }
+
 
 function isPortUsed(devId, portName) {
   var i;
@@ -485,11 +571,14 @@ function switchDevice(devId) {
   if (!devices[devId]) return;
   activeDeviceId = devId;
 
-  var allIds = new Array("R1", "SW1", "PC1", "PC2");
+  var allIds = Object.keys(devices);
   var i;
   for (i = 0; i < allIds.length; i++) {
     var id = allIds.at(i);
-    document.getElementById("btn-" + id).className = id === devId ? "device-btn active" : "device-btn";
+    var btnEl = document.getElementById("btn-" + id);
+    if (btnEl) {
+      btnEl.className = id === devId ? "device-btn active" : "device-btn";
+    }
   }
 
   updateNodeHighlights();
@@ -497,6 +586,7 @@ function switchDevice(devId) {
   updatePrompt();
   cliInput.focus();
 }
+
 
 function renderTerminal() {
   var dev = getDevice();
@@ -3040,12 +3130,13 @@ function loadLabState() {
     devices.R1.nat = { insideIfaces: new Array(), outsideIfaces: new Array(), rules: new Array(), translations: new Array() };
   }
   links = snapshot.links;
+  renderTopologyUI();
   switchDevice(snapshot.activeDeviceId || "R1");
   renderCables();
-  evaluateMission();
   cablingStatus.textContent = "Saved lab loaded successfully!";
 }
 
+renderTopologyUI();
 switchDevice("R1");
 renderCables();
 evaluateMission();
