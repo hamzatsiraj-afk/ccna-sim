@@ -41,60 +41,54 @@ body {
   padding: 8px 14px;
   border-bottom: 1px solid #1e293b;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.toolbar-left, .toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .brand-title {
-  color: #58a6ff;
-  font-weight: bold;
-  font-size: 0.9rem;
+  color: #38bdf8;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.3px;
   margin-right: 6px;
 }
 
 .cable-label {
-  color: #8b949e;
+  color: #94a3b8;
   font-size: 0.8rem;
 }
 
 .tool-btn {
-  background-color: #21262d;
-  color: #c9d1d9;
-  border: 1px solid #30363d;
-  border-radius: 5px;
-  padding: 4px 10px;
+  background-color: #162032;
+  color: #cbd5e1;
+  border: 1px solid #283548;
+  border-radius: 7px;
+  padding: 5px 11px;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .tool-btn:hover {
-  background-color: #30363d;
+  background-color: #1e293b;
+  border-color: #38bdf8;
+  color: #f8fafc;
 }
 
 .tool-btn.active {
-  background-color: #1f6feb;
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
   color: #ffffff;
-  border-color: #388bfd;
-  font-weight: bold;
+  border-color: #38bdf8;
+  font-weight: 600;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.35);
 }
 
 .tool-btn.danger.active {
-  background-color: #da3633;
-  border-color: #f85149;
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  border-color: #f87171;
 }
 
 .status-hint {
-  color: #8b949e;
-  font-size: 0.8rem;
+  color: #94a3b8;
+  font-size: 0.78rem;
 }
 
 .workspace-body {
@@ -106,9 +100,11 @@ body {
 .canvas-area {
   position: relative;
   flex: 1;
-  background-color: #181c24;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1.2px, transparent 1.2px);
-  background-size: 20px 20px;
+  background-color: #0b1120;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
   overflow: hidden;
 }
 
@@ -123,16 +119,20 @@ body {
 
 .device-node {
   position: absolute;
-  width: 112px;
-  padding: 5px 6px;
-  background-color: #0d1117;
-  border: 2px solid #30363d;
-  border-radius: 8px;
-  text-align: center;
+  width: 136px;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #283548;
+  border-radius: 10px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
   user-select: none;
   z-index: 2;
-  transition: border-color 0.15s, transform 0.1s;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 
 .device-node:hover {
