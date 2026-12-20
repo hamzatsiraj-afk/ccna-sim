@@ -3079,7 +3079,9 @@ function showSmartHint() {
 
   if (!nextTask) {
     printLine("[SMART HINT] All objectives for this mission are complete! Try switching missions or clicking Reset Lab for a fresh challenge.", "sys-msg");
+  return;
   }
+
 
 var t = nextTask.label.toLowerCase();
   var tip = "Check the objective list in the Mission Drawer and verify your device configs with 'show running-config' or 'ipconfig'.";
