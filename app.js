@@ -456,6 +456,33 @@ function autoWireLab() {
   evaluateMission();
 }
 
+function drawPortBadge(svg, ns, cx, cy, label, isUp) {
+  var width = Math.max(32, label.length * 6.5 + 10);
+  var height = 16;
+
+  var rect = document.createElementNS(ns, "rect");
+  rect.setAttribute("x", cx - width / 2);
+  rect.setAttribute("y", cy - height / 2);
+  rect.setAttribute("width", width);
+  rect.setAttribute("height", height);
+  rect.setAttribute("rx", "5");
+  rect.setAttribute("fill", "#0f172a");
+  rect.setAttribute("stroke", isUp ? "#10b981" : "#f87171");
+  rect.setAttribute("stroke-width", "1.2");
+  svg.appendChild(rect);
+
+  var txt = document.createElementNS(ns, "text");
+  txt.setAttribute("x", cx);
+  txt.setAttribute("y", cy + 3.5);
+  txt.setAttribute("text-anchor", "middle");
+  txt.setAttribute("fill", isUp ? "#6ee7b7" : "#fca5a5");
+  txt.setAttribute("font-size", "10");
+  txt.setAttribute("font-weight", "600");
+  txt.setAttribute("font-family", "Consolas, monospace");
+  txt.textContent = label;
+  svg.appendChild(txt);
+}
+
 function renderCables() {
   cableSvg.innerHTML = "";
   var canvasRect = document.getElementById("canvas-area").getBoundingClientRect();
@@ -464,8 +491,12 @@ function renderCables() {
   var i;
   for (i = 0; i < links.length; i++) {
     var lk = links.at(i);
-    var elA = document.getElementById("node-" + lk.devA).getBoundingClientRect();
-    var elB = document.getElementById("node-" + lk.devB).getBoundingClientRect();
+    var nodeA = document.getElementById("node-" + lk.devA);
+    var nodeB = document.getElementById("node-" + lk.devB);
+    if (!nodeA || !nodeB) continue;
+
+    var elA = nodeA.getBoundingClientRect();
+    var elB = nodeB.getBoundingClientRect();
 
     var x1 = elA.left - canvasRect.left + elA.width / 2;
     var y1 = elA.top - canvasRect.top + elA.height / 2;
@@ -473,7 +504,7 @@ function renderCables() {
     var y2 = elB.top - canvasRect.top + elB.height / 2;
 
     var up = isLinkUp(lk);
-    var strokeColor = up ? "#3fb950" : "#f85149";
+    var strokeColor = up ? "#10b981" : "#f87171";
 
     var line = document.createElementNS(ns, "line");
     line.setAttribute("x1", x1);
@@ -481,43 +512,20 @@ function renderCables() {
     line.setAttribute("x2", x2);
     line.setAttribute("y2", y2);
     line.setAttribute("stroke", strokeColor);
-    line.setAttribute("stroke-width", "3");
+    line.setAttribute("stroke-width", "2.5");
     if (lk.cableType === "crossover") {
       line.setAttribute("stroke-dasharray", "8,5");
     }
     cableSvg.appendChild(line);
 
-    var dotA = document.createElementNS(ns, "circle");
-    dotA.setAttribute("cx", x1 + (x2 - x1) * 0.24);
-    dotA.setAttribute("cy", y1 + (y2 - y1) * 0.24);
-    dotA.setAttribute("r", "5");
-    dotA.setAttribute("fill", strokeColor);
-    cableSvg.appendChild(dotA);
+    var portNameA = devices[lk.devA].interfaces[lk.portA].short;
+    var portNameB = devices[lk.devB].interfaces[lk.portB].short;
 
-    var dotB = document.createElementNS(ns, "circle");
-    dotB.setAttribute("cx", x1 + (x2 - x1) * 0.76);
-    dotB.setAttribute("cy", y1 + (y2 - y1) * 0.76);
-    dotB.setAttribute("r", "5");
-    dotB.setAttribute("fill", strokeColor);
-    cableSvg.appendChild(dotB);
-
-    var lblA = document.createElementNS(ns, "text");
-    lblA.setAttribute("x", x1 + (x2 - x1) * 0.24 + 8);
-    lblA.setAttribute("y", y1 + (y2 - y1) * 0.24 + 4);
-    lblA.setAttribute("fill", "#c9d1d9");
-    lblA.setAttribute("font-size", "11");
-    lblA.textContent = devices[lk.devA].interfaces[lk.portA].short;
-    cableSvg.appendChild(lblA);
-
-    var lblB = document.createElementNS(ns, "text");
-    lblB.setAttribute("x", x1 + (x2 - x1) * 0.76 + 8);
-    lblB.setAttribute("y", y1 + (y2 - y1) * 0.76 + 4);
-    lblB.setAttribute("fill", "#c9d1d9");
-    lblB.setAttribute("font-size", "11");
-    lblB.textContent = devices[lk.devB].interfaces[lk.portB].short;
-    cableSvg.appendChild(lblB);
+    drawPortBadge(cableSvg, ns, x1 + (x2 - x1) * 0.28, y1 + (y2 - y1) * 0.28, portNameA, up);
+    drawPortBadge(cableSvg, ns, x1 + (x2 - x1) * 0.72, y1 + (y2 - y1) * 0.72, portNameB, up);
   }
 }
+
 
 function animatePacket(hopIds, success) {
   if (!cableSvg || !hopIds || hopIds.length < 2) return;
