@@ -145,22 +145,7 @@ function createPCState(id, label, subtitle, leftPct, topPx, isServer) {
     )
   };
 }
-  var ifaces = {};
-  ifaces["FastEthernet0"] = { short: "Fa0", ip: "0.0.0.0", mask: "0.0.0.0", gateway: "0.0.0.0", adminUp: true };
 
-  return {
-    id: id,
-    type: "pc",
-    hostname: label,
-    mode: "pc",
-    interfaces: ifaces,
-    history: new Array(),
-    historyIndex: -1,
-    lines: new Array(
-      { text: label + " Virtual PC Command Line 1.0", cls: "" },
-      { text: "Type 'help' or 'ipconfig' to view/set IP settings.\n", cls: "sys-msg" }
-    )
-  };
 
 var devices = {
   R1: createRouterState(),
