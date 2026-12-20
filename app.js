@@ -2491,6 +2491,17 @@ function setupTopologyForMission(missionId) {
       "File-Srv": createPCState("File-Srv", "File-Srv", "File Srv (VLAN 30)", 76, 184, true)
     };
     activeDeviceId = "HQ-RTR";
+      } else if (missionId === "ticket102") {
+    devices = {
+      "Branch-RTR": createRouterState("Branch-RTR", "Branch-RTR", "Branch WAN", 22, 4),
+      "HQ-Core-RTR": createRouterState("HQ-Core-RTR", "HQ-Core-RTR", "HQ Core RTR", 68, 4),
+      "Branch-SW": createSwitchState("Branch-SW", "Branch-SW", "Branch Access", 22, 96),
+      "Branch-PC1": createPCState("Branch-PC1", "Branch-PC1", "Desk 1 (10.10.1.10)", 8, 184, false),
+      "Branch-PC2": createPCState("Branch-PC2", "Branch-PC2", "Desk 2 (10.10.1.20)", 38, 184, false),
+      "App-Srv": createPCState("App-Srv", "App-Srv", "HQ App Srv (10.20.1.10)", 68, 184, true)
+    };
+    activeDeviceId = "Branch-RTR";
+
   } else {
     devices = {
       R1: createRouterState("R1", "Router", "Router (2911)", 44, 4),
