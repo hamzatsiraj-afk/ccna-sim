@@ -3135,6 +3135,35 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
+  if (currentMission === "ticket101") {
+    if (t.indexOf("create vlan") !== -1) {
+      printLine("   On Office-SW: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name HR -> vlan 30 -> name Servers -> end", "sys-msg");
+    } else if (t.indexOf("assign access") !== -1) {
+      printLine("   On Office-SW: en -> conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int fa0/20 -> switchport mode access -> switchport access vlan 30 -> end", "sys-msg");
+    } else if (t.indexOf("trunk") !== -1) {
+      printLine("   On Office-SW: en -> conf t -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
+    } else if (t.indexOf("gi0/0.") !== -1) {
+      printLine("   On HQ-RTR: en -> conf t -> int gi0/0 -> no shut -> int gi0/0.10 -> encapsulation dot1Q 10 -> ip add 192.168.10.1 255.255.255.0 -> int gi0/0.20 -> encapsulation dot1Q 20 -> ip add 192.168.20.1 255.255.255.0 -> int gi0/0.30 -> encapsulation dot1Q 30 -> ip add 192.168.30.1 255.255.255.0 -> end", "sys-msg");
+    } else if (t.indexOf("configure ips") !== -1) {
+      printLine("   Sales-PC: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1 | HR-PC: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1 | File-Srv: ipconfig 192.168.30.10 255.255.255.0 192.168.30.1", "sys-msg");
+    } else {
+      printLine("   On Sales-PC: ping 192.168.30.10", "sys-msg");
+    }
+    return;
+  }
+
+  if (currentMission === "ticket102") {
+    if (t.indexOf("branch-rtr") !== -1) {
+      printLine("   On Branch-RTR: en -> conf t -> int gi0/0 -> ip add 10.10.1.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 10.255.0.1 255.255.255.252 -> no shut -> router ospf 1 -> router-id 1.1.1.1 -> network 10.10.1.0 0.0.0.255 area 0 -> network 10.255.0.0 0.0.0.3 area 0 -> end", "sys-msg");
+    } else if (t.indexOf("hq-core-rtr") !== -1) {
+      printLine("   On HQ-Core-RTR: en -> conf t -> int gi0/1 -> ip add 10.255.0.2 255.255.255.252 -> no shut -> int gi0/0 -> ip add 10.20.1.1 255.255.255.0 -> no shut -> router ospf 1 -> router-id 2.2.2.2 -> network 10.255.0.0 0.0.0.3 area 0 -> network 10.20.1.0 0.0.0.255 area 0 -> end", "sys-msg");
+    } else if (t.indexOf("configure ips") !== -1) {
+      printLine("   Branch-PC1: ipconfig 10.10.1.10 255.255.255.0 10.10.1.1 | Branch-PC2: ipconfig 10.10.1.20 255.255.255.0 10.10.1.1 | App-Srv: ipconfig 10.20.1.10 255.255.255.0 10.20.1.1", "sys-msg");
+    } else {
+      printLine("   On Branch-PC1: ping 10.20.1.10", "sys-msg");
+    }
+    return;
+  }
 
   if (currentMission === "daily") {
     var v1 = dailyChallenge.vlan1;
