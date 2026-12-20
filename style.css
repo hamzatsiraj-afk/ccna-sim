@@ -173,10 +173,14 @@ body {
   border-color: rgba(253, 224, 71, 0.45);
 }
 
+.device-node {
+  padding: 4px 8px;
+}
+
 .node-svg-icon {
-  width: 26px;
-  height: 26px;
-  margin: 0 auto 3px auto;
+  width: 18px;
+  height: 18px;
+  margin: 0 auto 2px auto;
   display: block;
 }
 
