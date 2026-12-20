@@ -5,9 +5,9 @@
 }
 
 body {
-  background-color: #0d1117;
-  color: #c9d1d9;
-  font-family: "Consolas", "Courier New", monospace;
+  background-color: #080d18;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   height: 100vh;
   display: flex;
   justify-content: center;
@@ -17,7 +17,7 @@ body {
 
 .app-container {
   width: 100%;
-  max-width: 1040px;
+  max-width: 1080px;
   height: 95vh;
   display: flex;
   flex-direction: column;
@@ -27,18 +27,19 @@ body {
 /* TOPOLOGY PANEL */
 .topology-panel {
   height: 324px;
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 8px;
+  background-color: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .toolbar {
-  background-color: #010409;
+  background-color: #0b1120;
   padding: 8px 14px;
-  border-bottom: 1px solid #30363d;
+  border-bottom: 1px solid #1e293b;
   display: flex;
   justify-content: space-between;
   align-items: center;
