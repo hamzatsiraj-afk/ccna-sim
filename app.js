@@ -2446,6 +2446,7 @@ function getMissionTasks() {
     dTasks.push({ done: dSubifsOk, label: "R1: Configure Gi0/0." + dV1 + " (.1) & Gi0/0." + dV2 + " (.1) + no shut" });
     dTasks.push({ done: dPcsOk, label: "PCs: Set IPs (.10) & Gateways (.1) + verify end-to-end ping" });
     return dTasks;
+  }
 
   if (currentMission === "mission7") {
     var m7c1 = getLinkForPort("PC1", "FastEthernet0");
