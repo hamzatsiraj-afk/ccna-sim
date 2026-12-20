@@ -3112,6 +3112,7 @@ var t = nextTask.label.toLowerCase();
 
 printLine("[SMART HINT] Next Step: " + nextTask.label, "sys-msg");
 printLine("   Tip: " + tip, "sys-msg");}
+
 function showExactSolution() {
   var tasks = getMissionTasks();
   var nextTask = null;
