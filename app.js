@@ -63,7 +63,9 @@ function createRouterState(id, hostname, subtitle, leftPct, topPx) {
   };
 }
 
-function createSwitchState() {
+function createSwitchState(id, hostname, subtitle, leftPct, topPx) {
+  var devId = id || "SW1";
+  var devHost = hostname || "Switch";
   var ifaces = {};
   var i;
   for (i = 1; i <= 24; i++) {
