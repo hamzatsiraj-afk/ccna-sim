@@ -950,6 +950,73 @@ function canReachTarget(srcPcId, targetIp, countHit) {
   var srcPc = devices[srcPcId];
   var srcNic = srcPc.interfaces["FastEthernet0"];
   if (srcNic.ip === "0.0.0.0" || srcNic.mask === "0.0.0.0") return false;
+  if (currentMission === "ticket101") {
+    var hqRtr = devices["HQ-RTR"];
+    var offSw = devices["Office-SW"];
+    if (!hqRtr || !offSw) return false;
+    var hop = getLinkForPort(srcPcId, "FastEthernet0");
+    if (!hop || !isLinkUp(hop.link) || hop.peerDev !== "Office-SW") return false;
+    var swPort = offSw.interfaces[hop.peerPort];
+    if (!swPort || swPort.mode !== "access") return false;
+    var sVlan = swPort.accessVlan;
+
+    var rtrHop = getLinkForPort("HQ-RTR", "GigabitEthernet0/0");
+    if (!rtrHop || !isLinkUp(rtrHop.link) || rtrHop.peerDev !== "Office-SW") return false;
+    if (offSw.interfaces[rtrHop.peerPort].mode !== "trunk") return false;
+    if (!hqRtr.interfaces["GigabitEthernet0/0"].adminUp) return false;
+
+    var srcSub = hqRtr.interfaces["GigabitEthernet0/0." + sVlan];
+    if (!srcSub || srcSub.dot1q !== sVlan || srcSub.ip !== srcNic.gateway) return false;
+    if (targetIp === srcSub.ip) return true;
+
+    var hostIds = new Array("Sales-PC", "HR-PC", "File-Srv");
+    for (var hi = 0; hi < hostIds.length; hi++) {
+      var hid = hostIds.at(hi);
+      if (hid === srcPcId) continue;
+      var dNic = devices[hid].interfaces["FastEthernet0"];
+      if (dNic.ip !== targetIp) continue;
+      var dHop = getLinkForPort(hid, "FastEthernet0");
+      if (!dHop || !isLinkUp(dHop.link) || dHop.peerDev !== "Office-SW") return false;
+      var dSwPort = offSw.interfaces[dHop.peerPort];
+      if (!dSwPort || dSwPort.mode !== "access") return false;
+      var dSub = hqRtr.interfaces["GigabitEthernet0/0." + dSwPort.accessVlan];
+      if (dSub && dSub.dot1q === dSwPort.accessVlan && dSub.ip === dNic.gateway) return true;
+    }
+    return false;
+  }
+
+  if (currentMission === "ticket102") {
+    var brRtr = devices["Branch-RTR"];
+    var hqCore = devices["HQ-Core-RTR"];
+    var brSw = devices["Branch-SW"];
+    if (!brRtr || !hqCore || !brSw) return false;
+
+    var lWan = getLinkForPort("Branch-RTR", "GigabitEthernet0/1");
+    var lSrv = getLinkForPort("HQ-Core-RTR", "GigabitEthernet0/0");
+    var lSwRtr = getLinkForPort("Branch-RTR", "GigabitEthernet0/0");
+    var wanReady = Boolean(
+      lWan && isLinkUp(lWan.link) && lWan.peerDev === "HQ-Core-RTR" && lWan.peerPort === "GigabitEthernet0/1" &&
+      lSrv && isLinkUp(lSrv.link) && lSrv.peerDev === "App-Srv" &&
+      lSwRtr && isLinkUp(lSwRtr.link) && lSwRtr.peerDev === "Branch-SW" &&
+      brRtr.interfaces["GigabitEthernet0/0"].adminUp && brRtr.interfaces["GigabitEthernet0/0"].ip === "10.10.1.1" &&
+      brRtr.interfaces["GigabitEthernet0/1"].adminUp && brRtr.interfaces["GigabitEthernet0/1"].ip === "10.255.0.1" &&
+      hqCore.interfaces["GigabitEthernet0/1"].adminUp && hqCore.interfaces["GigabitEthernet0/1"].ip === "10.255.0.2" &&
+      hqCore.interfaces["GigabitEthernet0/0"].adminUp && hqCore.interfaces["GigabitEthernet0/0"].ip === "10.20.1.1" &&
+      brRtr.ospf.processId === 1 && brRtr.ospf.networks.length >= 2 &&
+      hqCore.ospf.processId === 1 && hqCore.ospf.networks.length >= 2
+    );
+
+    if (srcPcId === "Branch-PC1" || srcPcId === "Branch-PC2") {
+      var bHop = getLinkForPort(srcPcId, "FastEthernet0");
+      if (!bHop || !isLinkUp(bHop.link) || bHop.peerDev !== "Branch-SW") return false;
+      if (targetIp === "10.10.1.1" && srcNic.gateway === "10.10.1.1" && brRtr.interfaces["GigabitEthernet0/0"].adminUp) return true;
+      var appNic = devices["App-Srv"].interfaces["FastEthernet0"];
+      if (wanReady && srcNic.gateway === "10.10.1.1" && targetIp === appNic.ip && appNic.ip === "10.20.1.10" && appNic.gateway === "10.20.1.1") {
+        return true;
+      }
+    }
+    return false;
+  }
 
   var pcHop = getLinkForPort(srcPcId, "FastEthernet0");
   if (!pcHop || !isLinkUp(pcHop.link) || pcHop.peerDev !== "SW1") return false;
