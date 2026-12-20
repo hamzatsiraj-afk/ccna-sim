@@ -509,10 +509,26 @@ var ns = "http://www.w3.org" + "/2000/svg";
     var elA = nodeA.getBoundingClientRect();
     var elB = nodeB.getBoundingClientRect();
 
-    var x1 = elA.left - canvasRect.left + elA.width / 2;
-    var y1 = elA.top - canvasRect.top + elA.height / 2;
-    var x2 = elB.left - canvasRect.left + elB.width / 2;
-    var y2 = elB.top - canvasRect.top + elB.height / 2;
+    var cxA = elA.left - canvasRect.left + elA.width / 2;
+    var cyA = elA.top - canvasRect.top + elA.height / 2;
+    var cxB = elB.left - canvasRect.left + elB.width / 2;
+    var cyB = elB.top - canvasRect.top + elB.height / 2;
+
+    var dx = cxB - cxA;
+    var dy = cyB - cyA;
+
+    var x1 = cxA;
+    var y1 = cyA;
+    var x2 = cxB;
+    var y2 = cyB;
+
+    if (Math.abs(dy) >= Math.abs(dx) * 0.45) {
+      y1 = dy > 0 ? (elA.bottom - canvasRect.top) : (elA.top - canvasRect.top);
+      y2 = dy > 0 ? (elB.top - canvasRect.top) : (elB.bottom - canvasRect.top);
+    } else {
+      x1 = dx > 0 ? (elA.right - canvasRect.left) : (elA.left - canvasRect.left);
+      x2 = dx > 0 ? (elB.left - canvasRect.left) : (elB.right - canvasRect.left);
+    }
 
     var up = isLinkUp(lk);
     var strokeColor = up ? "#10b981" : "#f87171";
@@ -532,8 +548,9 @@ var ns = "http://www.w3.org" + "/2000/svg";
     var portNameA = devices[lk.devA].interfaces[lk.portA].short;
     var portNameB = devices[lk.devB].interfaces[lk.portB].short;
 
-    drawPortBadge(cableSvg, ns, x1 + (x2 - x1) * 0.28, y1 + (y2 - y1) * 0.28, portNameA, up);
-    drawPortBadge(cableSvg, ns, x1 + (x2 - x1) * 0.72, y1 + (y2 - y1) * 0.72, portNameB, up);
+    drawPortBadge(cableSvg, ns, x1 + (x2 - x1) * 0.24, y1 + (y2 - y1) * 0.24, portNameA, up);
+    drawPortBadge(cableSvg, ns, x1 + (x2 - x1) * 0.76, y1 + (y2 - y1) * 0.76, portNameB, up);
+
   }
 }
 
