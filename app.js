@@ -361,6 +361,7 @@ function isInterfacePhysicallyUp(devId, ifaceName) {
 }
 
 function handleNodeClick(devId) {
+    if (dragState.moved) return;
   if (currentTool === "select") {
     switchDevice(devId);
     return;
