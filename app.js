@@ -487,7 +487,7 @@ function renderCables() {
   var canvasEl = document.getElementById("canvas-area");
   if (!canvasEl) return;
   var svgEl = document.getElementById("cable-svg");
-  var ns = "http://w3.org" + "/2000/svg";
+  var ns = "http://w3.org";
   if (!svgEl) {
     svgEl = document.createElementNS(ns, "svg");
     svgEl.id = "cable-svg";
@@ -498,7 +498,6 @@ function renderCables() {
   cableSvg.innerHTML = "";
   var canvasRect = canvasEl.getBoundingClientRect();
 
-  var ns = "http://w3.org" + "/2000/svg";
 
   var i;
   for (i = 0; i < links.length; i++) {
