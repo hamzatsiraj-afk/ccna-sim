@@ -43,7 +43,7 @@ function createRouterState(id, hostname, subtitle, leftPct, topPx) {
     hostname: devHost,
     subtitle: subtitle || "Router (2911)",
     leftPct: typeof leftPct === "number" ? leftPct : 44,
-    topPx: typeof topPx === "number" ? topPx : 8,
+    topPx: typeof topPx === "number" ? topPx : 88,
     mode: "user",
     currentIface: null,
     ifaceRange: new Array(),
