@@ -2596,8 +2596,8 @@ function getMissionTasks() {
     );
 
     var m5BlockedOk = Boolean(
-      m5IpsOk && m5AclRuleOk && m5AppliedOk && !canReachTarget("PC1", pc2.ip)
-    );
+  m5IpsOk && m5AclRuleOk && m5AppliedOk && !canReachTarget("PC1", pc2.ip).ok
+);
 
     return new Array(
       { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m5WiredOk },
