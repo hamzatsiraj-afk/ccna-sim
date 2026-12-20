@@ -2439,14 +2439,14 @@ function getMissionTasks() {
     );
 
     var dTasks = new Array();
-    dTasks.push({ done: dWiredOk, text: "Wire PC1, PC2, and R1 Gi0/0 to SW1" });
-    dTasks.push({ done: dVlansOk, text: "SW1: Create VLAN " + dV1 + " & VLAN " + dV2 });
-    dTasks.push({ done: dAccessOk, text: "SW1: Assign PC1 to VLAN " + dV1 + " & PC2 to VLAN " + dV2 });
-    dTasks.push({ done: dTrunkOk, text: "SW1: Configure uplink port as 802.1Q trunk" });
-    dTasks.push({ done: dSubifsOk, text: "R1: Configure Gi0/0." + dV1 + " (.1) & Gi0/0." + dV2 + " (.1) + no shut" });
-    dTasks.push({ done: dPcsOk, text: "PCs: Set IPs (.10) & Gateways (.1) + verify end-to-end ping" });
+    dTasks.push({ done: dWiredOk, label: "Wire PC1, PC2, and R1 Gi0/0 to SW1" });
+    dTasks.push({ done: dVlansOk, label: "SW1: Create VLAN " + dV1 + " & VLAN " + dV2 });
+    dTasks.push({ done: dAccessOk, label: "SW1: Assign PC1 to VLAN " + dV1 + " & PC2 to VLAN " + dV2 });
+    dTasks.push({ done: dTrunkOk, label: "SW1: Configure uplink port as 802.1Q trunk" });
+    dTasks.push({ done: dSubifsOk, label: "R1: Configure Gi0/0." + dV1 + " (.1) & Gi0/0." + dV2 + " (.1) + no shut" });
+    dTasks.push({ done: dPcsOk, label: "PCs: Set IPs (.10) & Gateways (.1) + verify end-to-end ping" });
     return dTasks;
-  }
+
   if (currentMission === "mission7") {
     var m7c1 = getLinkForPort("PC1", "FastEthernet0");
     var m7c2 = getLinkForPort("PC2", "FastEthernet0");
@@ -2656,7 +2656,7 @@ function getMissionTasks() {
       pc1.dhcpObtained && pc1.ip !== "0.0.0.0" &&
       pc2.dhcpObtained && pc2.ip !== "0.0.0.0"
     );
-    var m4PingOk = Boolean(m4DhcpPcsOk && canReachTarget("PC1", pc2.ip));
+    var m4PingOk = Boolean(m4DhcpPcsOk && canReachTarget("PC1", pc2.ip).ok);
 
     return new Array(
       { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m4WiredOk },
@@ -2715,7 +2715,7 @@ function getMissionTasks() {
       pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
       pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
     );
-    var m3PingOk = Boolean(m3PcsOk && canReachTarget("PC1", pc2.ip));
+    var m3PingOk = Boolean(m3PcsOk && canReachTarget("PC1", pc2.ip).ok);
 
     return new Array(
       { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m3WiredOk },
@@ -2774,7 +2774,7 @@ function getMissionTasks() {
       pc1.ip !== "0.0.0.0" && pc1.gateway !== "0.0.0.0" &&
       pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
     );
-    var m2PingOk = Boolean(m2PcsOk && canReachTarget("PC1", pc2.ip));
+    var m2PingOk = Boolean(m2PcsOk && canReachTarget("PC1", pc2.ip).ok);
 
     return new Array(
       { label: "Wire PC1, PC2, R1 Gi0/0, and R1 Gi0/1 to SW1", done: m2WiredOk },
@@ -2827,7 +2827,7 @@ function getMissionTasks() {
     pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
   );
 
-  var pingOk = Boolean(pcsOk && canReachTarget("PC1", pc2.ip));
+  var pingOk = Boolean(pcsOk && canReachTarget("PC1", pc2.ip).ok);
 
   return new Array(
     { label: "Wire PC1, PC2, and R1 Gi0/0 to SW1 with valid cables", done: wiredOk },
