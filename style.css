@@ -143,6 +143,10 @@ body {
   border-color: #388bfd;
   box-shadow: 0 0 12px rgba(56, 139, 253, 0.35);
 }
+.device-node.cable-source {
+  border-color: #d29922;
+  box-shadow: 0 0 12px rgba(210, 153, 34, 0.45);
+}
 
 .device-node {
   border-radius: 14px;
