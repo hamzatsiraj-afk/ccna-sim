@@ -2477,40 +2477,44 @@ function switchMission(missionId) {
   var storyEl = document.getElementById("mission-story");
   setupTopologyForMission(currentMission);
   if (currentMission === "ticket101") {
-    if (tagEl) tagEl.textContent = "TICKET #101 [P1]";
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #101";
     if (titleEl) titleEl.textContent = "Call from Sara (Office Mgr): Office Move Outage";
     if (storyEl) storyEl.textContent = "CALLER: 'Hi NetOps! We moved Sales (VLAN 10), HR (VLAN 20), and our File-Srv (VLAN 30) onto Office-SW, and nobody can reach File-Srv!' Wire all 4 devices to Office-SW, configure VLANs 10/20/30 + trunk, set Router-on-a-Stick subinterfaces (.10, .20, .30) on HQ-RTR Gi0/0, configure IPs, and verify Sales-PC can ping File-Srv.";
-  } else 
-
-  if (currentMission === "mission7") {
-    if (tagEl) tagEl.textContent = "MISSION 07";
+  } else if (currentMission === "daily") {
+    generateDailyChallenge();
+    if (tagEl) tagEl.textContent = "CAREER • DAILY CHALLENGE";
+    if (titleEl) titleEl.textContent = "Daily CCNA Challenge: VLAN " + dailyChallenge.vlan1 + " & VLAN " + dailyChallenge.vlan2;
+    if (storyEl) storyEl.textContent = "Wire PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0. Configure VLAN " + dailyChallenge.vlan1 + " (" + dailyChallenge.subnet1 + ".0/24) & VLAN " + dailyChallenge.vlan2 + " (" + dailyChallenge.subnet2 + ".0/24) with 802.1Q trunking, Router-on-a-Stick subinterfaces (.1), PC IPs (.10), and verify end-to-end ping!";
+  } else if (currentMission === "mission7") {
+    if (tagEl) tagEl.textContent = "ADVANCED • MISSION 07";
     if (titleEl) titleEl.textContent = "Operation: Switch Port Security & Trunk Security";
     if (storyEl) storyEl.textContent = "Harden SW1 by configuring access ports (Fa0/1 & Fa0/11) with Port Security (max MACs, sticky learning, violation mode) and securing the Gi0/1 trunk with a non-default Native VLAN and allowed VLAN list.";
   } else if (currentMission === "mission6") {
-    if (tagEl) tagEl.textContent = "MISSION 06";
+    if (tagEl) tagEl.textContent = "ADVANCED • MISSION 06";
     if (titleEl) titleEl.textContent = "Operation: NAT / PAT Overload";
     if (storyEl) storyEl.textContent = "Configure R1 Gi0/0 as 'ip nat inside' (192.168.10.1/24), Gi0/1 as 'ip nat outside' (209.165.200.225/30), create ACL 1 for 192.168.10.0/24, and enable PAT overload to reach 209.165.200.226.";
   } else if (currentMission === "mission5") {
-    if (tagEl) tagEl.textContent = "MISSION 05";
+    if (tagEl) tagEl.textContent = "ADVANCED • MISSION 05";
     if (titleEl) titleEl.textContent = "Operation: ACL Security";
     if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1, assign IPs on R1, PC1, and PC2, create a Standard or Extended ACL on R1, apply it with 'ip access-group', and block unauthorized traffic.";
   } else if (currentMission === "mission4") {
-    if (tagEl) tagEl.textContent = "MISSION 04";
+    if (tagEl) tagEl.textContent = "INTERMEDIATE • MISSION 04";
     if (titleEl) titleEl.textContent = "Operation: DHCP Server & Relay";
     if (storyEl) storyEl.textContent = "Exclude gateway IPs on R1, configure DHCP pools for VLAN 10 (192.168.10.0/24) and VLAN 20 (192.168.20.0/24), and renew dynamic leases on PC1 & PC2.";
   } else if (currentMission === "mission3") {
-    if (tagEl) tagEl.textContent = "MISSION 03";
+    if (tagEl) tagEl.textContent = "INTERMEDIATE • MISSION 03";
     if (titleEl) titleEl.textContent = "Operation: OSPF Single-Area Routing";
     if (storyEl) storyEl.textContent = "Configure dual uplinks on SW1 (VLAN 10 & 20), assign R1 interface IPs, enable OSPFv2 Process 1 with a Router-ID, and advertise both networks in Area 0.";
   } else if (currentMission === "mission2") {
-    if (tagEl) tagEl.textContent = "MISSION 02";
+    if (tagEl) tagEl.textContent = "BEGINNER • MISSION 02";
     if (titleEl) titleEl.textContent = "Operation: Static Routing";
     if (storyEl) storyEl.textContent = "Connect R1 Gi0/0 (VLAN 10) and Gi0/1 (VLAN 20) to SW1 using dedicated access uplinks and verify full Layer 3 reachability between PC1 and PC2.";
   } else {
-    if (tagEl) tagEl.textContent = "MISSION 01";
+    if (tagEl) tagEl.textContent = "BEGINNER • MISSION 01";
     if (titleEl) titleEl.textContent = "Operation: Router-on-a-Stick";
     if (storyEl) storyEl.textContent = "Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs & 802.1Q trunking, and establish inter-VLAN routing on R1.";
   }
+
 
   evaluateMission();
 }
