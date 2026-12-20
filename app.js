@@ -38,9 +38,12 @@ function createRouterState(id, hostname, subtitle, leftPct, topPx) {
   ifaces["GigabitEthernet0/2"] = { short: "Gi0/2", ip: "unassigned", mask: "", adminUp: false, isSub: false, dot1q: null };
 
   return {
-    id: "R1",
+      id: devId,
     type: "router",
-    hostname: "Router",
+    hostname: devHost,
+    subtitle: subtitle || "Router (2911)",
+    leftPct: typeof leftPct === "number" ? leftPct : 44,
+    topPx: typeof topPx === "number" ? topPx : 8,
     mode: "user",
     currentIface: null,
     ifaceRange: new Array(),
