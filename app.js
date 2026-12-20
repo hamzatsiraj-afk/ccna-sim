@@ -2484,19 +2484,19 @@ function setupTopologyForMission(missionId) {
   pendingCable = null;
   if (missionId === "ticket101") {
     devices = {
-      "HQ-RTR": createRouterState("HQ-RTR", "HQ-RTR", "Core Gateway", 44, 6),
-      "Office-SW": createSwitchState("Office-SW", "Office-SW", "Floor 1 Switch", 44, 86),
-      "Sales-PC": createPCState("Sales-PC", "Sales-PC", "Sales (VLAN 10)", 12, 166, false),
-      "HR-PC": createPCState("HR-PC", "HR-PC", "HR Dept (VLAN 20)", 44, 166, false),
-      "File-Srv": createPCState("File-Srv", "File-Srv", "File Srv (VLAN 30)", 76, 166, true)
+      "HQ-RTR": createRouterState("HQ-RTR", "HQ-RTR", "Core Gateway", 44, 4),
+      "Office-SW": createSwitchState("Office-SW", "Office-SW", "Floor 1 Switch", 44, 96),
+      "Sales-PC": createPCState("Sales-PC", "Sales-PC", "Sales (VLAN 10)", 12, 184, false),
+      "HR-PC": createPCState("HR-PC", "HR-PC", "HR Dept (VLAN 20)", 44, 184, false),
+      "File-Srv": createPCState("File-Srv", "File-Srv", "File Srv (VLAN 30)", 76, 184, true)
     };
     activeDeviceId = "HQ-RTR";
   } else {
     devices = {
-      R1: createRouterState("R1", "Router", "Router (2911)", 44, 8),
-      SW1: createSwitchState("SW1", "Switch", "Switch (2960)", 44, 88),
-      PC1: createPCState("PC1", "PC1", "PC1 (VLAN 10)", 20, 168, false),
-      PC2: createPCState("PC2", "PC2", "PC2 (VLAN 20)", 68, 168, false)
+      R1: createRouterState("R1", "Router", "Router (2911)", 44, 4),
+      SW1: createSwitchState("SW1", "Switch", "Switch (2960)", 44, 96),
+      PC1: createPCState("PC1", "PC1", "PC1 (VLAN 10)", 20, 184, false),
+      PC2: createPCState("PC2", "PC2", "PC2 (VLAN 20)", 68, 184, false)
     };
     activeDeviceId = "R1";
   }
