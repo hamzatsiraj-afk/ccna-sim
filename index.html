@@ -15,17 +15,26 @@
       <div class="toolbar">
         <div class="toolbar-left">
           <span class="brand-title">CCNA Lab Sim</span>
-          <select id="mission-select" class="tool-btn" onchange="switchMission(this.value)">
-            <option value="mission1">Mission 01: Router-on-a-Stick</option>
-            <option value="mission2">Mission 02: Static Routing</option>
-            <option value="mission3">Mission 03: OSPF Routing</option>
-                        <option value="mission4">Mission 04: DHCP &amp; Relay</option>
-                        <option value="mission5">Mission 05: ACL Security</option>
-                        <option value="mission6">Mission 06: NAT / PAT Overload</option>
-                        <option value="mission7">Mission 07: Switch Port Security & Trunk Security</option>
-        <option value="daily">Daily CCNA Challenge (Randomized)</option>
-            <option value="ticket101">Ticket #101: Office Move (5 Devices)</option>
-           </select>
+                 <select id="mission-select" class="tool-btn" onchange="switchMission(this.value)">
+         <optgroup label="Level 1: Beginner">
+           <option value="mission1">Mission 01: Router-on-a-Stick</option>
+           <option value="mission2">Mission 02: Static Routing</option>
+         </optgroup>
+         <optgroup label="Level 2: Intermediate">
+           <option value="mission3">Mission 03: OSPF Routing</option>
+           <option value="mission4">Mission 04: DHCP &amp; Relay</option>
+         </optgroup>
+         <optgroup label="Level 3: Advanced">
+           <option value="mission5">Mission 05: ACL Security</option>
+           <option value="mission6">Mission 06: NAT / PAT Overload</option>
+           <option value="mission7">Mission 07: Switch Port Security &amp; Trunk Security</option>
+         </optgroup>
+         <optgroup label="Level 4: NetOps Career Tickets">
+           <option value="ticket101">Ticket #101: Office Move (5 Devices)</option>
+           <option value="daily">Daily CCNA Challenge (Randomized)</option>
+         </optgroup>
+       </select>
+
           <span class="cable-label">Cables:</span>
           <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
             Select Device
