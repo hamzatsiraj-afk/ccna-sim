@@ -550,8 +550,9 @@ body {
   }
 
   .device-node {
-    width: 74px !important;
-    padding: 2px 4px !important;
+    width: 102px !important;
+    padding: 3px 5px !important;
+    gap: 4px !important;
   }
 
   .node-icon {
