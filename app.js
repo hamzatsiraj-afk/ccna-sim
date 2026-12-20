@@ -29,7 +29,9 @@ var portPicker = document.getElementById("port-picker");
 var portPickerTitle = document.getElementById("port-picker-title");
 var portPickerList = document.getElementById("port-picker-list");
 
-function createRouterState() {
+function createRouterState(id, hostname, subtitle, leftPct, topPx) {
+  var devId = id || "R1";
+  var devHost = hostname || "Router";
   var ifaces = {};
   ifaces["GigabitEthernet0/0"] = { short: "Gi0/0", ip: "unassigned", mask: "", adminUp: false, isSub: false, dot1q: null };
   ifaces["GigabitEthernet0/1"] = { short: "Gi0/1", ip: "unassigned", mask: "", adminUp: false, isSub: false, dot1q: null };
