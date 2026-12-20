@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=41" />
+  <link rel="stylesheet" href="style.css?v=42" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
 </head>
@@ -118,12 +118,14 @@
           <p id="mission-story" class="mission-story">
             Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs &amp; 802.1Q trunking, and establish inter-VLAN routing on R1.
           </p>
-                    <div id="mission-complete-banner" class="mission-complete-banner hidden">
-                              <button id="hint-btn" class="tool-btn" style="width: 100%; margin-bottom: 8px; background: #1f6feb; color: #ffffff; border-color: #388bfd;" onclick="showSmartHint()">Need a Hint?</button>
-        <button id="solution-btn" class="tool-btn" style="width: 100%; margin-bottom: 8px; background: #238636; color: #ffffff; border-color: #2ea043;" onclick="showExactSolution()">Show Exact Commands</button>
-
+          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            <button id="hint-btn" class="tool-btn" style="flex: 1; background: #0284c7; color: #ffffff; border-color: #38bdf8;" onclick="showSmartHint()">Need a Hint?</button>
+            <button id="solution-btn" class="tool-btn" style="flex: 1; background: #059669; color: #ffffff; border-color: #34d399;" onclick="showExactSolution()">Exact Commands</button>
+          </div>
+          <div id="mission-complete-banner" class="mission-complete-banner hidden">
             <strong>MISSION COMPLETE!</strong> All lab objectives verified at 100%.
           </div>
+
           <ul id="mission-checklist" class="mission-checklist"></ul>
         </div>
       </div>
@@ -164,7 +166,7 @@
     </section>
   </div>
 
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
       navigator.serviceWorker.register("./sw.js");

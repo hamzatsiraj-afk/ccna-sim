@@ -441,6 +441,18 @@ function handleNodeClick(devId) {
 
 function autoWireLab() {
   links = new Array();
+    if (currentMission === "ticket101") {
+    links.push({ devA: "Sales-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "HR-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "File-Srv", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
+    links.push({ devA: "Office-SW", portA: "GigabitEthernet0/1", devB: "HQ-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #101: Sales-PC->Fa0/1, HR-PC->Fa0/11, File-Srv->Fa0/20, Office-SW Gi0/1->HQ-RTR Gi0/0";
+    evaluateMission();
+    return;
+  }
+
   links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
   links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
   links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
@@ -2447,6 +2459,31 @@ function resetCurrentLab() {
     statusEl.textContent = "Lab reset to clean state (" + currentMission.toUpperCase() + ")";
   }
 }
+function setupTopologyForMission(missionId) {
+  links = new Array();
+  pendingCable = null;
+  if (missionId === "ticket101") {
+    devices = {
+      "HQ-RTR": createRouterState("HQ-RTR", "HQ-RTR", "Core Gateway", 44, 6),
+      "Office-SW": createSwitchState("Office-SW", "Office-SW", "Floor 1 Switch", 44, 86),
+      "Sales-PC": createPCState("Sales-PC", "Sales-PC", "Sales (VLAN 10)", 12, 166, false),
+      "HR-PC": createPCState("HR-PC", "HR-PC", "HR Dept (VLAN 20)", 44, 166, false),
+      "File-Srv": createPCState("File-Srv", "File-Srv", "File Srv (VLAN 30)", 76, 166, true)
+    };
+    activeDeviceId = "HQ-RTR";
+  } else {
+    devices = {
+      R1: createRouterState("R1", "Router", "Router (2911)", 44, 8),
+      SW1: createSwitchState("SW1", "Switch", "Switch (2960)", 44, 88),
+      PC1: createPCState("PC1", "PC1", "PC1 (VLAN 10)", 20, 168, false),
+      PC2: createPCState("PC2", "PC2", "PC2 (VLAN 20)", 68, 168, false)
+    };
+    activeDeviceId = "R1";
+  }
+  renderTopologyUI();
+  switchDevice(activeDeviceId);
+  renderCables();
+}
 
 
 function switchMission(missionId) {
@@ -2454,6 +2491,12 @@ function switchMission(missionId) {
   var tagEl = document.querySelector(".mission-tag");
   var titleEl = document.getElementById("mission-title");
   var storyEl = document.getElementById("mission-story");
+  setupTopologyForMission(currentMission);
+  if (currentMission === "ticket101") {
+    if (tagEl) tagEl.textContent = "TICKET #101 [P1]";
+    if (titleEl) titleEl.textContent = "Call from Sara (Office Mgr): Office Move Outage";
+    if (storyEl) storyEl.textContent = "CALLER: 'Hi NetOps! We moved Sales (VLAN 10), HR (VLAN 20), and our File-Srv (VLAN 30) onto Office-SW, and nobody can reach File-Srv!' Wire all 4 devices to Office-SW, configure VLANs 10/20/30 + trunk, set Router-on-a-Stick subinterfaces (.10, .20, .30) on HQ-RTR Gi0/0, configure IPs, and verify Sales-PC can ping File-Srv.";
+  } else 
 
   if (currentMission === "mission7") {
     if (tagEl) tagEl.textContent = "MISSION 07";
@@ -2490,6 +2533,66 @@ function switchMission(missionId) {
 
 
 function getMissionTasks() {
+    if (currentMission === "ticket101") {
+    var hqRtr = devices["HQ-RTR"];
+    var offSw = devices["Office-SW"];
+    var salesIf = devices["Sales-PC"].interfaces["FastEthernet0"];
+    var hrIf = devices["HR-PC"].interfaces["FastEthernet0"];
+    var srvIf = devices["File-Srv"].interfaces["FastEthernet0"];
+
+    var t101SalesLk = getLinkForPort("Sales-PC", "FastEthernet0");
+    var t101HrLk = getLinkForPort("HR-PC", "FastEthernet0");
+    var t101SrvLk = getLinkForPort("File-Srv", "FastEthernet0");
+    var t101RtrLk = getLinkForPort("HQ-RTR", "GigabitEthernet0/0");
+
+    var t101WiredOk = Boolean(
+      t101SalesLk && t101SalesLk.peerDev === "Office-SW" && t101SalesLk.link.validCable &&
+      t101HrLk && t101HrLk.peerDev === "Office-SW" && t101HrLk.link.validCable &&
+      t101SrvLk && t101SrvLk.peerDev === "Office-SW" && t101SrvLk.link.validCable &&
+      t101RtrLk && t101RtrLk.peerDev === "Office-SW" && t101RtrLk.link.validCable
+    );
+
+    var t101VlansOk = Boolean(offSw.vlans["10"] && offSw.vlans["20"] && offSw.vlans["30"]);
+
+    var t101AccessOk = Boolean(
+      t101SalesLk && offSw.interfaces[t101SalesLk.peerPort].mode === "access" && offSw.interfaces[t101SalesLk.peerPort].accessVlan === 10 &&
+      t101HrLk && offSw.interfaces[t101HrLk.peerPort].mode === "access" && offSw.interfaces[t101HrLk.peerPort].accessVlan === 20 &&
+      t101SrvLk && offSw.interfaces[t101SrvLk.peerPort].mode === "access" && offSw.interfaces[t101SrvLk.peerPort].accessVlan === 30
+    );
+
+    var t101TrunkOk = Boolean(
+      t101RtrLk && offSw.interfaces[t101RtrLk.peerPort].mode === "trunk"
+    );
+
+    var s10 = hqRtr.interfaces["GigabitEthernet0/0.10"];
+    var s20 = hqRtr.interfaces["GigabitEthernet0/0.20"];
+    var s30 = hqRtr.interfaces["GigabitEthernet0/0.30"];
+    var t101RtrOk = Boolean(
+      hqRtr.interfaces["GigabitEthernet0/0"].adminUp &&
+      s10 && s10.dot1q === 10 && s10.ip !== "unassigned" &&
+      s20 && s20.dot1q === 20 && s20.ip !== "unassigned" &&
+      s30 && s30.dot1q === 30 && s30.ip !== "unassigned"
+    );
+
+    var t101HostsOk = Boolean(
+      salesIf.ip !== "0.0.0.0" && salesIf.gateway !== "0.0.0.0" &&
+      hrIf.ip !== "0.0.0.0" && hrIf.gateway !== "0.0.0.0" &&
+      srvIf.ip !== "0.0.0.0" && srvIf.gateway !== "0.0.0.0"
+    );
+
+    var t101PingOk = Boolean(t101HostsOk && canReachTarget("Sales-PC", srvIf.ip).ok);
+
+    return new Array(
+      { label: "Wire Sales-PC, HR-PC, File-Srv, and HQ-RTR Gi0/0 to Office-SW", done: t101WiredOk },
+      { label: "Office-SW: Create VLAN 10 (Sales), VLAN 20 (HR) & VLAN 30 (Servers)", done: t101VlansOk },
+      { label: "Office-SW: Assign access VLANs 10, 20, and 30 to end devices", done: t101AccessOk },
+      { label: "Office-SW: Set uplink port to HQ-RTR as 'switchport mode trunk'", done: t101TrunkOk },
+      { label: "HQ-RTR: Configure Gi0/0.10, .20, .30 (dot1Q + IPs) & no shut Gi0/0", done: t101RtrOk },
+      { label: "Configure IPs & Gateways on Sales-PC, HR-PC, and File-Srv", done: t101HostsOk },
+      { label: "Verify Sales-PC can ping File-Srv across VLANs", done: t101PingOk }
+    );
+  }
+
   var r1 = devices["R1"];
   var sw1 = devices["SW1"];
   var pc1 = devices["PC1"].interfaces["FastEthernet0"];
@@ -2954,7 +3057,7 @@ function showSmartHint() {
     printLine("[SMART HINT] All objectives for this mission are complete! Try switching missions or clicking Reset Lab for a fresh challenge.", "sys-msg");
   }
 
-  var t = nextTask.text.toLowerCase();
+var t = nextTask.label.toLowerCase();
   var tip = "Check the objective list in the Mission Drawer and verify your device configs with 'show running-config' or 'ipconfig'.";
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
@@ -2981,7 +3084,7 @@ function showSmartHint() {
     tip = "On PC1 & PC2: set IP/mask/gateway via 'ipconfig <ip> <mask> <gateway>', then test connectivity with 'ping <target-ip>'.";
   }
 
-printLine("[SMART HINT] Next Step: " + nextTask.text, "sys-msg");
+printLine("[SMART HINT] Next Step: " + nextTask.label, "sys-msg");
 printLine("   Tip: " + tip, "sys-msg");}
 function showExactSolution() {
   var tasks = getMissionTasks();
@@ -2998,8 +3101,8 @@ function showExactSolution() {
     return;
   }
 
-  var t = nextTask.text.toLowerCase();
-  printLine("[EXACT COMMANDS] For: " + nextTask.text, "sys-msg");
+var t = nextTask.label.toLowerCase();
+  printLine("[EXACT COMMANDS] For: " + nextTask.label, "sys-msg");
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
