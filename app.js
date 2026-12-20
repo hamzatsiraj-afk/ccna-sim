@@ -207,10 +207,88 @@ function getDeviceSvgMarkup(type) {
   }
   return '<svg class="node-svg-icon" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>';
 }
-      div.setAttribute("onmousedown", "startDeviceDrag(event, '" + id + "')");
-      div.setAttribute("ontouchstart", "startDeviceDrag(event, '" + id + "')");
-    div.setAttribute("onmousedown", "startDeviceDrag(event, '" + id + "')");
-    div.setAttribute("ontouchstart", "startDeviceDrag(event, '" + id + "')");
+var dragState = {
+  active: false,
+  moved: false,
+  devId: null,
+  offsetX: 0,
+  offsetY: 0,
+  startX: 0,
+  startY: 0
+};
+
+function startDeviceDrag(e, devId) {
+  var node = document.getElementById("node-" + devId);
+  var canvas = document.getElementById("canvas-area");
+  if (!node || !canvas) return;
+
+  if (!e.touches && e.cancelable) {
+    e.preventDefault();
+  }
+
+  var pt = e.touches && e.touches.length > 0 ? e.touches[0] : e;
+  var nodeRect = node.getBoundingClientRect();
+
+  dragState.active = true;
+  dragState.moved = false;
+  dragState.devId = devId;
+  dragState.startX = pt.clientX;
+  dragState.startY = pt.clientY;
+  dragState.offsetX = pt.clientX - nodeRect.left;
+  dragState.offsetY = pt.clientY - nodeRect.top;
+}
+
+function moveDeviceDrag(e) {
+  if (!dragState.active || !dragState.devId) return;
+  var pt = e.touches && e.touches.length > 0 ? e.touches[0] : e;
+
+  if (!dragState.moved) {
+    if (Math.abs(pt.clientX - dragState.startX) < 5 && Math.abs(pt.clientY - dragState.startY) < 5) {
+      return;
+    }
+    dragState.moved = true;
+  }
+
+  if (e.cancelable) e.preventDefault();
+
+  var node = document.getElementById("node-" + dragState.devId);
+  var canvas = document.getElementById("canvas-area");
+  if (!node || !canvas) return;
+
+  var canvasRect = canvas.getBoundingClientRect();
+  var maxLeft = Math.max(0, canvasRect.width - node.offsetWidth);
+  var maxTop = Math.max(0, canvasRect.height - node.offsetHeight);
+
+  var newLeftPx = Math.min(maxLeft, Math.max(0, pt.clientX - canvasRect.left - dragState.offsetX));
+  var newTopPx = Math.min(maxTop, Math.max(0, pt.clientY - canvasRect.top - dragState.offsetY));
+
+  var leftPct = canvasRect.width > 0 ? Number(((newLeftPx / canvasRect.width) * 100).toFixed(2)) : 40;
+  node.style.left = leftPct + "%";
+  node.style.top = Math.round(newTopPx) + "px";
+
+  if (devices[dragState.devId]) {
+    devices[dragState.devId].leftPct = leftPct;
+    devices[dragState.devId].topPx = Math.round(newTopPx);
+  }
+
+  renderCables();
+}
+
+function endDeviceDrag() {
+  if (!dragState.active) return;
+  dragState.active = false;
+  if (dragState.moved) {
+    setTimeout(function() {
+      dragState.moved = false;
+    }, 60);
+  }
+}
+
+document.addEventListener("mousemove", moveDeviceDrag);
+document.addEventListener("mouseup", endDeviceDrag);
+document.addEventListener("touchmove", moveDeviceDrag, { passive: false });
+document.addEventListener("touchend", endDeviceDrag);
+
 
 function renderTopologyUI() {
   var canvas = document.getElementById("canvas-area");
