@@ -207,6 +207,8 @@ function getDeviceSvgMarkup(type) {
   }
   return '<svg class="node-svg-icon" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>';
 }
+      div.setAttribute("onmousedown", "startDeviceDrag(event, '" + id + "')");
+      div.setAttribute("ontouchstart", "startDeviceDrag(event, '" + id + "')");
 
 function renderTopologyUI() {
   var canvas = document.getElementById("canvas-area");
