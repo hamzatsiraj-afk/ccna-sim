@@ -209,6 +209,8 @@ function getDeviceSvgMarkup(type) {
 }
       div.setAttribute("onmousedown", "startDeviceDrag(event, '" + id + "')");
       div.setAttribute("ontouchstart", "startDeviceDrag(event, '" + id + "')");
+    div.setAttribute("onmousedown", "startDeviceDrag(event, '" + id + "')");
+    div.setAttribute("ontouchstart", "startDeviceDrag(event, '" + id + "')");
 
 function renderTopologyUI() {
   var canvas = document.getElementById("canvas-area");
