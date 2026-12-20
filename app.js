@@ -234,6 +234,9 @@ function renderTopologyUI() {
     div.style.left = (typeof dev.leftPct === "number" ? dev.leftPct : 40) + "%";
     div.style.top = (typeof dev.topPx === "number" ? dev.topPx : 40) + "px";
     div.setAttribute("onclick", "handleNodeClick('" + id + "')");
+        div.setAttribute("onmousedown", "startDeviceDrag(event, '" + id + "')");
+    div.setAttribute("ontouchstart", "startDeviceDrag(event, '" + id + "')");
+
     div.innerHTML = getDeviceSvgMarkup(dev.type) +
       '<div class="node-info">' +
         '<div class="node-icon">' + id + '</div>' +
