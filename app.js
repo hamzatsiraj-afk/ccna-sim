@@ -103,9 +103,12 @@ function createSwitchState(id, hostname, subtitle, leftPct, topPx) {
   vlans["1005"] = { id: 1005, name: "trnet-default", status: "act/unsup", protected: true };
 
   return {
-    id: "SW1",
+      id: devId,
     type: "switch",
-    hostname: "Switch",
+    hostname: devHost,
+    subtitle: subtitle || "Switch (2960)",
+    leftPct: typeof leftPct === "number" ? leftPct : 44,
+    topPx: typeof topPx === "number" ? topPx : 88,
     mode: "user",
     currentIface: null,
     ifaceRange: new Array(),
