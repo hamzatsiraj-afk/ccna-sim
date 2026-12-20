@@ -426,6 +426,18 @@ function handleNodeClick(devId) {
 function autoWireLab() {
   links = new Array();
     if (currentMission === "ticket101") {
+        if (currentMission === "ticket102") {
+    links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-SW", portA: "GigabitEthernet0/1", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Core-RTR", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
+    links.push({ devA: "HQ-Core-RTR", portA: "GigabitEthernet0/0", devB: "App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #102 (6 Devices): Branch LAN -> Branch-RTR <-> HQ-Core-RTR -> App-Srv";
+    evaluateMission();
+    return;
+  }
     links.push({ devA: "Sales-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "HR-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
     links.push({ devA: "File-Srv", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
@@ -2569,6 +2581,56 @@ function switchMission(missionId) {
 
 function getMissionTasks() {
     if (currentMission === "ticket101") {
+        if (currentMission === "ticket102") {
+    var brRtr = devices["Branch-RTR"];
+    var hqCore = devices["HQ-Core-RTR"];
+    var bPc1 = devices["Branch-PC1"].interfaces["FastEthernet0"];
+    var bPc2 = devices["Branch-PC2"].interfaces["FastEthernet0"];
+    var appSrv = devices["App-Srv"].interfaces["FastEthernet0"];
+
+    var lPc1 = getLinkForPort("Branch-PC1", "FastEthernet0");
+    var lPc2 = getLinkForPort("Branch-PC2", "FastEthernet0");
+    var lSwRtr = getLinkForPort("Branch-RTR", "GigabitEthernet0/0");
+    var lWan = getLinkForPort("Branch-RTR", "GigabitEthernet0/1");
+    var lSrv = getLinkForPort("HQ-Core-RTR", "GigabitEthernet0/0");
+
+    var t102Wired = Boolean(
+      lPc1 && lPc1.peerDev === "Branch-SW" && lPc1.link.validCable &&
+      lPc2 && lPc2.peerDev === "Branch-SW" && lPc2.link.validCable &&
+      lSwRtr && lSwRtr.peerDev === "Branch-SW" && lSwRtr.link.validCable &&
+      lWan && lWan.peerDev === "HQ-Core-RTR" && lWan.peerPort === "GigabitEthernet0/1" && lWan.link.validCable &&
+      lSrv && lSrv.peerDev === "App-Srv" && lSrv.link.validCable
+    );
+
+    var t102BrOk = Boolean(
+      brRtr.interfaces["GigabitEthernet0/0"].adminUp && brRtr.interfaces["GigabitEthernet0/0"].ip === "10.10.1.1" &&
+      brRtr.interfaces["GigabitEthernet0/1"].adminUp && brRtr.interfaces["GigabitEthernet0/1"].ip === "10.255.0.1" &&
+      brRtr.ospf.processId === 1 && brRtr.ospf.networks.length >= 2
+    );
+
+    var t102HqOk = Boolean(
+      hqCore.interfaces["GigabitEthernet0/1"].adminUp && hqCore.interfaces["GigabitEthernet0/1"].ip === "10.255.0.2" &&
+      hqCore.interfaces["GigabitEthernet0/0"].adminUp && hqCore.interfaces["GigabitEthernet0/0"].ip === "10.20.1.1" &&
+      hqCore.ospf.processId === 1 && hqCore.ospf.networks.length >= 2
+    );
+
+    var t102HostsOk = Boolean(
+      bPc1.ip === "10.10.1.10" && bPc1.gateway === "10.10.1.1" &&
+      bPc2.ip === "10.10.1.20" && bPc2.gateway === "10.10.1.1" &&
+      appSrv.ip === "10.20.1.10" && appSrv.gateway === "10.20.1.1"
+    );
+
+    var t102PingOk = Boolean(t102Wired && t102BrOk && t102HqOk && t102HostsOk);
+
+    return new Array(
+      { label: "Wire all 6 devices (use Crossover for Router-to-Router & Router-to-Server)", done: t102Wired },
+      { label: "Branch-RTR: Set Gi0/0 (10.10.1.1), Gi0/1 (10.255.0.1) & OSPF Area 0", done: t102BrOk },
+      { label: "HQ-Core-RTR: Set Gi0/1 (10.255.0.2), Gi0/0 (10.20.1.1) & OSPF Area 0", done: t102HqOk },
+      { label: "Configure IPs & Gateways on Branch-PC1, Branch-PC2, and App-Srv", done: t102HostsOk },
+      { label: "Verify Branch-PC1 can ping HQ App-Srv (10.20.1.10) across OSPF WAN", done: t102PingOk }
+    );
+  }
+
         } else if (currentMission === "ticket102") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
     if (titleEl) titleEl.textContent = "Call from Marcus (Branch Lead): WAN Link Down";
