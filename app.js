@@ -2666,6 +2666,16 @@ function setupTopologyForMission(missionId) {
       "App-Srv": createPCState("App-Srv", "App-Srv", "HQ App Srv (10.20.1.10)", 68, 184, true)
     };
     activeDeviceId = "Branch-RTR";
+  } else if (missionId === "ticket103") {
+    devices = {
+      "Edge-RTR": createRouterState("Edge-RTR", "Edge-RTR", "Hospital Edge", 44, 4),
+      "Core-SW": createSwitchState("Core-SW", "Core-SW", "Core Switch", 44, 96),
+      "Nurse-PC": createPCState("Nurse-PC", "Nurse-PC", "Nurse (VLAN 10)", 12, 184, false),
+      "Guest-PC": createPCState("Guest-PC", "Guest-PC", "Guest (VLAN 20)", 44, 184, false),
+      "EHR-Srv": createPCState("EHR-Srv", "EHR-Srv", "EHR Srv (VLAN 30)", 76, 184, true),
+      "ISP-Srv": createPCState("ISP-Srv", "ISP-Srv", "ISP Cloud (.225)", 76, 4, true)
+    };
+    activeDeviceId = "Edge-RTR";
 
   } else {
     devices = {
