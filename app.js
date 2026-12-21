@@ -2764,8 +2764,96 @@ else if (currentMission === "ticket101") {
 
 
 function getMissionTasks() {
-    if (currentMission === "ticket101") {
-        if (currentMission === "ticket102") {
+  if (currentMission === "ticket103") {
+    var eRtr = devices["Edge-RTR"];
+    var cSw = devices["Core-SW"];
+    var nPc = devices["Nurse-PC"].interfaces["FastEthernet0"];
+    var gPc = devices["Guest-PC"].interfaces["FastEthernet0"];
+    var ehrSrv = devices["EHR-Srv"].interfaces["FastEthernet0"];
+    var ispSrv = devices["ISP-Srv"].interfaces["FastEthernet0"];
+
+    var lNurse = getLinkForPort("Nurse-PC", "FastEthernet0");
+    var lGuest = getLinkForPort("Guest-PC", "FastEthernet0");
+    var lEhr = getLinkForPort("EHR-Srv", "FastEthernet0");
+    var lTrunk = getLinkForPort("Core-SW", "GigabitEthernet0/1");
+    var lIsp = getLinkForPort("Edge-RTR", "GigabitEthernet0/1");
+
+    var t103Wired = Boolean(
+      lNurse && lNurse.peerDev === "Core-SW" && lNurse.link.validCable &&
+      lGuest && lGuest.peerDev === "Core-SW" && lGuest.link.validCable &&
+      lEhr && lEhr.peerDev === "Core-SW" && lEhr.link.validCable &&
+      lTrunk && lTrunk.peerDev === "Edge-RTR" && lTrunk.peerPort === "GigabitEthernet0/0" && lTrunk.link.validCable &&
+      lIsp && lIsp.peerDev === "ISP-Srv" && lIsp.link.validCable
+    );
+
+    var t103SwOk = Boolean(
+      cSw.vlans["10"] && cSw.vlans["20"] && cSw.vlans["30"] &&
+      cSw.interfaces["FastEthernet0/1"].accessVlan === 10 &&
+      cSw.interfaces["FastEthernet0/11"].accessVlan === 20 &&
+      cSw.interfaces["FastEthernet0/20"].accessVlan === 30 &&
+      cSw.interfaces["GigabitEthernet0/1"].mode === "trunk"
+    );
+
+    var sub10 = eRtr.interfaces["GigabitEthernet0/0.10"];
+    var sub20 = eRtr.interfaces["GigabitEthernet0/0.20"];
+    var sub30 = eRtr.interfaces["GigabitEthernet0/0.30"];
+    var wanIf = eRtr.interfaces["GigabitEthernet0/1"];
+
+    var t103RtrOk = Boolean(
+      eRtr.interfaces["GigabitEthernet0/0"].adminUp &&
+      sub10 && sub10.dot1q === 10 && sub10.ip === "192.168.10.1" &&
+      sub20 && sub20.dot1q === 20 && sub20.ip === "192.168.20.1" &&
+      sub30 && sub30.dot1q === 30 && sub30.ip === "192.168.30.1" &&
+      wanIf.adminUp && wanIf.ip === "209.165.200.226"
+    );
+
+    var t103HostsOk = Boolean(
+      nPc.ip === "192.168.10.10" && nPc.gateway === "192.168.10.1" &&
+      gPc.ip === "192.168.20.10" && gPc.gateway === "192.168.20.1" &&
+      ehrSrv.ip === "192.168.30.10" && ehrSrv.gateway === "192.168.30.1" &&
+      ispSrv.ip === "209.165.200.225" && ispSrv.gateway === "209.165.200.226"
+    );
+
+    var acl101 = eRtr.acls && eRtr.acls["101"];
+    var hasDenyGuestEhr = false;
+    var hasPermitAny = false;
+    if (acl101) {
+      for (var i = 0; i < acl101.length; i++) {
+        var r = acl101.at(i);
+        if (r.action === "deny" && r.srcIp === "192.168.20.0" && r.dstIp === "192.168.30.0") {
+          hasDenyGuestEhr = true;
+        }
+        if (r.action === "permit" && r.srcIp === "any") {
+          hasPermitAny = true;
+        }
+      }
+    }
+    var t103AclOk = Boolean(
+      hasDenyGuestEhr && hasPermitAny &&
+      sub20 && sub20.aclIn === "101"
+    );
+
+    var hasNatAcl1 = Boolean(eRtr.acls && eRtr.acls["1"] && eRtr.acls["1"].length > 0);
+    var t103NatOk = Boolean(
+      eRtr.nat && eRtr.nat.overload &&
+      eRtr.nat.aclId === "1" &&
+      eRtr.nat.outsideIf === "GigabitEthernet0/1" &&
+      hasNatAcl1 &&
+      sub10 && sub10.natDir === "inside" &&
+      sub20 && sub20.natDir === "inside" &&
+      wanIf.natDir === "outside"
+    );
+
+    return new Array(
+      { label: "Wire all 6 devices (Nurse/Guest/EHR -> Core-SW -> Edge-RTR <-> ISP-Srv)", done: t103Wired },
+      { label: "Core-SW: Create VLANs 10, 20, 30, assign access ports & Gi0/1 trunk", done: t103SwOk },
+      { label: "Edge-RTR: Configure Gi0/0.10/.20/.30 (.1) & Gi0/1 (209.165.200.226)", done: t103RtrOk },
+      { label: "Configure IPs & Gateways on Nurse-PC, Guest-PC, EHR-Srv & ISP-Srv", done: t103HostsOk },
+      { label: "ACL 101: Block 192.168.20.0/24 -> 192.168.30.0/24, permit any (in Gi0/0.20)", done: t103AclOk },
+      { label: "PAT Overload: ACL 1 (192.168.0.0 0.0.255.255) -> Gi0/1 overload + inside/outside", done: t103NatOk }
+    );
+  }
+  if (currentMission === "ticket102") {
     var brRtr = devices["Branch-RTR"];
     var hqCore = devices["HQ-Core-RTR"];
     var bPc1 = devices["Branch-PC1"].interfaces["FastEthernet0"];
@@ -3396,6 +3484,21 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
+    if (currentMission === "ticket103") {
+    if (t.indexOf("core-sw") !== -1) {
+      printLine("   On Core-SW: en -> conf t -> vlan 10 -> vlan 20 -> vlan 30 -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int fa0/20 -> switchport mode access -> switchport access vlan 30 -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
+    } else if (t.indexOf("edge-rtr") !== -1) {
+      printLine("   On Edge-RTR: en -> conf t -> int gi0/0 -> no shut -> int gi0/0.10 -> encapsulation dot1Q 10 -> ip add 192.168.10.1 255.255.255.0 -> int gi0/0.20 -> encapsulation dot1Q 20 -> ip add 192.168.20.1 255.255.255.0 -> int gi0/0.30 -> encapsulation dot1Q 30 -> ip add 192.168.30.1 255.255.255.0 -> int gi0/1 -> ip add 209.165.200.226 255.255.255.252 -> no shut -> end", "sys-msg");
+    } else if (t.indexOf("configure ips") !== -1) {
+      printLine("   Nurse-PC: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1 | Guest-PC: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1 | EHR-Srv: ipconfig 192.168.30.10 255.255.255.0 192.168.30.1 | ISP-Srv: ipconfig 209.165.200.225 255.255.255.252 209.165.200.226", "sys-msg");
+    } else if (t.indexOf("acl 101") !== -1) {
+      printLine("   On Edge-RTR: en -> conf t -> access-list 101 deny ip 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255 -> access-list 101 permit ip any any -> int gi0/0.20 -> ip access-group 101 in -> end", "sys-msg");
+    } else {
+      printLine("   On Edge-RTR: en -> conf t -> access-list 1 permit 192.168.0.0 0.0.255.255 -> ip nat inside source list 1 interface gi0/1 overload -> int gi0/0.10 -> ip nat inside -> int gi0/0.20 -> ip nat inside -> int gi0/1 -> ip nat outside -> end", "sys-msg");
+    }
+    return;
+  } else
+
   if (currentMission === "ticket101") {
     if (t.indexOf("create vlan") !== -1) {
       printLine("   On Office-SW: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name HR -> vlan 30 -> name Servers -> end", "sys-msg");
