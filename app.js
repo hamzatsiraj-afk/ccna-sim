@@ -2903,10 +2903,7 @@ function getMissionTasks() {
     );
   }
 
-        } else if (currentMission === "ticket102") {
-    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
-    if (titleEl) titleEl.textContent = "Call from Marcus (Branch Lead): WAN Link Down";
-    if (storyEl) storyEl.textContent = "CALLER: 'Our branch office is cut off from HQ App-Srv!' Wire Branch-PC1 & Branch-PC2 to Branch-SW, Branch-SW Gi0/1 to Branch-RTR Gi0/0, Crossover cable between Branch-RTR Gi0/1 and HQ-Core-RTR Gi0/1 (10.255.0.0/30), and HQ-Core-RTR Gi0/0 to App-Srv. Configure IPs + OSPFv2 Area 0 on both routers so Branch-PC1 can ping App-Srv (10.20.1.10).";
+  if (currentMission === "ticket101") {
     var hqRtr = devices["HQ-RTR"];
     var offSw = devices["Office-SW"];
     var salesIf = devices["Sales-PC"].interfaces["FastEthernet0"];
