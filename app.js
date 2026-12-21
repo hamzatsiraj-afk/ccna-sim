@@ -2688,6 +2688,13 @@ function setupTopologyForMission(missionId) {
       "ISP-Srv": createPCState("ISP-Srv", "ISP-Srv", "ISP Cloud (.225)", 76, 4, true)
     };
     activeDeviceId = "Edge-RTR";
+  } else if (missionId === "sandbox") {
+    devices = {
+      R1: createRouterState("R1", "R1", "Core Router", 44, 16),
+      SW1: createSwitchState("SW1", "SW1", "Access Switch", 44, 118)
+    };
+    activeDeviceId = "R1";
+
 
   } else {
     devices = {
@@ -2701,6 +2708,59 @@ function setupTopologyForMission(missionId) {
   renderTopologyUI();
   switchDevice(activeDeviceId);
   renderCables();
+}
+function addSandboxDevice(type) {
+  var prefix = "PC";
+  if (type === "router") prefix = "R";
+  else if (type === "switch") prefix = "SW";
+  else if (type === "server") prefix = "SRV";
+
+  var num = 1;
+  while (devices[prefix + num]) {
+    num++;
+  }
+  var newId = prefix + num;
+  var count = Object.keys(devices).length;
+  var leftPct = 14 + ((count * 17) % 68);
+  var topPx = type === "router" ? 16 : (type === "switch" ? 110 : 196);
+
+  if (type === "router") {
+    devices[newId] = createRouterState(newId, newId, "Router (2911)", leftPct, topPx);
+  } else if (type === "switch") {
+    devices[newId] = createSwitchState(newId, newId, "Switch (2960)", leftPct, topPx);
+  } else if (type === "server") {
+    devices[newId] = createPCState(newId, newId, "Server", leftPct, topPx, true);
+  } else {
+    devices[newId] = createPCState(newId, newId, "Host PC", leftPct, topPx, false);
+  }
+
+  renderTopologyUI();
+  switchDevice(newId);
+  renderCables();
+  cablingStatus.textContent = "Added " + newId + " to topology (drag to position).";
+}
+
+function deleteSelectedDevice() {
+  var keys = Object.keys(devices);
+  if (keys.length <= 1) {
+    cablingStatus.textContent = "Cannot delete the last remaining device.";
+    return;
+  }
+  var targetId = activeDeviceId;
+  var keptLinks = new Array();
+  for (var i = 0; i < links.length; i++) {
+    var lk = links.at(i);
+    if (lk.devA !== targetId && lk.devB !== targetId) {
+      keptLinks.push(lk);
+    }
+  }
+  links = keptLinks;
+  delete devices[targetId];
+  var nextId = Object.keys(devices).at(0);
+  renderTopologyUI();
+  switchDevice(nextId);
+  renderCables();
+  cablingStatus.textContent = "Removed " + targetId + " and its attached cables.";
 }
 
 
@@ -2764,12 +2824,13 @@ else if (currentMission === "ticket101") {
 
 
 function getMissionTasks() {
-    if (currentMission === "sandbox") {
-    if (tagEl) tagEl.textContent = "SANDBOX • CUSTOM LAB";
-    if (titleEl) titleEl.textContent = "Custom Lab Builder & Topology Sandbox";
-    if (storyEl) storyEl.textContent = "Use + Router, + Switch, + PC, + Server, and - Del Device in the toolbar to build any custom network topology, drag devices into place, wire links, and test full Cisco IOS & ping simulations.";
-  } else
-  else if (currentMission === "ticket103") {
+  if (currentMission === "sandbox") {
+    var devCount = Object.keys(devices).length;
+    return new Array(
+      { label: "Build custom topology (" + devCount + " devices active — use + Router/Switch/PC/Server)", done: devCount >= 2 },
+      { label: "Wire devices using Straight-Through or Crossover cables (" + links.length + " links)", done: links.length >= 1 }
+    );
+  } else if (currentMission === "ticket103") {
     var eRtr = devices["Edge-RTR"];
     var cSw = devices["Core-SW"];
     var nPc = devices["Nurse-PC"].interfaces["FastEthernet0"];
