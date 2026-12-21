@@ -3365,8 +3365,7 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
-
-  else if (currentMission === "ticket101") {
+  if (currentMission === "ticket101") {
     if (t.indexOf("create vlan") !== -1) {
       printLine("   On Office-SW: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name HR -> vlan 30 -> name Servers -> end", "sys-msg");
     } else if (t.indexOf("assign access") !== -1) {
