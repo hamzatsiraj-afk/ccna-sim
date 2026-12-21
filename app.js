@@ -3365,16 +3365,6 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
-    if (currentMission === "ticket103") {
-    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #103";
-    if (titleEl) titleEl.textContent = "Hospital Security Incident: Guest Wi-Fi & NAT";
-    if (storyEl) storyEl.textContent = "INCIDENT: 'Patients on Guest-PC (VLAN 20) must be blocked from EHR-Srv (VLAN 30) via Extended ACL 101, while Nurse-PC (VLAN 10) & Guest-PC need PAT overload on Edge-RTR Gi0/1 (209.165.200.226/30) to reach ISP-Srv (209.165.200.225)!'";
-  } else if (currentMission === "ticket102") {
-    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
-    if (titleEl) titleEl.textContent = "Branch Office Expansion: OSPF WAN";
-    if (storyEl) storyEl.textContent = "TICKET: 'Connect Branch-RTR to HQ-Core-RTR via Crossover WAN (10.255.0.0/30), configure OSPFv2 Area 0 on both routers, set host IPs, and verify Branch-PC1 (10.10.1.10) can ping App-Srv (10.20.1.10).' ";
-  } else
-
   else if (currentMission === "ticket101") {
     if (t.indexOf("create vlan") !== -1) {
       printLine("   On Office-SW: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name HR -> vlan 30 -> name Servers -> end", "sys-msg");
