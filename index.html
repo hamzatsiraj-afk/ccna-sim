@@ -166,6 +166,9 @@
         <div class="header-right">
           <button class="tool-btn" onclick="saveLabState()" title="Save to browser">Save</button>
           <button class="tool-btn" onclick="loadLabState()" title="Load saved lab">Load</button>
+                    <button class="tool-btn" onclick="exportLabJson()">Export</button>
+          <button class="tool-btn" onclick="document.getElementById('import-json-input').click()">Import</button>
+          <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" onchange="importLabJson(event)" />
           <span id="mode-badge" class="mode-badge">User EXEC</span>
         </div>
       </header>
