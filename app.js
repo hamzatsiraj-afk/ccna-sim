@@ -511,8 +511,19 @@ function handleNodeClick(devId) {
 
 function autoWireLab() {
   links = new Array();
-    if (currentMission === "ticket101") {
-        if (currentMission === "ticket102") {
+  if (currentMission === "ticket103") {
+    links.push({ devA: "Nurse-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Guest-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "EHR-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
+    links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Edge-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    links.push({ devA: "Edge-RTR", portA: "GigabitEthernet0/1", devB: "ISP-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #103 (6 Devices): Hospital LAN -> Core-SW -> Edge-RTR <-> ISP-Srv";
+    evaluateMission();
+    return;
+  }
+  if (currentMission === "ticket102") {
     links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-SW", portA: "GigabitEthernet0/1", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
@@ -524,6 +535,7 @@ function autoWireLab() {
     evaluateMission();
     return;
   }
+  if (currentMission === "ticket101") {
     links.push({ devA: "Sales-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "HR-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
     links.push({ devA: "File-Srv", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
