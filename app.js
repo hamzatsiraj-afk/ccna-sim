@@ -2764,7 +2764,12 @@ else if (currentMission === "ticket101") {
 
 
 function getMissionTasks() {
-  if (currentMission === "ticket103") {
+    if (currentMission === "sandbox") {
+    if (tagEl) tagEl.textContent = "SANDBOX • CUSTOM LAB";
+    if (titleEl) titleEl.textContent = "Custom Lab Builder & Topology Sandbox";
+    if (storyEl) storyEl.textContent = "Use + Router, + Switch, + PC, + Server, and - Del Device in the toolbar to build any custom network topology, drag devices into place, wire links, and test full Cisco IOS & ping simulations.";
+  } else
+  else if (currentMission === "ticket103") {
     var eRtr = devices["Edge-RTR"];
     var cSw = devices["Core-SW"];
     var nPc = devices["Nurse-PC"].interfaces["FastEthernet0"];
