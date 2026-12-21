@@ -2762,6 +2762,39 @@ function deleteSelectedDevice() {
   renderCables();
   cablingStatus.textContent = "Removed " + targetId + " and its attached cables.";
 }
+function renameSelectedDevice() {
+  var oldId = activeDeviceId;
+  var dev = devices[oldId];
+  if (!dev) return;
+
+  var rawName = prompt("Enter new name for " + oldId + " (letters, numbers, hyphens):", oldId);
+  if (!rawName) return;
+
+  var newId = rawName.trim().replace(/\s+/g, "-");
+  if (!newId || newId === oldId) return;
+
+  if (devices[newId]) {
+    cablingStatus.textContent = "A device named '" + newId + "' already exists.";
+    return;
+  }
+
+  dev.id = newId;
+  dev.hostname = newId;
+  devices[newId] = dev;
+  delete devices[oldId];
+
+  for (var i = 0; i < links.length; i++) {
+    var lk = links.at(i);
+    if (lk.devA === oldId) lk.devA = newId;
+    if (lk.devB === oldId) lk.devB = newId;
+  }
+
+  activeDeviceId = newId;
+  renderTopologyUI();
+  switchDevice(newId);
+  renderCables();
+  cablingStatus.textContent = "Renamed " + oldId + " to " + newId + ".";
+}
 
 
 function switchMission(missionId) {
