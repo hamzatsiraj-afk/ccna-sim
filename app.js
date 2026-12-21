@@ -2688,8 +2688,17 @@ function switchMission(missionId) {
   var titleEl = document.getElementById("mission-title");
   var storyEl = document.getElementById("mission-story");
   setupTopologyForMission(currentMission);
-  if (currentMission === "ticket101") {
-    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #101";
+    if (currentMission === "ticket103") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #103";
+    if (titleEl) titleEl.textContent = "Hospital Security Incident: Guest Wi-Fi & NAT";
+    if (storyEl) storyEl.textContent = "INCIDENT: 'Patients on Guest-PC (VLAN 20) must be blocked from EHR-Srv (VLAN 30) via Extended ACL 101, while Nurse-PC (VLAN 10) & Guest-PC need PAT overload on Edge-RTR Gi0/1 (209.165.200.226/30) to reach ISP-Srv (209.165.200.225)!'";
+  } else if (currentMission === "ticket102") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
+    if (titleEl) titleEl.textContent = "Branch Office Expansion: OSPF WAN";
+    if (storyEl) storyEl.textContent = "TICKET: 'Connect Branch-RTR to HQ-Core-RTR via Crossover WAN (10.255.0.0/30), configure OSPFv2 Area 0 on both routers, set host IPs, and verify Branch-PC1 (10.10.1.10) can ping App-Srv (10.20.1.10).'";
+  }
+else if (currentMission === "ticket101") {
+      if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #101";
     if (titleEl) titleEl.textContent = "Call from Sara (Office Mgr): Office Move Outage";
     if (storyEl) storyEl.textContent = "CALLER: 'Hi NetOps! We moved Sales (VLAN 10), HR (VLAN 20), and our File-Srv (VLAN 30) onto Office-SW, and nobody can reach File-Srv!' Wire all 4 devices to Office-SW, configure VLANs 10/20/30 + trunk, set Router-on-a-Stick subinterfaces (.10, .20, .30) on HQ-RTR Gi0/0, configure IPs, and verify Sales-PC can ping File-Srv.";
   } else if (currentMission === "daily") {
