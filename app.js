@@ -3754,6 +3754,57 @@ function loadLabState() {
   renderCables();
   cablingStatus.textContent = "Saved lab loaded successfully!";
 }
+function exportLabJson() {
+  var snapshot = {
+    currentMission: currentMission,
+    dailyChallenge: dailyChallenge,
+    devices: devices,
+    links: links,
+    activeDeviceId: activeDeviceId
+  };
+  var dataStr = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(snapshot, null, 2));
+  var dlAnchor = document.createElement("a");
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", "ccna-lab-" + currentMission + ".json");
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  document.body.removeChild(dlAnchor);
+  cablingStatus.textContent = "Exported lab to ccna-lab-" + currentMission + ".json!";
+}
+
+function importLabJson(event) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var snapshot = JSON.parse(e.target.result);
+      if (!snapshot || !snapshot.devices) {
+        cablingStatus.textContent = "Invalid CCNA Lab JSON file.";
+        return;
+      }
+      var savedMission = snapshot.currentMission || "sandbox";
+      var selectEl = document.getElementById("mission-select");
+      if (selectEl) selectEl.value = savedMission;
+      switchMission(savedMission);
+      if (snapshot.dailyChallenge) {
+        dailyChallenge = snapshot.dailyChallenge;
+      }
+      devices = snapshot.devices;
+      links = snapshot.links || new Array();
+      var firstId = Object.keys(devices).at(0);
+      renderTopologyUI();
+      switchDevice(snapshot.activeDeviceId && devices[snapshot.activeDeviceId] ? snapshot.activeDeviceId : firstId);
+      renderCables();
+      evaluateMission();
+      cablingStatus.textContent = "Imported " + file.name + " successfully!";
+    } catch (err) {
+      cablingStatus.textContent = "Failed to parse JSON lab file.";
+    }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+}
 
 renderTopologyUI();
 switchDevice("R1");
