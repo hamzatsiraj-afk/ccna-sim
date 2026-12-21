@@ -55,6 +55,14 @@
         <div class="toolbar-right">
           <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
                     <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
+                              <span id="sandbox-controls" class="sandbox-controls">
+            <button class="tool-btn" onclick="addSandboxDevice('router')">+ Router</button>
+            <button class="tool-btn" onclick="addSandboxDevice('switch')">+ Switch</button>
+            <button class="tool-btn" onclick="addSandboxDevice('pc')">+ PC</button>
+            <button class="tool-btn" onclick="addSandboxDevice('server')">+ Server</button>
+            <button class="tool-btn danger" onclick="deleteSelectedDevice()">- Del Device</button>
+          </span>
+
           <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="toggleMissionPanel()">
             Lab Mission (0/7)
           </button>
