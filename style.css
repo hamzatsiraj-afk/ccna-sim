@@ -659,3 +659,9 @@ body {
     font-size: 16px !important;
   }
 }
+.sandbox-controls {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
