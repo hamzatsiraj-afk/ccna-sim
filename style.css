@@ -671,7 +671,7 @@ body {
     max-width: 1440px;
     height: 96vh;
     display: grid;
-    grid-template-columns: 1fr 430px;
+    grid-template-columns: 1fr 460px;
     grid-template-rows: auto auto 1fr;
     gap: 10px;
   }
