@@ -1461,52 +1461,112 @@ function executeShowCommand(dev, lower) {
     }
     return true;
   }
-    if (dev.type === "switch" && (lower === "sh spanning-tree" || lower === "show spanning-tree")) {
-    var vlanKeys = Object.keys(dev.vlans || {});
-    if (vlanKeys.length === 0) {
-      vlanKeys.push("1");
+  if (dev.type === "switch" && (lower === "sh spanning-tree" || lower === "show spanning-tree")) {
+    var allDevKeys = Object.keys(devices);
+    var switchIds = new Array();
+    var si;
+    for (si = 0; si < allDevKeys.length; si++) {
+      var kId = allDevKeys.at(si);
+      if (devices[kId] && devices[kId].type === "switch") {
+        switchIds.push(kId);
+      }
     }
+    var vlanKeys = Object.keys(dev.vlans || {});
+    if (vlanKeys.length === 0) vlanKeys.push("1");
     var vi;
     for (vi = 0; vi < vlanKeys.length; vi++) {
-      var vId = vlanKeys.at(vi);
-      var vPad = String(vId);
+      var vId = String(vlanKeys.at(vi));
+      if (vId === "1002" || vId === "1003" || vId === "1004" || vId === "1005") continue;
+      var vPad = vId;
       while (vPad.length < 4) { vPad = "0" + vPad; }
+
+      var rootId = switchIds.at(0) || activeDeviceId;
+      var bestScore = 999999999;
+      var bestPrio = 32768;
+      var bestIdx = 0;
+      for (si = 0; si < switchIds.length; si++) {
+        var swCandidate = devices[switchIds.at(si)];
+        var baseP = (swCandidate.stpPriority && typeof swCandidate.stpPriority[vId] === "number") ? swCandidate.stpPriority[vId] : 32768;
+        var score = (baseP + Number(vId)) * 100 + si;
+        if (score < bestScore) {
+          bestScore = score;
+          rootId = switchIds.at(si);
+          bestPrio = baseP + Number(vId);
+          bestIdx = si;
+        }
+      }
+
+      var myIdx = switchIds.indexOf(activeDeviceId);
+      if (myIdx < 0) myIdx = 0;
+      var myBasePrio = (dev.stpPriority && typeof dev.stpPriority[vId] === "number") ? dev.stpPriority[vId] : 32768;
+      var myBridgePrio = myBasePrio + Number(vId);
+      var isRoot = (rootId === activeDeviceId);
+
       printLine("VLAN" + vPad);
       printLine("  Spanning tree enabled protocol ieee");
-      printLine("  Root ID    Priority    " + (32768 + Number(vId)));
-      printLine("             Address     001A.2B3C." + vPad);
-      printLine("             This bridge is the root");
+      printLine("  Root ID    Priority    " + bestPrio);
+      printLine("             Address     001A.2B3C.000" + (bestIdx + 1));
+      if (isRoot) {
+        printLine("             This bridge is the root");
+      } else {
+        printLine("             Cost        4");
+        printLine("             Port        25 (GigabitEthernet0/1)");
+      }
       printLine("             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec");
       printLine("");
-      printLine("  Bridge ID  Priority    " + (32768 + Number(vId)) + "  (priority 32768 sys-id-ext " + vId + ")");
-      printLine("             Address     001A.2B3C." + vPad);
+      printLine("  Bridge ID  Priority    " + myBridgePrio + "  (priority " + myBasePrio + " sys-id-ext " + vId + ")");
+      printLine("             Address     001A.2B3C.000" + (myIdx + 1));
       printLine("             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec");
       printLine("");
       printLine("Interface           Role Sts Cost      Prio.Nbr Type");
       printLine("------------------- ---- --- --------- -------- --------------------------------");
+
       var ifKeys = Object.keys(dev.interfaces || {});
       var ii;
+      var rootPortPicked = false;
       for (ii = 0; ii < ifKeys.length; ii++) {
         var ifName = ifKeys.at(ii);
         var ifObj = dev.interfaces[ifName];
         if (!isInterfacePhysicallyUp(activeDeviceId, ifName)) continue;
-        var inThisVlan = false;
-        if (ifObj.mode === "trunk") {
-          inThisVlan = true;
-        } else if (String(ifObj.accessVlan || "1") === String(vId)) {
-          inThisVlan = true;
+        var inThisVlan = (ifObj.mode === "trunk") || (String(ifObj.accessVlan || "1") === vId);
+        if (!inThisVlan) continue;
+
+        var peerDevId = "";
+        var li;
+        for (li = 0; li < links.length; li++) {
+          var lObj = links.at(li);
+          if (!lObj.valid) continue;
+          if (lObj.devA === activeDeviceId && lObj.portA === ifName) peerDevId = lObj.devB;
+          if (lObj.devB === activeDeviceId && lObj.portB === ifName) peerDevId = lObj.devA;
         }
-        if (inThisVlan) {
-          var pCol = ifName;
-          while (pCol.length < 20) { pCol += " "; }
-          var cost = ifName.indexOf("Gi") === 0 ? "4        " : "19       ";
-          printLine(pCol + "Desg FWD " + cost + "128." + (ii + 1) + "    P2p");
+
+        var roleSts = "Desg FWD ";
+        if (!isRoot && peerDevId && devices[peerDevId] && devices[peerDevId].type === "switch") {
+          if (peerDevId === rootId && !rootPortPicked) {
+            roleSts = "Root FWD ";
+            rootPortPicked = true;
+          } else {
+            var peerIdx = switchIds.indexOf(peerDevId);
+            var peerDev = devices[peerDevId];
+            var peerBaseP = (peerDev.stpPriority && typeof peerDev.stpPriority[vId] === "number") ? peerDev.stpPriority[vId] : 32768;
+            var peerScore = (peerBaseP + Number(vId)) * 100 + peerIdx;
+            var myScore = myBridgePrio * 100 + myIdx;
+            if (peerScore < myScore) {
+              roleSts = "Altn BLK ";
+            }
+          }
         }
+
+        var pCol = ifName;
+        while (pCol.length < 20) { pCol += " "; }
+        var cost = ifName.indexOf("Gi") === 0 ? "4        " : "19       ";
+        printLine(pCol + roleSts + cost + "128." + (ii + 1) + "    P2p");
       }
       printLine("");
     }
     return true;
   }
+
   if (dev.type === "router" && (lower === "sh ip dhcp binding" || lower === "show ip dhcp binding")) {
     printLine("Bindings from all pools not associated with VRF:");
     printLine("IP address          Client-ID/              Lease expiration        Type");
