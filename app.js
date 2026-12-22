@@ -1461,6 +1461,52 @@ function executeShowCommand(dev, lower) {
     }
     return true;
   }
+    if (dev.type === "switch" && (lower === "sh spanning-tree" || lower === "show spanning-tree")) {
+    var vlanKeys = Object.keys(dev.vlans || {});
+    if (vlanKeys.length === 0) {
+      vlanKeys.push("1");
+    }
+    var vi;
+    for (vi = 0; vi < vlanKeys.length; vi++) {
+      var vId = vlanKeys.at(vi);
+      var vPad = String(vId);
+      while (vPad.length < 4) { vPad = "0" + vPad; }
+      printLine("VLAN" + vPad);
+      printLine("  Spanning tree enabled protocol ieee");
+      printLine("  Root ID    Priority    " + (32768 + Number(vId)));
+      printLine("             Address     001A.2B3C." + vPad);
+      printLine("             This bridge is the root");
+      printLine("             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec");
+      printLine("");
+      printLine("  Bridge ID  Priority    " + (32768 + Number(vId)) + "  (priority 32768 sys-id-ext " + vId + ")");
+      printLine("             Address     001A.2B3C." + vPad);
+      printLine("             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec");
+      printLine("");
+      printLine("Interface           Role Sts Cost      Prio.Nbr Type");
+      printLine("------------------- ---- --- --------- -------- --------------------------------");
+      var ifKeys = Object.keys(dev.interfaces || {});
+      var ii;
+      for (ii = 0; ii < ifKeys.length; ii++) {
+        var ifName = ifKeys.at(ii);
+        var ifObj = dev.interfaces[ifName];
+        if (!isInterfacePhysicallyUp(activeDeviceId, ifName)) continue;
+        var inThisVlan = false;
+        if (ifObj.mode === "trunk") {
+          inThisVlan = true;
+        } else if (String(ifObj.accessVlan || "1") === String(vId)) {
+          inThisVlan = true;
+        }
+        if (inThisVlan) {
+          var pCol = ifName;
+          while (pCol.length < 20) { pCol += " "; }
+          var cost = ifName.indexOf("Gi") === 0 ? "4        " : "19       ";
+          printLine(pCol + "Desg FWD " + cost + "128." + (ii + 1) + "    P2p");
+        }
+      }
+      printLine("");
+    }
+    return true;
+  }
   if (dev.type === "router" && (lower === "sh ip dhcp binding" || lower === "show ip dhcp binding")) {
     printLine("Bindings from all pools not associated with VRF:");
     printLine("IP address          Client-ID/              Lease expiration        Type");
