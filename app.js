@@ -524,6 +524,19 @@ function autoWireLab() {
     evaluateMission();
     return;
   }
+    if (currentMission === "ticket104") {
+    links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/0", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
+    links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "Branch-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-SW", portA: "FastEthernet0/1", devB: "Branch-PC1", portB: "FastEthernet0", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-SW", portA: "FastEthernet0/11", devB: "Branch-PC2", portB: "FastEthernet0", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #104 (6 Devices): HQ-Srv <-> HQ-RTR <-> Branch-RTR -> Branch-SW -> PCs";
+    evaluateMission();
+    return;
+  }
+
   if (currentMission === "ticket102") {
     links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
