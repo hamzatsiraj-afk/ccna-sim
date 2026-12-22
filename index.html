@@ -62,6 +62,12 @@
             <button class="tool-btn" onclick="addSandboxDevice('server')">+ Server</button>
                         <button class="tool-btn" onclick="renameSelectedDevice()">Rename</button>
             <button class="tool-btn danger" onclick="deleteSelectedDevice()">- Del Device</button>
+                        <select id="sandbox-template-select" class="tool-btn" onchange="loadSandboxTemplate(this.value)">
+              <option value="">Starter Templates...</option>
+              <option value="ospf_wan">Template: 2-Router OSPF WAN</option>
+              <option value="campus_3sw">Template: 3-Switch Campus</option>
+              <option value="dmz_ent">Template: Enterprise DMZ</option>
+            </select>
           </span>
 
           <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="toggleMissionPanel()">
