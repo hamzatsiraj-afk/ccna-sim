@@ -3995,12 +3995,12 @@ var t = nextTask.label.toLowerCase();
 
   if (t.indexOf("vlan") !== -1 && t.indexOf("assign") === -1 && t.indexOf("trunk") === -1 && t.indexOf("native") === -1) {
     printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> end", "sys-msg");
-  } else if (t.indexOf("assign") !== -1 || t.indexOf("access") !== -1 || t.indexOf("uplink") !== -1) {
-    printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
-  } else if (t.indexOf("native") !== -1 || t.indexOf("allowed") !== -1) {
+   } else if (t.indexOf("native") !== -1 || t.indexOf("allowed") !== -1) {
     printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode trunk -> switchport trunk native vlan 99 -> switchport trunk allowed vlan 10,20,99 -> end", "sys-msg");
   } else if (t.indexOf("trunk") !== -1) {
     printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
+  } else if (t.indexOf("assign") !== -1 || t.indexOf("access") !== -1 || t.indexOf("uplink") !== -1) {
+    printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
   } else if (t.indexOf("subif") !== -1 || t.indexOf("gi0/0.") !== -1) {
     printLine("   On R1: en -> conf t -> int gi0/0 -> no shut -> int gi0/0.10 -> encapsulation dot1Q 10 -> ip add 192.168.10.1 255.255.255.0 -> int gi0/0.20 -> encapsulation dot1Q 20 -> ip add 192.168.20.1 255.255.255.0 -> end", "sys-msg");
   } else if (t.indexOf("ospf") !== -1) {
