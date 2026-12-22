@@ -2853,6 +2853,68 @@ function deleteSelectedDevice() {
   renderCables();
   cablingStatus.textContent = "Removed " + targetId + " and its attached cables.";
 }
+function loadSandboxTemplate(tpl) {
+  if (!tpl) return;
+  if (currentMission !== "sandbox") {
+    currentMission = "sandbox";
+    var sel = document.getElementById("mission-select");
+    if (sel) sel.value = "sandbox";
+  }
+  links = new Array();
+  if (tpl === "ospf_wan") {
+    devices = {
+      "HQ-RTR": createRouterState("HQ-RTR", "HQ-RTR", "HQ Core (2911)", 24, 30),
+      "BR-RTR": createRouterState("BR-RTR", "BR-RTR", "Branch (2911)", 64, 30),
+      "HQ-SW": createSwitchState("HQ-SW", "HQ-SW", "HQ Switch", 24, 150),
+      "BR-SW": createSwitchState("BR-SW", "BR-SW", "Branch Switch", 64, 150),
+      "HQ-PC": createPCState("HQ-PC", "HQ-PC", "HQ Host", 24, 270, false),
+      "BR-PC": createPCState("BR-PC", "BR-PC", "Branch Host", 64, 270, false)
+    };
+    links.push({ devA: "HQ-RTR", portA: "Gi0/0", devB: "BR-RTR", portB: "Gi0/0", type: "crossover", valid: true });
+    links.push({ devA: "HQ-RTR", portA: "Gi0/1", devB: "HQ-SW", portB: "Gi0/1", type: "straight", valid: true });
+    links.push({ devA: "BR-RTR", portA: "Gi0/1", devB: "BR-SW", portB: "Gi0/1", type: "straight", valid: true });
+    links.push({ devA: "HQ-SW", portA: "Fa0/1", devB: "HQ-PC", portB: "Fa0", type: "straight", valid: true });
+    links.push({ devA: "BR-SW", portA: "Fa0/1", devB: "BR-PC", portB: "Fa0", type: "straight", valid: true });
+    activeDeviceId = "HQ-RTR";
+  } else if (tpl === "campus_3sw") {
+    devices = {
+      "Core-SW": createSwitchState("Core-SW", "Core-SW", "Core Switch", 44, 24),
+      "Dist-SW1": createSwitchState("Dist-SW1", "Dist-SW1", "Dist Switch 1", 22, 145),
+      "Dist-SW2": createSwitchState("Dist-SW2", "Dist-SW2", "Dist Switch 2", 66, 145),
+      "Sales-PC": createPCState("Sales-PC", "Sales-PC", "Sales Host", 22, 265, false),
+      "Eng-PC": createPCState("Eng-PC", "Eng-PC", "Eng Host", 66, 265, false)
+    };
+    links.push({ devA: "Core-SW", portA: "Gi0/1", devB: "Dist-SW1", portB: "Gi0/1", type: "crossover", valid: true });
+    links.push({ devA: "Core-SW", portA: "Gi0/2", devB: "Dist-SW2", portB: "Gi0/1", type: "crossover", valid: true });
+    links.push({ devA: "Dist-SW1", portA: "Gi0/2", devB: "Dist-SW2", portB: "Gi0/2", type: "crossover", valid: true });
+    links.push({ devA: "Dist-SW1", portA: "Fa0/1", devB: "Sales-PC", portB: "Fa0", type: "straight", valid: true });
+    links.push({ devA: "Dist-SW2", portA: "Fa0/1", devB: "Eng-PC", portB: "Fa0", type: "straight", valid: true });
+    activeDeviceId = "Core-SW";
+  } else if (tpl === "dmz_ent") {
+    devices = {
+      "Edge-RTR": createRouterState("Edge-RTR", "Edge-RTR", "Edge Router", 44, 24),
+      "ISP-Srv": createPCState("ISP-Srv", "ISP-Srv", "Public Cloud", 76, 24, true),
+      "LAN-SW": createSwitchState("LAN-SW", "LAN-SW", "Internal LAN", 22, 150),
+      "DMZ-SW": createSwitchState("DMZ-SW", "DMZ-SW", "DMZ Switch", 66, 150),
+      "Staff-PC": createPCState("Staff-PC", "Staff-PC", "Staff PC", 22, 270, false),
+      "Web-Srv": createPCState("Web-Srv", "Web-Srv", "DMZ Web Srv", 66, 270, true)
+    };
+    links.push({ devA: "Edge-RTR", portA: "Gi0/0", devB: "ISP-Srv", portB: "Fa0", type: "crossover", valid: true });
+    links.push({ devA: "Edge-RTR", portA: "Gi0/1", devB: "LAN-SW", portB: "Gi0/1", type: "straight", valid: true });
+    links.push({ devA: "Edge-RTR", portA: "Gi0/2", devB: "DMZ-SW", portB: "Gi0/1", type: "straight", valid: true });
+    links.push({ devA: "LAN-SW", portA: "Fa0/1", devB: "Staff-PC", portB: "Fa0", type: "straight", valid: true });
+    links.push({ devA: "DMZ-SW", portA: "Fa0/1", devB: "Web-Srv", portB: "Fa0", type: "straight", valid: true });
+    activeDeviceId = "Edge-RTR";
+  }
+  var tplSel = document.getElementById("sandbox-template-select");
+  if (tplSel) tplSel.value = "";
+  renderTopologyUI();
+  switchDevice(activeDeviceId);
+  renderCables();
+  evaluateMission();
+  setStatus("Loaded Sandbox Template! Turn up router ports (no shut) and practice.");
+}
+
 function renameSelectedDevice() {
   var oldId = activeDeviceId;
   var dev = devices[oldId];
