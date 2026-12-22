@@ -115,6 +115,7 @@ function createSwitchState(id, hostname, subtitle, leftPct, topPx) {
     currentVlan: null,
     interfaces: ifaces,
     vlans: vlans,
+        stpPriority: {},
     history: new Array(),
     historyIndex: -1,
     lines: new Array(
