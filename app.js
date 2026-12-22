@@ -3923,8 +3923,12 @@ var t = nextTask.label.toLowerCase();
 
 printLine("[SMART HINT] Next Step: " + nextTask.label, "sys-msg");
 printLine("   Tip: " + tip, "sys-msg");}
-
 function showExactSolution() {
+  activeHelperMode = "solution";
+  showPinnedHelper("PINNED EXACT COMMANDS", runExactSolutionLogic);
+}
+
+function runExactSolutionLogic() {
   var tasks = getMissionTasks();
   var nextTask = null;
   for (var i = 0; i < tasks.length; i++) {
