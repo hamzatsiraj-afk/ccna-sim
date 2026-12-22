@@ -1055,47 +1055,7 @@ function evaluateRouterAcl(routerDev, aclNum, srcIp, dstIp, proto, countHit) {
       return rule.action === "permit";
     }
   }
-  return false;
-}
-
-function canReachTarget(srcPcId, targetIp, countHit) {
-  var srcPc = devices[srcPcId];
-  var srcNic = srcPc.interfaces["FastEthernet0"];
-  if (srcNic.ip === "0.0.0.0" || srcNic.mask === "0.0.0.0") return false;
-  if (currentMission === "ticket101") {
-    var hqRtr = devices["HQ-RTR"];
-    var offSw = devices["Office-SW"];
-    if (!hqRtr || !offSw) return false;
-    var hop = getLinkForPort(srcPcId, "FastEthernet0");
-    if (!hop || !isLinkUp(hop.link) || hop.peerDev !== "Office-SW") return false;
-    var swPort = offSw.interfaces[hop.peerPort];
-    if (!swPort || swPort.mode !== "access") return false;
-    var sVlan = swPort.accessVlan;
-
-    var rtrHop = getLinkForPort("HQ-RTR", "GigabitEthernet0/0");
-    if (!rtrHop || !isLinkUp(rtrHop.link) || rtrHop.peerDev !== "Office-SW") return false;
-    if (offSw.interfaces[rtrHop.peerPort].mode !== "trunk") return false;
-    if (!hqRtr.interfaces["GigabitEthernet0/0"].adminUp) return false;
-
-    var srcSub = hqRtr.interfaces["GigabitEthernet0/0." + sVlan];
-    if (!srcSub || srcSub.dot1q !== sVlan || srcSub.ip !== srcNic.gateway) return false;
-    if (targetIp === srcSub.ip) return true;
-
-    var hostIds = new Array("Sales-PC", "HR-PC", "File-Srv");
-    for (var hi = 0; hi < hostIds.length; hi++) {
-      var hid = hostIds.at(hi);
-      if (hid === srcPcId) continue;
-      var dNic = devices[hid].interfaces["FastEthernet0"];
-      if (dNic.ip !== targetIp) continue;
-      var dHop = getLinkForPort(hid, "FastEthernet0");
-      if (!dHop || !isLinkUp(dHop.link) || dHop.peerDev !== "Office-SW") return false;
-      var dSwPort = offSw.interfaces[dHop.peerPort];
-      if (!dSwPort || dSwPort.mode !== "access") return false;
-      var dSub = hqRtr.interfaces["GigabitEthernet0/0." + dSwPort.accessVlan];
-      if (dSub && dSub.dot1q === dSwPort.accessVlan && dSub.ip === dNic.gateway) return true;
-    }
-    return false;
-  }
+  return fal
 
   if (currentMission === "ticket102") {
     var brRtr = devices["Branch-RTR"];
