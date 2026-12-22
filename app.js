@@ -1536,7 +1536,7 @@ function executeShowCommand(dev, lower) {
         var li;
         for (li = 0; li < links.length; li++) {
           var lObj = links.at(li);
-          if (!lObj.valid) continue;
+                 if (!lObj.validCable) continue;
           if (lObj.devA === activeDeviceId && lObj.portA === ifName) peerDevId = lObj.devB;
           if (lObj.devB === activeDeviceId && lObj.portB === ifName) peerDevId = lObj.devA;
         }
