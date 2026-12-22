@@ -2854,7 +2854,17 @@ function setupTopologyForMission(missionId) {
       "ISP-Srv": createPCState("ISP-Srv", "ISP-Srv", "ISP Cloud (.225)", 76, 4, true)
     };
     activeDeviceId = "Edge-RTR";
-    
+      } else if (missionId === "ticket104") {
+    devices = {
+      "HQ-RTR": createRouterState("HQ-RTR", "HQ-RTR", "HQ DHCP & WAN", 24, 24),
+      "Branch-RTR": createRouterState("Branch-RTR", "Branch-RTR", "Branch Relay RTR", 64, 24),
+      "HQ-Srv": createPCState("HQ-Srv", "HQ-Srv", "HQ App Server", 14, 150, true),
+      "Branch-SW": createSwitchState("Branch-SW", "Branch-SW", "Branch Switch", 64, 150),
+      "Branch-PC1": createPCState("Branch-PC1", "Branch-PC1", "Branch PC1 (DHCP)", 46, 270, false),
+      "Branch-PC2": createPCState("Branch-PC2", "Branch-PC2", "Branch PC2 (DHCP)", 78, 270, false)
+    };
+    activeDeviceId = "HQ-RTR";
+
   } else if (missionId === "sandbox") {
     devices = {
       R1: createRouterState("R1", "R1", "Core Router", 44, 16),
