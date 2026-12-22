@@ -150,6 +150,13 @@
             <button id="hint-btn" class="tool-btn" style="flex: 1; background: #0284c7; color: #ffffff; border-color: #38bdf8;" onclick="showSmartHint()">Need a Hint?</button>
             <button id="solution-btn" class="tool-btn" style="flex: 1; background: #059669; color: #ffffff; border-color: #34d399;" onclick="showExactSolution()">Exact Commands</button>
           </div>
+                    <div id="mission-helper-box" class="mission-helper-box hidden">
+            <div class="helper-box-header">
+              <span id="helper-box-title">PINNED COMMANDS</span>
+              <button class="helper-box-close" onclick="closeMissionHelper()" title="Close">×</button>
+            </div>
+            <div id="helper-box-body" class="helper-box-body"></div>
+          </div>
           <div id="mission-complete-banner" class="mission-complete-banner hidden">
             <strong>MISSION COMPLETE!</strong> All lab objectives verified at 100%.
           </div>
