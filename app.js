@@ -3906,6 +3906,24 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
+    if (currentMission === "ticket104") {
+    if (t.indexOf("wan") !== -1) {
+      printLine("   HQ-RTR: en -> conf t -> int gi0/0 -> ip add 10.255.0.1 255.255.255.252 -> no shut -> int gi0/1 -> ip add 172.16.10.1 255.255.255.0 -> no shut -> exit -> ip route 192.168.10.0 255.255.255.0 10.255.0.2 -> end", "sys-msg");
+      printLine("   Branch-RTR: en -> conf t -> int gi0/0 -> ip add 10.255.0.2 255.255.255.252 -> no shut -> int gi0/1 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> exit -> ip route 0.0.0.0 0.0.0.0 10.255.0.1 -> end", "sys-msg");
+      printLine("   HQ-Srv: ipconfig 172.16.10.10 255.255.255.0 172.16.10.1", "sys-msg");
+    } else if (t.indexOf("dhcp") !== -1) {
+      printLine("   HQ-RTR: en -> conf t -> ip dhcp excluded-address 192.168.10.1 192.168.10.9 -> ip dhcp pool BRANCH -> network 192.168.10.0 255.255.255.0 -> default-router 192.168.10.1 -> end", "sys-msg");
+      printLine("   Branch-RTR: en -> conf t -> int gi0/1 -> ip helper-address 10.255.0.1 -> end", "sys-msg");
+    } else if (t.indexOf("port-security") !== -1) {
+      printLine("   Branch-SW: en -> conf t -> int range fa0/1 , fa0/11 -> switchport mode access -> switchport port-security -> switchport port-security maximum 1 -> switchport port-security mac-address sticky -> switchport port-security violation restrict -> end", "sys-msg");
+    } else if (t.indexOf("renew") !== -1) {
+      printLine("   Branch-PC1 & Branch-PC2: ipconfig /renew", "sys-msg");
+    } else {
+      printLine("   Branch-PC1: ping 172.16.10.10", "sys-msg");
+    }
+    return;
+  }
+
     if (currentMission === "ticket103") {
     if (t.indexOf("core-sw") !== -1) {
       printLine("   On Core-SW: en -> conf t -> vlan 10 -> vlan 20 -> vlan 30 -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int fa0/20 -> switchport mode access -> switchport access vlan 30 -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
