@@ -3062,6 +3062,10 @@ function switchMission(missionId) {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #103";
     if (titleEl) titleEl.textContent = "Hospital Security Incident: Guest Wi-Fi & NAT";
     if (storyEl) storyEl.textContent = "INCIDENT: 'Patients on Guest-PC (VLAN 20) must be blocked from EHR-Srv (VLAN 30) via Extended ACL 101, while Nurse-PC (VLAN 10) & Guest-PC need PAT overload on Edge-RTR Gi0/1 (209.165.200.226/30) to reach ISP-Srv (209.165.200.225)!'";
+    } else if (currentMission === "ticket104") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #104";
+    if (titleEl) titleEl.textContent = "Enterprise WAN + DHCP Relay & Port Security";
+    if (storyEl) storyEl.textContent = "TICKET: 'Configure WAN routing between HQ-RTR and Branch-RTR (10.255.0.0/30), central DHCP pool on HQ-RTR with ip helper-address on Branch-RTR, port-security on Branch-SW, and renew DHCP on Branch-PC1 & Branch-PC2 to ping HQ-Srv (172.16.10.10).'";
   } else if (currentMission === "ticket102") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
     if (titleEl) titleEl.textContent = "Branch Office Expansion: OSPF WAN";
