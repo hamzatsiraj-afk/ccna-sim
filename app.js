@@ -1448,8 +1448,8 @@ function executeShowCommand(dev, lower) {
             foundCdp = true;
             var pName = peerDev.hostname || peerId;
             while (pName.length < 17) { pName += " "; }
-            var lPort = localPort;
-            while (lPort.length < 18) { lPort += " "; }
+                     var lPort = localPort.replace("GigabitEthernet", "Gig ").replace("FastEthernet", "Fas ");
+         while (lPort.length < 18) { lPort += " "; }
             var cap = peerDev.type === "router" ? "R S I       " : "S I         ";
             var plat = peerDev.type === "router" ? "C2900     " : "WS-C2960  ";
             printLine(pName + lPort + "155        " + cap + plat + peerPort);
