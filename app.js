@@ -3842,7 +3842,43 @@ function getMissionTasks() {
     { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
   );
 }
+var activeHelperMode = "";
+
+function closeMissionHelper() {
+  activeHelperMode = "";
+  var box = document.getElementById("mission-helper-box");
+  if (box) box.classList.add("hidden");
+}
+
+function showPinnedHelper(modeTitle, runPrintFn) {
+  var box = document.getElementById("mission-helper-box");
+  var titleEl = document.getElementById("helper-box-title");
+  var bodyEl = document.getElementById("helper-box-body");
+  if (!box || !bodyEl) {
+    runPrintFn();
+    return;
+  }
+  var captured = new Array();
+  var origPrint = printLine;
+  printLine = function(txt) {
+    captured.push(txt);
+  };
+  try {
+    runPrintFn();
+  } finally {
+    printLine = origPrint;
+  }
+  if (titleEl) titleEl.textContent = modeTitle;
+  bodyEl.textContent = captured.join("\n");
+  box.classList.remove("hidden");
+}
+
 function showSmartHint() {
+  activeHelperMode = "hint";
+  showPinnedHelper("SMART HINT (STAYS VISIBLE)", runSmartHintLogic);
+}
+
+function runSmartHintLogic() {
   var tasks = getMissionTasks();
   var nextTask = null;
   for (var i = 0; i < tasks.length; i++) {
