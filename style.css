@@ -665,3 +665,59 @@ body {
   flex-wrap: wrap;
   align-items: center;
 }
+/* DESKTOP SIDE-BY-SIDE SPLIT LAYOUT (LARGE MAP LEFT + MISSION & TERMINAL RIGHT) */
+@media (min-width: 933px) {
+  .app-container {
+    max-width: 1440px;
+    height: 96vh;
+    display: grid;
+    grid-template-columns: 1fr 430px;
+    grid-template-rows: auto auto 1fr;
+    gap: 10px;
+  }
+
+  .topology-panel,
+  .workspace-body {
+    display: contents;
+  }
+
+  .toolbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 7px 12px;
+  }
+
+  .canvas-area {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    height: 100%;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .mission-drawer {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 235px;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .terminal-wrapper {
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .mission-drawer.hidden + .terminal-wrapper {
+    grid-row: 2 / 4;
+  }
+}
