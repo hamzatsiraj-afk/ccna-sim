@@ -674,6 +674,7 @@ body {
     grid-template-columns: 1fr 460px;
     grid-template-rows: auto auto 1fr;
     gap: 10px;
+    .terminal-header { flex-wrap: wrap; gap: 6px; }
   }
 
   .topology-panel,
