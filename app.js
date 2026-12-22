@@ -2854,6 +2854,7 @@ function setupTopologyForMission(missionId) {
       "ISP-Srv": createPCState("ISP-Srv", "ISP-Srv", "ISP Cloud (.225)", 76, 4, true)
     };
     activeDeviceId = "Edge-RTR";
+    
   } else if (missionId === "sandbox") {
     devices = {
       R1: createRouterState("R1", "R1", "Core Router", 44, 16),
