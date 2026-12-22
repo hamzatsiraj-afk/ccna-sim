@@ -3118,6 +3118,77 @@ function getMissionTasks() {
       { label: "Build custom topology (" + devCount + " devices active — use + Router/Switch/PC/Server)", done: devCount >= 2 },
       { label: "Wire devices using Straight-Through or Crossover cables (" + links.length + " links)", done: links.length >= 1 }
     );
+      } else if (currentMission === "ticket104") {
+    var hqRtr = devices["HQ-RTR"];
+    var brRtr = devices["Branch-RTR"];
+    var brSw = devices["Branch-SW"];
+    var hqSrv = devices["HQ-Srv"].interfaces["FastEthernet0"];
+    var bPc1 = devices["Branch-PC1"].interfaces["FastEthernet0"];
+    var bPc2 = devices["Branch-PC2"].interfaces["FastEthernet0"];
+
+    var lWan = getLinkForPort("HQ-RTR", "GigabitEthernet0/0");
+    var lSrv = getLinkForPort("HQ-RTR", "GigabitEthernet0/1");
+    var lBrLan = getLinkForPort("Branch-RTR", "GigabitEthernet0/1");
+    var lPc1 = getLinkForPort("Branch-PC1", "FastEthernet0");
+    var lPc2 = getLinkForPort("Branch-PC2", "FastEthernet0");
+
+    var t104Wired = Boolean(
+      lWan && lWan.peerDev === "Branch-RTR" && lWan.link.validCable &&
+      lSrv && lSrv.peerDev === "HQ-Srv" && lSrv.link.validCable &&
+      lBrLan && lBrLan.peerDev === "Branch-SW" && lBrLan.link.validCable &&
+      lPc1 && lPc1.peerDev === "Branch-SW" && lPc1.link.validCable &&
+      lPc2 && lPc2.peerDev === "Branch-SW" && lPc2.link.validCable
+    );
+
+    var hqWan = hqRtr.interfaces["GigabitEthernet0/0"];
+    var hqLan = hqRtr.interfaces["GigabitEthernet0/1"];
+    var brWan = brRtr.interfaces["GigabitEthernet0/0"];
+    var brLan = brRtr.interfaces["GigabitEthernet0/1"];
+
+    var t104WanOk = Boolean(
+      hqWan.adminUp && hqWan.ip === "10.255.0.1" &&
+      hqLan.adminUp && hqLan.ip === "172.16.10.1" &&
+      brWan.adminUp && brWan.ip === "10.255.0.2" &&
+      brLan.adminUp && brLan.ip === "192.168.10.1" &&
+      hqSrv.ip === "172.16.10.10" && hqSrv.gateway === "172.16.10.1"
+    );
+
+    var hasPool = false;
+    if (hqRtr.dhcp && hqRtr.dhcp.pools) {
+      var pKeys = Object.keys(hqRtr.dhcp.pools);
+      for (var pi = 0; pi < pKeys.length; pi++) {
+        var pl = hqRtr.dhcp.pools[pKeys.at(pi)];
+        if (pl && pl.network === "192.168.10.0" && pl.router === "192.168.10.1") {
+          hasPool = true;
+        }
+      }
+    }
+    var hasRelay = Boolean(brLan.helperAddresses && brLan.helperAddresses.indexOf("10.255.0.1") !== -1);
+    var t104DhcpCfg = Boolean(hasPool && hasRelay);
+
+    var f1 = brSw.interfaces["FastEthernet0/1"];
+    var f11 = brSw.interfaces["FastEthernet0/11"];
+    var t104SecOk = Boolean(
+      f1.portSecurity && f1.portSecurity.enabled && f1.portSecurity.sticky &&
+      f11.portSecurity && f11.portSecurity.enabled && f11.portSecurity.sticky
+    );
+
+    var t104Leased = Boolean(
+      bPc1.ip && bPc1.ip.indexOf("192.168.10.") === 0 && bPc1.gateway === "192.168.10.1" &&
+      bPc2.ip && bPc2.ip.indexOf("192.168.10.") === 0 && bPc2.gateway === "192.168.10.1"
+    );
+
+    var t104Ping = Boolean(t104Leased && canReachTarget("Branch-PC1", "172.16.10.10").ok);
+
+    return new Array(
+      { label: "1. Wire all 6 Enterprise WAN & Branch devices (or click Auto-Wire Lab)", done: t104Wired },
+      { label: "2. Configure WAN (10.255.0.0/30), HQ-Srv (172.16.10.10), & static routes", done: t104WanOk },
+      { label: "3. Configure DHCP pool (192.168.10.0/24) on HQ-RTR & ip helper-address 10.255.0.1 on Branch-RTR", done: t104DhcpCfg },
+      { label: "4. Enable port-security & mac-address sticky on Branch-SW Fa0/1 and Fa0/11", done: t104SecOk },
+      { label: "5. Run ipconfig /renew on Branch-PC1 and Branch-PC2 to obtain DHCP leases", done: t104Leased },
+      { label: "6. Verify end-to-end WAN reachability: ping 172.16.10.10 from Branch-PC1", done: t104Ping }
+    );
+
   } else if (currentMission === "ticket103") {
     var eRtr = devices["Edge-RTR"];
     var cSw = devices["Core-SW"];
