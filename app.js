@@ -2027,6 +2027,20 @@ function processCommand(rawInput) {
       printLine("%SYS-5-CONFIG_I: Configured from console by console", "sys-msg");
       return;
     }
+        if (dev.type === "switch" && lower.indexOf("spanning-tree vlan ") === 0) {
+      var stpParts = trimmed.split(/\s+/);
+      var stpVlan = stpParts.at(2);
+      var stpKey = stpParts.at(3) ? stpParts.at(3).toLowerCase() : "";
+      var stpVal = Number(stpParts.at(4));
+      if (stpKey !== "priority" || isNaN(stpVal) || stpVal < 0 || stpVal > 61440 || stpVal % 4096 !== 0) {
+        printLine("% Bridge Priority must be in increments of 4096 between 0 and 61440.", "err-msg");
+        return;
+      }
+      if (!dev.stpPriority) dev.stpPriority = {};
+      dev.stpPriority[String(stpVlan)] = stpVal;
+      return;
+    }
+
     if (lower.indexOf("hostname ") === 0) {
       var newHost = trimmed.substring(9).trim();
       if (newHost.length > 0 && newHost.indexOf(" ") === -1) {
