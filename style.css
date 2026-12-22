@@ -795,3 +795,31 @@ body {
     max-height: 295px;
   }
 }
+.hidden {
+  display: none !important;
+}
+
+@media (min-width: 933px) {
+  .mission-drawer {
+    max-height: 52vh;
+    padding: 9px 11px;
+  }
+
+  .mission-drawer .mission-story {
+    font-size: 0.72rem;
+    margin-bottom: 6px;
+  }
+
+  .mission-drawer .mission-checklist {
+    gap: 4px;
+    font-size: 0.72rem;
+  }
+
+  .mission-drawer .mission-checklist li {
+    padding: 4px 7px;
+  }
+
+  .terminal-wrapper {
+    min-height: 230px;
+  }
+}
