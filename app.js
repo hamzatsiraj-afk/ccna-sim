@@ -2945,11 +2945,11 @@ function loadSandboxTemplate(tpl) {
       "HQ-PC": createPCState("HQ-PC", "HQ-PC", "HQ Host", 24, 270, false),
       "BR-PC": createPCState("BR-PC", "BR-PC", "Branch Host", 64, 270, false)
     };
-    links.push({ devA: "HQ-RTR", portA: "Gi0/0", devB: "BR-RTR", portB: "Gi0/0", type: "crossover", valid: true });
-    links.push({ devA: "HQ-RTR", portA: "Gi0/1", devB: "HQ-SW", portB: "Gi0/1", type: "straight", valid: true });
-    links.push({ devA: "BR-RTR", portA: "Gi0/1", devB: "BR-SW", portB: "Gi0/1", type: "straight", valid: true });
-    links.push({ devA: "HQ-SW", portA: "Fa0/1", devB: "HQ-PC", portB: "Fa0", type: "straight", valid: true });
-    links.push({ devA: "BR-SW", portA: "Fa0/1", devB: "BR-PC", portB: "Fa0", type: "straight", valid: true });
+    links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/0", devB: "BR-RTR", portB: "GigabitEthernet0/0", type: "crossover", valid: true });
+    links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/1", devB: "HQ-SW", portB: "GigabitEthernet0/1", type: "straight", valid: true });
+    links.push({ devA: "BR-RTR", portA: "GigabitEthernet0/1", devB: "BR-SW", portB: "GigabitEthernet0/1", type: "straight", valid: true });
+    links.push({ devA: "HQ-SW", portA: "FastEthernet0/1", devB: "HQ-PC", portB: "FastEthernet0", type: "straight", valid: true });
+    links.push({ devA: "BR-SW", portA: "FastEthernet0/1", devB: "BR-PC", portB: "FastEthernet0", type: "straight", valid: true });
     activeDeviceId = "HQ-RTR";
   } else if (tpl === "campus_3sw") {
     devices = {
@@ -2959,11 +2959,11 @@ function loadSandboxTemplate(tpl) {
       "Sales-PC": createPCState("Sales-PC", "Sales-PC", "Sales Host", 22, 265, false),
       "Eng-PC": createPCState("Eng-PC", "Eng-PC", "Eng Host", 66, 265, false)
     };
-    links.push({ devA: "Core-SW", portA: "Gi0/1", devB: "Dist-SW1", portB: "Gi0/1", type: "crossover", valid: true });
-    links.push({ devA: "Core-SW", portA: "Gi0/2", devB: "Dist-SW2", portB: "Gi0/1", type: "crossover", valid: true });
-    links.push({ devA: "Dist-SW1", portA: "Gi0/2", devB: "Dist-SW2", portB: "Gi0/2", type: "crossover", valid: true });
-    links.push({ devA: "Dist-SW1", portA: "Fa0/1", devB: "Sales-PC", portB: "Fa0", type: "straight", valid: true });
-    links.push({ devA: "Dist-SW2", portA: "Fa0/1", devB: "Eng-PC", portB: "Fa0", type: "straight", valid: true });
+    links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Dist-SW1", portB: "GigabitEthernet0/1", type: "crossover", valid: true });
+    links.push({ devA: "Core-SW", portA: "GigabitEthernet0/2", devB: "Dist-SW2", portB: "GigabitEthernet0/1", type: "crossover", valid: true });
+    links.push({ devA: "Dist-SW1", portA: "GigabitEthernet0/2", devB: "Dist-SW2", portB: "GigabitEthernet0/2", type: "crossover", valid: true });
+    links.push({ devA: "Dist-SW1", portA: "FastEthernet0/1", devB: "Sales-PC", portB: "FastEthernet0", type: "straight", valid: true });
+    links.push({ devA: "Dist-SW2", portA: "FastEthernet0/1", devB: "Eng-PC", portB: "FastEthernet0", type: "straight", valid: true });
     activeDeviceId = "Core-SW";
   } else if (tpl === "dmz_ent") {
     devices = {
@@ -2974,11 +2974,11 @@ function loadSandboxTemplate(tpl) {
       "Staff-PC": createPCState("Staff-PC", "Staff-PC", "Staff PC", 22, 270, false),
       "Web-Srv": createPCState("Web-Srv", "Web-Srv", "DMZ Web Srv", 66, 270, true)
     };
-    links.push({ devA: "Edge-RTR", portA: "Gi0/0", devB: "ISP-Srv", portB: "Fa0", type: "crossover", valid: true });
-    links.push({ devA: "Edge-RTR", portA: "Gi0/1", devB: "LAN-SW", portB: "Gi0/1", type: "straight", valid: true });
-    links.push({ devA: "Edge-RTR", portA: "Gi0/2", devB: "DMZ-SW", portB: "Gi0/1", type: "straight", valid: true });
-    links.push({ devA: "LAN-SW", portA: "Fa0/1", devB: "Staff-PC", portB: "Fa0", type: "straight", valid: true });
-    links.push({ devA: "DMZ-SW", portA: "Fa0/1", devB: "Web-Srv", portB: "Fa0", type: "straight", valid: true });
+    links.push({ devA: "Edge-RTR", portA: "GigabitEthernet0/0", devB: "ISP-Srv", portB: "FastEthernet0", type: "crossover", valid: true });
+    links.push({ devA: "Edge-RTR", portA: "GigabitEthernet0/1", devB: "LAN-SW", portB: "GigabitEthernet0/1", type: "straight", valid: true });
+    links.push({ devA: "Edge-RTR", portA: "GigabitEthernet0/2", devB: "DMZ-SW", portB: "GigabitEthernet0/1", type: "straight", valid: true });
+    links.push({ devA: "LAN-SW", portA: "FastEthernet0/1", devB: "Staff-PC", portB: "FastEthernet0", type: "straight", valid: true });
+    links.push({ devA: "DMZ-SW", portA: "FastEthernet0/1", devB: "Web-Srv", portB: "FastEthernet0", type: "straight", valid: true });
     activeDeviceId = "Edge-RTR";
   }
   var tplSel = document.getElementById("sandbox-template-select");
@@ -2989,6 +2989,7 @@ function loadSandboxTemplate(tpl) {
   evaluateMission();
   setStatus("Loaded Sandbox Template! Turn up router ports (no shut) and practice.");
 }
+
 
 function renameSelectedDevice() {
   var oldId = activeDeviceId;
