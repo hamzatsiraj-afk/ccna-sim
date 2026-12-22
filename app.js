@@ -4086,6 +4086,11 @@ function evaluateMission() {
       bannerEl.classList.add("hidden");
     }
   }
+  if (activeHelperMode === "hint") {
+    showPinnedHelper("SMART HINT (STAYS VISIBLE)", runSmartHintLogic);
+  } else if (activeHelperMode === "solution") {
+    showPinnedHelper("PINNED EXACT COMMANDS", runExactSolutionLogic);
+  }
 
 }
 
