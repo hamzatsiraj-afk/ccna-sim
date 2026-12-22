@@ -1426,7 +1426,7 @@ function executeShowCommand(dev, lower) {
     var ci;
     for (ci = 0; ci < links.length; ci++) {
       var lk = links.at(ci);
-      if (!lk.valid) continue;
+      if (!lk.validCable) continue;
       var localPort = "";
       var peerId = "";
       var peerPort = "";
