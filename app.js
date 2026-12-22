@@ -1416,6 +1416,51 @@ function processPCCommand(dev, trimmed) {
 }
 
 function executeShowCommand(dev, lower) {
+    if ((dev.type === "router" || dev.type === "switch") && (lower === "sh cdp nei" || lower === "sh cdp neighbors" || lower === "show cdp neighbors")) {
+    printLine("Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge");
+    printLine("                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone");
+    printLine("");
+    printLine("Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID");
+    var foundCdp = false;
+    var ci;
+    for (ci = 0; ci < links.length; ci++) {
+      var lk = links.at(ci);
+      if (!lk.valid) continue;
+      var localPort = "";
+      var peerId = "";
+      var peerPort = "";
+      if (lk.devA === activeDeviceId) {
+        localPort = lk.portA;
+        peerId = lk.devB;
+        peerPort = lk.portB;
+      } else if (lk.devB === activeDeviceId) {
+        localPort = lk.portB;
+        peerId = lk.devA;
+        peerPort = lk.portA;
+      }
+      if (peerId && devices[peerId]) {
+        var peerDev = devices[peerId];
+        if (peerDev.type === "router" || peerDev.type === "switch") {
+          var localUp = isInterfacePhysicallyUp(activeDeviceId, localPort);
+          var peerUp = isInterfacePhysicallyUp(peerId, peerPort);
+          if (localUp && peerUp) {
+            foundCdp = true;
+            var pName = peerDev.hostname || peerId;
+            while (pName.length < 17) { pName += " "; }
+            var lPort = localPort;
+            while (lPort.length < 18) { lPort += " "; }
+            var cap = peerDev.type === "router" ? "R S I       " : "S I         ";
+            var plat = peerDev.type === "router" ? "C2900     " : "WS-C2960  ";
+            printLine(pName + lPort + "155        " + cap + plat + peerPort);
+          }
+        }
+      }
+    }
+    if (!foundCdp) {
+      printLine("(no active CDP neighbors discovered)");
+    }
+    return true;
+  }
   if (dev.type === "router" && (lower === "sh ip dhcp binding" || lower === "show ip dhcp binding")) {
     printLine("Bindings from all pools not associated with VRF:");
     printLine("IP address          Client-ID/              Lease expiration        Type");
