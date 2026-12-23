@@ -2852,6 +2852,16 @@ function setupTopologyForMission(missionId) {
       "Branch-PC2": createPCState("Branch-PC2", "Branch-PC2", "Branch PC2 (DHCP)", 78, 270, false)
     };
     activeDeviceId = "HQ-RTR";
+  } else if (missionId === "ticket105") {
+    devices = {
+      "Core-SW1": createSwitchState("Core-SW1", "Core-SW1", "Core 2960 (Root)", 34, 24),
+      "Dist-SW2": createSwitchState("Dist-SW2", "Dist-SW2", "Dist 2960", 66, 24),
+      "Access-SW3": createSwitchState("Access-SW3", "Access-SW3", "Access 2960", 50, 140),
+      "Admin-PC": createPCState("Admin-PC", "Admin-PC", "Admin (VLAN 10)", 16, 265, false),
+      "Staff-PC": createPCState("Staff-PC", "Staff-PC", "Staff (VLAN 20)", 50, 265, false),
+      "Web-Srv": createPCState("Web-Srv", "Web-Srv", "Web Srv (VLAN 10)", 82, 265, true)
+    };
+    activeDeviceId = "Core-SW1";
 
   } else if (missionId === "sandbox") {
     devices = {
@@ -3041,18 +3051,11 @@ function switchMission(missionId) {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #104";
     if (titleEl) titleEl.textContent = "Enterprise WAN + DHCP Relay & Port Security";
     if (storyEl) storyEl.textContent = "TICKET: 'Configure WAN routing between HQ-RTR and Branch-RTR (10.255.0.0/30), central DHCP pool on HQ-RTR with ip helper-address on Branch-RTR, port-security on Branch-SW, and renew DHCP on Branch-PC1 & Branch-PC2 to ping HQ-Srv (172.16.10.10).'";
-  } else if (missionId === "ticket105") {
-    devices = {};
-    devices["Core-SW1"] = createSwitchState("Core-SW1", "Core-SW1", "Core 2960 (Root)", 38, 25);
-    devices["Dist-SW2"] = createSwitchState("Dist-SW2", "Dist-SW2", "Dist 2960", 68, 25);
-    devices["Access-SW3"] = createSwitchState("Access-SW3", "Access-SW3", "Access 2960", 53, 125);
-    devices["Admin-PC"] = createPCState("Admin-PC", "Admin-PC", "VLAN 10 (10.10.10.10)", 18, 215, false);
-    devices["Staff-PC"] = createPCState("Staff-PC", "Staff-PC", "VLAN 20 (10.10.20.10)", 53, 215, false);
-    devices["Web-Srv"] = createPCState("Web-Srv", "Web-Srv", "VLAN 10 Server", 85, 215, true);
-    activeDeviceId = "Core-SW1";
-    bannerTitle = "TICKET #105: CAMPUS STP ROOT BRIDGE";
-    bannerText = "Prevent Layer-2 loops! Wire a triangle between Core-SW1, Dist-SW2, and Access-SW3, configure VLANs 10 & 20 + 802.1Q trunks, force Core-SW1 as STP Root Bridge (priority 4096) for VLANs 10 & 20, assign access ports, and verify Admin-PC pings Web-Srv.";
-}
+    } else if (currentMission === "ticket105") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #105";
+    if (titleEl) titleEl.textContent = "Campus STP Root Bridge & Loop Prevention";
+    if (storyEl) storyEl.textContent = "TICKET: 'Wire a 3-switch triangle between Core-SW1, Dist-SW2, and Access-SW3 (Crossover), configure VLANs 10 & 20 + 802.1Q trunks, force Core-SW1 as STP Root Bridge (priority 4096) for VLANs 10 & 20, assign access ports, and verify Admin-PC pings Web-Srv (10.10.10.50).'";
+
 
    else if (currentMission === "ticket102") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
@@ -3097,7 +3100,7 @@ else if (currentMission === "ticket101") {
     if (titleEl) titleEl.textContent = "Operation: Router-on-a-Stick";
     if (storyEl) storyEl.textContent = "Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs & 802.1Q trunking, and establish inter-VLAN routing on R1.";
   }
-
+}
 
   evaluateMission();
 }
