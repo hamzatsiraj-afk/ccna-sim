@@ -3099,7 +3099,7 @@ else if (currentMission === "ticket101") {
     if (titleEl) titleEl.textContent = "Operation: Router-on-a-Stick";
     if (storyEl) storyEl.textContent = "Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs & 802.1Q trunking, and establish inter-VLAN routing on R1.";
   }
-}
+
 
   evaluateMission();
 }
