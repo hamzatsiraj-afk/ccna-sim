@@ -536,6 +536,21 @@ function autoWireLab() {
     evaluateMission();
     return;
   }
+    if (currentMission === "ticket105") {
+    links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/1", devB: "Dist-SW2", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
+    links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
+    links.push({ devA: "Dist-SW2", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+    links.push({ devA: "Admin-PC", portA: "FastEthernet0", devB: "Access-SW3", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Staff-PC", portA: "FastEthernet0", devB: "Access-SW3", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
+    links.push({ devA: "Web-Srv", portA: "FastEthernet0", devB: "Core-SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #105 (6 Devices): 3-Switch STP Triangle + Admin-PC, Staff-PC, Web-Srv";
+    evaluateMission();
+    return;
+  }
+
+
 
   if (currentMission === "ticket102") {
     links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
@@ -3164,6 +3179,70 @@ function getMissionTasks() {
       { label: "5. Run ipconfig /renew on Branch-PC1 and Branch-PC2 to obtain DHCP leases", done: t104Leased },
       { label: "6. Verify end-to-end WAN reachability: ping 172.16.10.10 from Branch-PC1", done: t104Ping }
     );
+  } else if (currentMission === "ticket105") {
+    var sw1 = devices["Core-SW1"];
+    var sw2 = devices["Dist-SW2"];
+    var sw3 = devices["Access-SW3"];
+    var adminIf = devices["Admin-PC"].interfaces["FastEthernet0"];
+    var staffIf = devices["Staff-PC"].interfaces["FastEthernet0"];
+    var webIf = devices["Web-Srv"].interfaces["FastEthernet0"];
+
+    var l12 = getLinkForPort("Core-SW1", "GigabitEthernet0/1");
+    var l13 = getLinkForPort("Core-SW1", "GigabitEthernet0/2");
+    var l23 = getLinkForPort("Dist-SW2", "GigabitEthernet0/2");
+    var lAdmin = getLinkForPort("Admin-PC", "FastEthernet0");
+    var lStaff = getLinkForPort("Staff-PC", "FastEthernet0");
+    var lWeb = getLinkForPort("Web-Srv", "FastEthernet0");
+
+    var t105LinksOk = Boolean(
+      l12 && l12.peerDev === "Dist-SW2" && l12.link.validCable &&
+      l13 && l13.peerDev === "Access-SW3" && l13.link.validCable &&
+      l23 && l23.peerDev === "Access-SW3" && l23.link.validCable &&
+      lAdmin && lAdmin.peerDev === "Access-SW3" && lAdmin.link.validCable &&
+      lStaff && lStaff.peerDev === "Access-SW3" && lStaff.link.validCable &&
+      lWeb && lWeb.peerDev === "Core-SW1" && lWeb.link.validCable
+    );
+
+    var t105VlansOk = Boolean(
+      sw1 && sw1.vlans[10] && sw1.vlans[20] &&
+      sw2 && sw2.vlans[10] && sw2.vlans[20] &&
+      sw3 && sw3.vlans[10] && sw3.vlans[20]
+    );
+
+    var t105TrunksOk = Boolean(
+      sw1 && sw1.interfaces["GigabitEthernet0/1"].mode === "trunk" && sw1.interfaces["GigabitEthernet0/2"].mode === "trunk" &&
+      sw2 && sw2.interfaces["GigabitEthernet0/1"].mode === "trunk" && sw2.interfaces["GigabitEthernet0/2"].mode === "trunk" &&
+      sw3 && sw3.interfaces["GigabitEthernet0/1"].mode === "trunk" && sw3.interfaces["GigabitEthernet0/2"].mode === "trunk"
+    );
+
+    var t105RootOk = Boolean(
+      sw1 && sw1.stpPriority &&
+      Number(sw1.stpPriority[10]) === 4096 &&
+      Number(sw1.stpPriority[20]) === 4096
+    );
+
+    var t105AccessOk = Boolean(
+      sw3 && sw3.interfaces["FastEthernet0/1"].accessVlan === 10 &&
+      sw3.interfaces["FastEthernet0/2"].accessVlan === 20 &&
+      sw1 && sw1.interfaces["FastEthernet0/1"].accessVlan === 10
+    );
+
+    var t105Reach = (adminIf && webIf && webIf.ip === "10.10.10.50") ? canReachTarget("Admin-PC", "10.10.10.50") : false;
+    var t105PingOk = Boolean(
+      adminIf && adminIf.ip === "10.10.10.10" &&
+      staffIf && staffIf.ip === "10.10.20.10" &&
+      webIf && webIf.ip === "10.10.10.50" &&
+      (t105Reach === true || (t105Reach && t105Reach.ok))
+    );
+
+    return new Array(
+      { label: "1. Wire 3-switch STP triangle (Crossover) & 3 hosts (Straight)", done: t105LinksOk },
+      { label: "2. Create VLAN 10 & VLAN 20 on Core-SW1, Dist-SW2 & Access-SW3", done: t105VlansOk },
+      { label: "3. Set Gi0/1 & Gi0/2 to 802.1Q trunk on all 3 switches", done: t105TrunksOk },
+      { label: "4. Set Core-SW1 STP priority 4096 for VLANs 10 & 20", done: t105RootOk },
+      { label: "5. Assign access ports: SW3 Fa0/1 & SW1 Fa0/1 (V10), SW3 Fa0/2 (V20)", done: t105AccessOk },
+      { label: "6. Configure host IPs & verify Admin-PC pings Web-Srv (10.10.10.50)", done: t105PingOk }
+    );
 
   } else if (currentMission === "ticket103") {
     var eRtr = devices["Edge-RTR"];
@@ -3889,6 +3968,8 @@ var t = nextTask.label.toLowerCase();
     tip = "On R1: create 'access-list <num> deny/permit ...' and bind it to an interface with 'ip access-group <num> in/out'.";
   } else if (t.indexOf("nat") !== -1 || t.indexOf("pat") !== -1) {
     tip = "On R1: mark 'ip nat inside' on Gi0/0, 'ip nat outside' on Gi0/1, and add 'ip nat inside source list 1 interface gi0/1 overload'.";
+    } else if (t.indexOf("stp") !== -1 || t.indexOf("priority 4096") !== -1 || t.indexOf("triangle") !== -1) {
+    tip = "Wire the 3-switch triangle (Crossover), create VLANs 10 & 20 + trunks on Gi0/1-2 on all 3 switches, then run 'spanning-tree vlan 10 priority 4096' and 'spanning-tree vlan 20 priority 4096' on Core-SW1.";
   } else if (t.indexOf("port-security") !== -1 || t.indexOf("sticky") !== -1) {
     tip = "On SW1: on access ports run 'switchport port-security', 'switchport port-security maximum 1', 'switchport port-security mac-address sticky', and 'switchport port-security violation restrict'.";
   } else if (t.indexOf("ping") !== -1 || t.indexOf("pc") !== -1) {
@@ -3924,6 +4005,35 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
+    if (currentMission === "ticket105") {
+    if (t.indexOf("vlan 10 & vlan 20") !== -1) {
+      printLine("   On Core-SW1, Dist-SW2, and Access-SW3:", "sys-msg");
+      printLine("   en -> conf t -> vlan 10 -> exit -> vlan 20 -> end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("802.1q trunk") !== -1) {
+      printLine("   On Core-SW1, Dist-SW2, and Access-SW3:", "sys-msg");
+      printLine("   conf t -> int range gi0/1 - 2 -> switchport mode trunk -> end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("priority 4096") !== -1) {
+      printLine("   On Core-SW1:", "sys-msg");
+      printLine("   conf t -> spanning-tree vlan 10 priority 4096 -> spanning-tree vlan 20 priority 4096 -> end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("access ports") !== -1) {
+      printLine("   On Access-SW3: conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/2 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+      printLine("   On Core-SW1: conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> end", "sys-msg");
+      return;
+    }
+    printLine("   On Admin-PC: ipconfig 10.10.10.10 255.255.255.0 10.10.10.1", "sys-msg");
+    printLine("   On Staff-PC: ipconfig 10.10.20.10 255.255.255.0 10.10.20.1", "sys-msg");
+    printLine("   On Web-Srv: ipconfig 10.10.10.50 255.255.255.0 10.10.10.1", "sys-msg");
+    printLine("   Then on Admin-PC run: ping 10.10.10.50", "sys-msg");
+    return;
+  }
+
+
     if (currentMission === "ticket104") {
     if (t.indexOf("wan") !== -1) {
       printLine("   HQ-RTR: en -> conf t -> int gi0/0 -> ip add 10.255.0.1 255.255.255.252 -> no shut -> int gi0/1 -> ip add 172.16.10.1 255.255.255.0 -> no shut -> exit -> ip route 192.168.10.0 255.255.255.0 10.255.0.2 -> end", "sys-msg");
