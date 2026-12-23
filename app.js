@@ -3101,6 +3101,183 @@ else if (currentMission === "ticket101") {
 
   evaluateMission();
 }
+function canReachTarget(srcDevId, targetIp, isPing) {
+  var srcDev = devices[srcDevId];
+  if (!srcDev || !srcDev.interfaces || !srcDev.interfaces["FastEthernet0"]) return false;
+  var srcNic = srcDev.interfaces["FastEthernet0"];
+  if (!srcNic.ip || srcNic.ip === "0.0.0.0" || !srcNic.mask || srcNic.mask === "0.0.0.0") return false;
+  if (srcNic.ip === targetIp) return { ok: true };
+
+  var srcLink = getLinkForPort(srcDevId, "FastEthernet0");
+  if (!srcLink || !srcLink.link || !srcLink.link.validCable) return false;
+  var swDev = devices[srcLink.peerDev];
+  if (!swDev || swDev.type !== "switch") return false;
+  var swPort = swDev.interfaces[srcLink.peerPort];
+  if (!swPort || !swPort.adminUp) return false;
+  if (swPort.portSecurity && swPort.portSecurity.enabled && swPort.portSecurity.violated) return false;
+  var srcVlan = swPort.accessVlan || 1;
+
+  function findSwitchPath(startSwId, goalSwId, vlanId, visited) {
+    if (startSwId === goalSwId) return true;
+    visited[startSwId] = true;
+    for (var li = 0; li < links.length; li++) {
+      var lk = links.at(li);
+      if (!lk.validCable) continue;
+      var otherId = null;
+      var pHere = null;
+      var pThere = null;
+      if (lk.devA === startSwId) { otherId = lk.devB; pHere = lk.portA; pThere = lk.portB; }
+      else if (lk.devB === startSwId) { otherId = lk.devA; pHere = lk.portB; pThere = lk.portA; }
+      if (!otherId || visited[otherId]) continue;
+      var otherDev = devices[otherId];
+      if (!otherDev || otherDev.type !== "switch") continue;
+      var ifA = devices[startSwId].interfaces[pHere];
+      var ifB = otherDev.interfaces[pThere];
+      if (!ifA || !ifB || !ifA.adminUp || !ifB.adminUp) continue;
+      if (ifA.mode === "trunk" && ifB.mode === "trunk") {
+        if (findSwitchPath(otherId, goalSwId, vlanId, visited)) return true;
+      }
+    }
+    return false;
+  }
+
+  var allIds = Object.keys(devices);
+  for (var i = 0; i < allIds.length; i++) {
+    var dstId = allIds.at(i);
+    if (dstId === srcDevId) continue;
+    var dstDev = devices[dstId];
+    if (dstDev.type === "pc" && dstDev.interfaces["FastEthernet0"]) {
+      var dstNic = dstDev.interfaces["FastEthernet0"];
+      if (dstNic.ip === targetIp && isSameSubnet(srcNic.ip, targetIp, srcNic.mask)) {
+        var dstLink = getLinkForPort(dstId, "FastEthernet0");
+        if (dstLink && dstLink.link && dstLink.link.validCable) {
+          var dstSw = devices[dstLink.peerDev];
+          var dstSwPort = dstSw ? dstSw.interfaces[dstLink.peerPort] : null;
+          if (dstSw && dstSw.type === "switch" && dstSwPort && dstSwPort.adminUp) {
+            var dstVlan = dstSwPort.accessVlan || 1;
+            if (dstVlan === srcVlan && findSwitchPath(swDev.id, dstSw.id, srcVlan, {})) {
+              return { ok: true };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (!srcNic.gateway || srcNic.gateway === "0.0.0.0") return false;
+  if (!isSameSubnet(srcNic.ip, srcNic.gateway, srcNic.mask)) return false;
+
+  var gwRouterId = null;
+  var gwIfName = null;
+  for (var ri = 0; ri < allIds.length; ri++) {
+    var rId = allIds.at(ri);
+    var rDev = devices[rId];
+    if (rDev.type !== "router") continue;
+    var rIfNames = Object.keys(rDev.interfaces);
+    for (var j = 0; j < rIfNames.length; j++) {
+      var ifn = rIfNames.at(j);
+      var rif = rDev.interfaces[ifn];
+      if (rif.ip === srcNic.gateway && rif.adminUp) {
+        var physName = ifn.indexOf(".") !== -1 ? ifn.split(".").at(0) : ifn;
+        var physIf = rDev.interfaces[physName];
+        if (!physIf || !physIf.adminUp) continue;
+        var rLink = getLinkForPort(rId, physName);
+        if (!rLink || !rLink.link || !rLink.link.validCable) continue;
+        var rSw = devices[rLink.peerDev];
+        var rSwPort = rSw ? rSw.interfaces[rLink.peerPort] : null;
+        if (!rSw || rSw.type !== "switch" || !rSwPort || !rSwPort.adminUp) continue;
+        var vlanOk = (ifn.indexOf(".") !== -1)
+          ? (rSwPort.mode === "trunk" && rif.dot1q === srcVlan)
+          : ((rSwPort.accessVlan || 1) === srcVlan || (rSwPort.mode === "trunk" && (rSwPort.nativeVlan || 1) === srcVlan));
+        if (vlanOk && findSwitchPath(swDev.id, rSw.id, srcVlan, {})) {
+          gwRouterId = rId;
+          gwIfName = ifn;
+          break;
+        }
+      }
+    }
+    if (gwRouterId) break;
+  }
+
+  if (!gwRouterId) return false;
+  var gwRouter = devices[gwRouterId];
+  if (targetIp === srcNic.gateway) return { ok: true };
+
+  if (typeof evaluateRouterAcl === "function" && gwIfName) {
+    if (!evaluateRouterAcl(gwRouter, gwIfName, "in", srcNic.ip, targetIp, isPing)) return false;
+  }
+
+  for (var k = 0; k < allIds.length; k++) {
+    var dId = allIds.at(k);
+    var dDev = devices[dId];
+    if (dDev.type === "pc" && dDev.interfaces["FastEthernet0"]) {
+      var dNic = dDev.interfaces["FastEthernet0"];
+      if (dNic.ip !== targetIp) continue;
+      if (!dNic.gateway || dNic.gateway === "0.0.0.0") return false;
+      if (!isSameSubnet(dNic.ip, dNic.gateway, dNic.mask)) return false;
+
+      var dLink = getLinkForPort(dId, "FastEthernet0");
+      if (!dLink || !dLink.link || !dLink.link.validCable) return false;
+      var dPeer = devices[dLink.peerDev];
+      if (!dPeer) return false;
+
+      if (dPeer.type === "router") {
+        var dRif = dPeer.interfaces[dLink.peerPort];
+        if (!dRif || !dRif.adminUp || dRif.ip !== dNic.gateway) return false;
+        if (dPeer.id !== gwRouterId) {
+          var wanConnected = false;
+          for (var wl = 0; wl < links.length; wl++) {
+            var wlk = links.at(wl);
+            if (!wlk.validCable) continue;
+            if ((wlk.devA === gwRouterId && wlk.devB === dPeer.id) || (wlk.devB === gwRouterId && wlk.devA === dPeer.id)) {
+              var wa = devices[wlk.devA].interfaces[wlk.portA];
+              var wb = devices[wlk.devB].interfaces[wlk.portB];
+              if (wa && wb && wa.adminUp && wb.adminUp && wa.ip !== "unassigned" && wb.ip !== "unassigned") {
+                wanConnected = true;
+              }
+            }
+          }
+          if (!wanConnected) return false;
+        }
+        if (typeof evaluateRouterAcl === "function") {
+          if (!evaluateRouterAcl(dPeer, dLink.peerPort, "out", srcNic.ip, targetIp, isPing)) return false;
+        }
+        return { ok: true };
+      }
+
+      if (dPeer.type === "switch") {
+        var dSwPort = dPeer.interfaces[dLink.peerPort];
+        if (!dSwPort || !dSwPort.adminUp) return false;
+        var dVlan = dSwPort.accessVlan || 1;
+        var r2IfNames = Object.keys(gwRouter.interfaces);
+        for (var m = 0; m < r2IfNames.length; m++) {
+          var ifn2 = r2IfNames.at(m);
+          var rif2 = gwRouter.interfaces[ifn2];
+          if (rif2.ip === dNic.gateway && rif2.adminUp) {
+            var phys2 = ifn2.indexOf(".") !== -1 ? ifn2.split(".").at(0) : ifn2;
+            var pIf2 = gwRouter.interfaces[phys2];
+            if (!pIf2 || !pIf2.adminUp) continue;
+            var rLink2 = getLinkForPort(gwRouterId, phys2);
+            if (!rLink2 || !rLink2.link || !rLink2.link.validCable) continue;
+            var rSw2 = devices[rLink2.peerDev];
+            var rSwPort2 = rSw2 ? rSw2.interfaces[rLink2.peerPort] : null;
+            if (!rSw2 || rSw2.type !== "switch" || !rSwPort2 || !rSwPort2.adminUp) continue;
+            var vOk2 = (ifn2.indexOf(".") !== -1)
+              ? (rSwPort2.mode === "trunk" && rif2.dot1q === dVlan)
+              : ((rSwPort2.accessVlan || 1) === dVlan || (rSwPort2.mode === "trunk" && (rSwPort2.nativeVlan || 1) === dVlan));
+            if (vOk2 && findSwitchPath(dPeer.id, rSw2.id, dVlan, {})) {
+              if (typeof evaluateRouterAcl === "function") {
+                if (!evaluateRouterAcl(gwRouter, ifn2, "out", srcNic.ip, targetIp, isPing)) return false;
+              }
+              return { ok: true };
+            }
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
 
 
 function getMissionTasks() {
