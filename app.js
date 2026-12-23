@@ -3146,9 +3146,9 @@ function canReachTarget(srcDevId, targetIp, isPing) {
     var dstId = allIds.at(i);
     if (dstId === srcDevId) continue;
     var dstDev = devices[dstId];
-    if (dstDev.type === "pc" && dstDev.interfaces["FastEthernet0"]) {
+    if ((dstDev.type === "pc" || dstDev.type === "server") && dstDev.interfaces["FastEthernet0"]) {
       var dstNic = dstDev.interfaces["FastEthernet0"];
-      if (dstNic.ip === targetIp && isSameSubnet(srcNic.ip, targetIp, srcNic.mask)) {
+      if (dstNic.ip === targetIp && isSameSubnet(srcNic.ip, srcNic.mask, targetIp)) {
         var dstLink = getLinkForPort(dstId, "FastEthernet0");
         if (dstLink && dstLink.link && dstLink.link.validCable) {
           var dstSw = devices[dstLink.peerDev];
@@ -3165,7 +3165,7 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   }
 
   if (!srcNic.gateway || srcNic.gateway === "0.0.0.0") return false;
-  if (!isSameSubnet(srcNic.ip, srcNic.gateway, srcNic.mask)) return false;
+  if (!isSameSubnet(srcNic.ip, srcNic.mask, srcNic.gateway)) return false;
 
   var gwRouterId = null;
   var gwIfName = null;
@@ -3210,11 +3210,11 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   for (var k = 0; k < allIds.length; k++) {
     var dId = allIds.at(k);
     var dDev = devices[dId];
-    if (dDev.type === "pc" && dDev.interfaces["FastEthernet0"]) {
+    if ((dDev.type === "pc" || dDev.type === "server") && dDev.interfaces["FastEthernet0"]) {
       var dNic = dDev.interfaces["FastEthernet0"];
       if (dNic.ip !== targetIp) continue;
       if (!dNic.gateway || dNic.gateway === "0.0.0.0") return false;
-      if (!isSameSubnet(dNic.ip, dNic.gateway, dNic.mask)) return false;
+      if (!isSameSubnet(dNic.ip, dNic.mask, dNic.gateway)) return false;
 
       var dLink = getLinkForPort(dId, "FastEthernet0");
       if (!dLink || !dLink.link || !dLink.link.validCable) return false;
@@ -3278,6 +3278,8 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   }
   return false;
 }
+
+
 
 
 function getMissionTasks() {
