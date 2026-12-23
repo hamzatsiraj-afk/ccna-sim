@@ -1055,7 +1055,7 @@ function evaluateRouterAcl(routerDev, aclNum, srcIp, dstIp, proto, countHit) {
       return rule.action === "permit";
     }
   }
-  return fal
+  
 
   if (currentMission === "ticket102") {
     var brRtr = devices["Branch-RTR"];
@@ -3790,7 +3790,9 @@ function getMissionTasks() {
     pc2.ip !== "0.0.0.0" && pc2.gateway !== "0.0.0.0"
   );
 
-  var pingOk = Boolean(pcsOk && canReachTarget("PC1", pc2.ip).ok);
+  var reachRes = canReachTarget("PC1", pc2.ip);
+var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
+
 
   return new Array(
     { label: "Wire PC1, PC2, and R1 Gi0/0 to SW1 with valid cables", done: wiredOk },
