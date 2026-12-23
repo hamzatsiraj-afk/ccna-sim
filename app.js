@@ -3052,6 +3052,7 @@ function switchMission(missionId) {
     activeDeviceId = "Core-SW1";
     bannerTitle = "TICKET #105: CAMPUS STP ROOT BRIDGE";
     bannerText = "Prevent Layer-2 loops! Wire a triangle between Core-SW1, Dist-SW2, and Access-SW3, configure VLANs 10 & 20 + 802.1Q trunks, force Core-SW1 as STP Root Bridge (priority 4096) for VLANs 10 & 20, assign access ports, and verify Admin-PC pings Web-Srv.";
+}
 
    else if (currentMission === "ticket102") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
