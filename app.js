@@ -3055,8 +3055,7 @@ function switchMission(missionId) {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #105";
     if (titleEl) titleEl.textContent = "Campus STP Root Bridge & Loop Prevention";
     if (storyEl) storyEl.textContent = "TICKET: 'Wire a 3-switch triangle between Core-SW1, Dist-SW2, and Access-SW3 (Crossover), configure VLANs 10 & 20 + 802.1Q trunks, force Core-SW1 as STP Root Bridge (priority 4096) for VLANs 10 & 20, assign access ports, and verify Admin-PC pings Web-Srv (10.10.10.50).'";
-
-
+}
    else if (currentMission === "ticket102") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
     if (titleEl) titleEl.textContent = "Branch Office Expansion: OSPF WAN";
