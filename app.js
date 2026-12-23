@@ -3026,7 +3026,19 @@ function switchMission(missionId) {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #104";
     if (titleEl) titleEl.textContent = "Enterprise WAN + DHCP Relay & Port Security";
     if (storyEl) storyEl.textContent = "TICKET: 'Configure WAN routing between HQ-RTR and Branch-RTR (10.255.0.0/30), central DHCP pool on HQ-RTR with ip helper-address on Branch-RTR, port-security on Branch-SW, and renew DHCP on Branch-PC1 & Branch-PC2 to ping HQ-Srv (172.16.10.10).'";
-  } else if (currentMission === "ticket102") {
+  } else if (missionId === "ticket105") {
+    devices = {};
+    devices["Core-SW1"] = createSwitchState("Core-SW1", "Core-SW1", "Core 2960 (Root)", 38, 25);
+    devices["Dist-SW2"] = createSwitchState("Dist-SW2", "Dist-SW2", "Dist 2960", 68, 25);
+    devices["Access-SW3"] = createSwitchState("Access-SW3", "Access-SW3", "Access 2960", 53, 125);
+    devices["Admin-PC"] = createPCState("Admin-PC", "Admin-PC", "VLAN 10 (10.10.10.10)", 18, 215, false);
+    devices["Staff-PC"] = createPCState("Staff-PC", "Staff-PC", "VLAN 20 (10.10.20.10)", 53, 215, false);
+    devices["Web-Srv"] = createPCState("Web-Srv", "Web-Srv", "VLAN 10 Server", 85, 215, true);
+    activeDeviceId = "Core-SW1";
+    bannerTitle = "TICKET #105: CAMPUS STP ROOT BRIDGE";
+    bannerText = "Prevent Layer-2 loops! Wire a triangle between Core-SW1, Dist-SW2, and Access-SW3, configure VLANs 10 & 20 + 802.1Q trunks, force Core-SW1 as STP Root Bridge (priority 4096) for VLANs 10 & 20, assign access ports, and verify Admin-PC pings Web-Srv.";
+
+   else if (currentMission === "ticket102") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #102";
     if (titleEl) titleEl.textContent = "Branch Office Expansion: OSPF WAN";
     if (storyEl) storyEl.textContent = "TICKET: 'Connect Branch-RTR to HQ-Core-RTR via Crossover WAN (10.255.0.0/30), configure OSPFv2 Area 0 on both routers, set host IPs, and verify Branch-PC1 (10.10.1.10) can ping App-Srv (10.20.1.10).'";
