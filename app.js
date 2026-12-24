@@ -5982,3 +5982,88 @@ function submitQuizAnswer(selectedIdx, btnEl) {
   if (fbEl) fbEl.classList.remove("hidden");
   if (scoreEl) scoreEl.textContent = "Score: " + quizCorrectCount + " / " + quizAskedCount + " \u2022 Streak: " + quizStreakCount;
 }
+
+/* === v74 PART 3: CERTIFICATE, DAYLIGHT THEME & HOOKS === */
+function openCertModal() {
+  var modal = document.getElementById("cert-modal");
+  if (!modal) return;
+  var savedName = localStorage.getItem("ccna_sim_learner_name") || "";
+  var inputEl = document.getElementById("cert-name-input");
+  if (inputEl && !inputEl.value) inputEl.value = savedName;
+  updateCertPreview();
+  modal.classList.remove("hidden");
+}
+
+function closeCertModal() {
+  var modal = document.getElementById("cert-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function updateCertPreview() {
+  var inputEl = document.getElementById("cert-name-input");
+  var nameEl = document.getElementById("cert-learner-name");
+  var rankEl = document.getElementById("cert-rank-val");
+  var xpEl = document.getElementById("cert-xp-val");
+  var labsEl = document.getElementById("cert-labs-val");
+  var dateEl = document.getElementById("cert-date-val");
+  var entered = inputEl ? inputEl.value.trim() : "";
+  if (entered) localStorage.setItem("ccna_sim_learner_name", entered);
+  if (nameEl) nameEl.textContent = entered || "NetOps Engineer";
+  var raw = localStorage.getItem("ccna_sim_career_v1");
+  var data = raw ? JSON.parse(raw) : { xp: 0, completed: {} };
+  var xp = data.xp || 0;
+  var completedCount = data.completed ? Object.keys(data.completed).length : 0;
+  var rankName = xp >= 900 ? "Senior CCNA Architect" : (xp >= 500 ? "Network Engineer" : (xp >= 200 ? "Junior NetOps" : "Helpdesk Tier 1"));
+  if (rankEl) rankEl.textContent = rankName;
+  if (xpEl) xpEl.textContent = xp + " XP";
+  if (labsEl) labsEl.textContent = completedCount + " / 16";
+  if (dateEl) dateEl.textContent = new Date().toISOString().slice(0, 10);
+}
+
+function applySavedTheme() {
+  var saved = localStorage.getItem("ccna_sim_theme") || "dark";
+  var btn = document.getElementById("btn-theme-toggle");
+  if (saved === "daylight") {
+    document.body.classList.add("theme-daylight");
+    if (btn) btn.textContent = "NOC Dark";
+  } else {
+    document.body.classList.remove("theme-daylight");
+    if (btn) btn.textContent = "Daylight";
+  }
+}
+
+function toggleDaylightTheme() {
+  var isDay = document.body.classList.toggle("theme-daylight");
+  localStorage.setItem("ccna_sim_theme", isDay ? "daylight" : "dark");
+  applySavedTheme();
+}
+
+var origSwitchMissionV73 = switchMission;
+switchMission = function(missionId) {
+  stopSlaTimer();
+  slaSecondsLeft = 480;
+  origSwitchMissionV73(missionId);
+  updateSlaTimerUI();
+  renderFaceplatePanel();
+};
+
+var origSwitchDeviceV73 = switchDevice;
+switchDevice = function(devId) {
+  origSwitchDeviceV73(devId);
+  renderFaceplatePanel();
+};
+
+var origEvaluateMissionV73 = evaluateMission;
+evaluateMission = function() {
+  origEvaluateMissionV73();
+  renderFaceplatePanel();
+  var banner = document.getElementById("mission-complete-banner");
+  if (slaTimerActive && banner && !banner.classList.contains("hidden")) {
+    stopSlaTimer();
+    updateSlaTimerUI();
+    awardBonusXp(50, "P1 Outage Solved Under SLA!");
+  }
+};
+
+applySavedTheme();
+updateSlaTimerUI();
