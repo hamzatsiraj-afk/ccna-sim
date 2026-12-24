@@ -5894,3 +5894,91 @@ function awardBonusXp(points, reasonText) {
   if (typeof updateCareerPill === "function") updateCareerPill();
   if (cablingStatus && reasonText) cablingStatus.textContent = reasonText + " (+" + points + " XP)";
 }
+
+/* === v74 PART 2: 1U FACEPLATE & EXAM QUIZ === */
+function toggleFaceplatePanel() {
+  faceplateVisible = !faceplateVisible;
+  var panel = document.getElementById("faceplate-panel");
+  var btn = document.getElementById("btn-faceplate");
+  if (!panel) return;
+  if (faceplateVisible) { panel.classList.remove("hidden"); if (btn) btn.classList.add("active"); renderFaceplatePanel(); }
+  else { panel.classList.add("hidden"); if (btn) btn.classList.remove("active"); }
+}
+
+function renderFaceplatePanel() {
+  if (!faceplateVisible) return;
+  var panel = document.getElementById("faceplate-panel");
+  if (!panel) return;
+  var dev = devices[activeDeviceId];
+  if (!dev) { panel.innerHTML = ""; return; }
+  var modelLabel = dev.type === "router" ? "CISCO 2911 ISR" : (dev.type === "switch" ? "CATALYST 2960-24TT" : "HOST NIC");
+  var ifaceNames = dev.interfaces ? Object.keys(dev.interfaces) : new Array();
+  var portsHtml = "";
+  for (var i = 0; i < ifaceNames.length; i++) {
+    var ifName = ifaceNames[i];
+    if (ifName.indexOf(".") !== -1) continue;
+    var ifObj = dev.interfaces[ifName];
+    var isUp = ifObj && !ifObj.shutdown && ifObj.connectedTo;
+    var isBlk = ifObj && ifObj.stpState && ifObj.stpState.indexOf("BLK") !== -1;
+    var cls = "fp-port" + (isBlk ? " blk" : (isUp ? " up" : ""));
+    var shortName = ifName.replace("FastEthernet", "Fa").replace("GigabitEthernet", "Gi").replace("Port-channel", "Po");
+    var peerInfo = ifObj && ifObj.connectedTo ? (" -> " + ifObj.connectedTo) : " (Unplugged)";
+    var ipInfo = ifObj && ifObj.ip ? (" [" + ifObj.ip + "]") : "";
+    portsHtml += "<div class=\"" + cls + "\" title=\"" + ifName + ipInfo + peerInfo + "\" onclick=\"cablingStatus.textContent='" + dev.name + " " + ifName + ipInfo + peerInfo + "'\"><div class=\"fp-led\"></div><div class=\"fp-label\">" + shortName + "</div></div>";
+  }
+  panel.innerHTML = "<div class=\"faceplate-header\"><span>1U FRONT PANEL &mdash; " + dev.name + " (" + modelLabel + ")</span><span>Green = Link Up &bull; Amber = STP BLK &bull; Gray = Down</span></div><div class=\"faceplate-chassis\"><div class=\"faceplate-badge\">" + modelLabel + "</div><div class=\"faceplate-ports\">" + portsHtml + "</div></div>";
+}
+
+function openExamQuizModal() {
+  var modal = document.getElementById("quiz-modal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  if (!currentQuizItem) loadNextQuizQuestion();
+}
+
+function closeExamQuizModal() {
+  var modal = document.getElementById("quiz-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function loadNextQuizQuestion() {
+  var idx = Math.floor(Math.random() * ccnaQuizBank.length);
+  currentQuizItem = ccnaQuizBank[idx];
+  var qEl = document.getElementById("quiz-question-text");
+  var listEl = document.getElementById("quiz-options-list");
+  var fbEl = document.getElementById("quiz-feedback-box");
+  if (qEl) qEl.textContent = currentQuizItem.q;
+  if (fbEl) { fbEl.classList.add("hidden"); fbEl.textContent = ""; }
+  if (listEl) {
+    var html = "";
+    for (var i = 0; i < currentQuizItem.opts.length; i++) {
+      html += "<button type=\"button\" class=\"quiz-opt-btn\" onclick=\"submitQuizAnswer(" + i + ", this)\">" + String.fromCharCode(65 + i) + ". " + currentQuizItem.opts[i] + "</button>";
+    }
+    listEl.innerHTML = html;
+  }
+}
+
+function submitQuizAnswer(selectedIdx, btnEl) {
+  if (!currentQuizItem) return;
+  var listEl = document.getElementById("quiz-options-list");
+  var fbEl = document.getElementById("quiz-feedback-box");
+  var scoreEl = document.getElementById("quiz-score-bar");
+  var buttons = listEl ? listEl.querySelectorAll(".quiz-opt-btn") : new Array();
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].disabled = true;
+    if (i === currentQuizItem.ans) buttons[i].classList.add("correct");
+  }
+  quizAskedCount++;
+  if (selectedIdx === currentQuizItem.ans) {
+    quizCorrectCount++;
+    quizStreakCount++;
+    awardBonusXp(15, "Quiz Correct!");
+    if (fbEl) fbEl.textContent = "Correct (+15 XP)! " + currentQuizItem.exp;
+  } else {
+    quizStreakCount = 0;
+    if (btnEl) btnEl.classList.add("wrong");
+    if (fbEl) fbEl.textContent = "Not quite. " + currentQuizItem.exp;
+  }
+  if (fbEl) fbEl.classList.remove("hidden");
+  if (scoreEl) scoreEl.textContent = "Score: " + quizCorrectCount + " / " + quizAskedCount + " \u2022 Streak: " + quizStreakCount;
+}
