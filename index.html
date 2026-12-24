@@ -245,7 +245,58 @@
     </section>
   </div>
 
+  <!-- CCNA Exam Flash-Quiz Modal -->
+  <div id="quiz-modal" class="sim-modal hidden" onclick="if(event.target===this)closeExamQuizModal()">
+    <div class="sim-modal-card">
+      <div class="sim-modal-header">
+        <div>
+          <span class="mission-tag">CCNA 200-301 FLASH QUIZ</span>
+          <strong>Exam Readiness Check (+15 XP / Correct)</strong>
+        </div>
+        <button class="picker-cancel" onclick="closeExamQuizModal()">Close</button>
+      </div>
+      <div id="quiz-score-bar" class="quiz-score-bar">Score: 0 / 0 &bull; Streak: 0</div>
+      <div id="quiz-question-text" class="quiz-question-text"></div>
+      <div id="quiz-options-list" class="quiz-options-list"></div>
+      <div id="quiz-feedback-box" class="quiz-feedback-box hidden"></div>
+      <div class="sim-modal-footer">
+        <button class="tool-btn" style="background:#0284c7;color:#fff;border-color:#38bdf8;" onclick="loadNextQuizQuestion()">Next Question &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NetOps Certificate of Completion Modal -->
+  <div id="cert-modal" class="sim-modal hidden" onclick="if(event.target===this)closeCertModal()">
+    <div class="sim-modal-card cert-modal-card">
+      <div class="sim-modal-header no-print">
+        <div>
+          <span class="mission-tag">PORTFOLIO CREDENTIAL</span>
+          <strong>NetOps Certificate of Completion</strong>
+        </div>
+        <button class="picker-cancel" onclick="closeCertModal()">Close</button>
+      </div>
+      <div class="cert-controls no-print">
+        <input type="text" id="cert-name-input" class="cert-name-input" placeholder="Enter your full name for certificate..." oninput="updateCertPreview()" />
+        <button class="tool-btn" style="background:#059669;color:#fff;border-color:#34d399;" onclick="window.print()">Print / Save PDF</button>
+      </div>
+      <div id="cert-preview-sheet" class="cert-sheet">
+        <div class="cert-badge-top">CCNA LAB SIM &bull; NETWORK OPERATIONS</div>
+        <h2 class="cert-heading">Certificate of Practical Proficiency</h2>
+        <p class="cert-sub">This certifies that</p>
+        <div id="cert-learner-name" class="cert-learner-name">NetOps Engineer</div>
+        <p class="cert-body">has demonstrated hands-on Cisco IOS routing, switching, security, and live incident troubleshooting proficiency in the CCNA Network Simulator.</p>
+        <div class="cert-stats-row">
+          <div><span>Current Rank</span><strong id="cert-rank-val">Helpdesk Tier 1</strong></div>
+          <div><span>Total Career XP</span><strong id="cert-xp-val">0 XP</strong></div>
+          <div><span>Labs Verified</span><strong id="cert-labs-val">0 / 16</strong></div>
+          <div><span>Issued Date</span><strong id="cert-date-val">2026-12-24</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 <script src="app.js?v=74"></script>
+
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
       navigator.serviceWorker.register("./sw.js");
