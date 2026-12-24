@@ -1247,3 +1247,343 @@ body {
   }
 }
 
+/* =====================================================================
+   v74 UPGRADES: SLA TIMER, 1U FACEPLATE, EXAM QUIZ, CERTIFICATE & DAYLIGHT
+   ===================================================================== */
+.sla-timer-pill {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  cursor: pointer;
+}
+.sla-timer-pill.sla-warn {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.5);
+}
+.sla-timer-pill.sla-crit {
+  background: rgba(239, 68, 68, 0.22);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+/* 1U Physical Rack Faceplate */
+.faceplate-panel {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border-bottom: 1px solid #334155;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.faceplate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.faceplate-chassis {
+  background: #090d16;
+  border: 2px solid #475569;
+  border-radius: 6px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+}
+.faceplate-badge {
+  background: #0284c7;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.4px;
+}
+.faceplate-ports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.fp-port {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 3px 5px;
+  min-width: 42px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.fp-port:hover {
+  transform: translateY(-1px);
+  border-color: #38bdf8;
+}
+.fp-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin: 0 auto 2px auto;
+  background: #475569;
+}
+.fp-port.up .fp-led {
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+.fp-port.blk .fp-led {
+  background: #f59e0b;
+  box-shadow: 0 0 6px #f59e0b;
+}
+.fp-label {
+  font-size: 9px;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Modals (Exam Quiz & Certificate) */
+.sim-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(1, 4, 9, 0.78);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.sim-modal.hidden {
+  display: none !important;
+}
+.sim-modal-card {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 18px;
+  color: #e6edf3;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+.sim-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.quiz-score-bar {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #38bdf8;
+  margin-bottom: 12px;
+}
+.quiz-question-text {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  color: #f8fafc;
+}
+.quiz-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.quiz-opt-btn {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  color: #e6edf3;
+  font-size: 13px;
+  cursor: pointer;
+}
+.quiz-opt-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: #1c2432;
+}
+.quiz-opt-btn.correct {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+.quiz-opt-btn.wrong {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+.quiz-feedback-box {
+  background: #161b22;
+  border-left: 3px solid #38bdf8;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+.sim-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Certificate Card */
+.cert-modal-card {
+  max-width: 640px;
+}
+.cert-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.cert-name-input {
+  flex: 1;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 7px 10px;
+  color: #f8fafc;
+  font-size: 13px;
+}
+.cert-sheet {
+  background: radial-gradient(circle at top, #172554 0%, #090d16 80%);
+  border: 2px solid #38bdf8;
+  border-radius: 10px;
+  padding: 24px 20px;
+  text-align: center;
+  color: #f8fafc;
+}
+.cert-badge-top {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #38bdf8;
+  margin-bottom: 6px;
+}
+.cert-heading {
+  font-size: 22px;
+  margin: 0 0 8px 0;
+  color: #ffffff;
+}
+.cert-sub {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0 0 4px 0;
+}
+.cert-learner-name {
+  font-size: 26px;
+  font-weight: 800;
+  color: #34d399;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  display: inline-block;
+  padding: 2px 18px 6px 18px;
+  margin-bottom: 10px;
+}
+.cert-body {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  max-width: 480px;
+  margin: 0 auto 16px auto;
+  line-height: 1.5;
+}
+.cert-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 8px;
+  padding: 10px 8px;
+}
+.cert-stats-row span {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+.cert-stats-row strong {
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+/* Daylight Study Theme */
+body.theme-daylight {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+body.theme-daylight .toolbar,
+body.theme-daylight .terminal-header,
+body.theme-daylight .mission-drawer,
+body.theme-daylight .cli-shortcut-bar,
+body.theme-daylight .terminal-input-line {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+body.theme-daylight .canvas-area {
+  background-color: #e2e8f0;
+  background-image: radial-gradient(#94a3b8 1px, transparent 1px);
+}
+body.theme-daylight .device-node {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #94a3b8;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+body.theme-daylight .node-icon {
+  color: #0f172a;
+}
+body.theme-daylight .tool-btn,
+body.theme-daylight .cli-chip {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+body.theme-daylight .mission-story,
+body.theme-daylight .status-hint {
+  color: #334155;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #cert-preview-sheet,
+  #cert-preview-sheet * {
+    visibility: visible;
+  }
+  #cert-preview-sheet {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 3px solid #0284c7;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .cert-heading,
+  .cert-stats-row strong {
+    color: #0f172a !important;
+  }
+  .cert-body,
+  .cert-sub,
+  .cert-stats-row span {
+    color: #334155 !important;
+  }
+}
