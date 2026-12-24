@@ -158,7 +158,10 @@
               <span class="mission-tag">MISSION 01</span>
               <strong id="mission-title">Operation: Router-on-a-Stick</strong>
             </div>
-            <button class="picker-cancel" onclick="toggleMissionPanel()">Close</button>
+                        <div style="display:flex;align-items:center;gap:6px;">
+              <button id="sla-timer-btn" class="sla-timer-pill hidden" onclick="toggleSlaTimer()" title="Toggle P1 Outage SLA Countdown (+50 XP)">SLA: 08:00</button>
+              <button class="picker-cancel" onclick="toggleMissionPanel()">Close</button>
+            </div>
           </div>
           <p id="mission-story" class="mission-story">
             Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs &amp; 802.1Q trunking, and establish inter-VLAN routing on R1.
