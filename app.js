@@ -814,7 +814,7 @@ function printLine(text, cls) {
 }
 
 function getPromptString(dev) {
-  if (dev.type === "pc") return dev.hostname + ">";
+  if (dev.type === "pc" || dev.type === "server") return dev.hostname + ">";
   if (dev.mode === "user") return dev.hostname + ">";
   if (dev.mode === "priv") return dev.hostname + "#";
   if (dev.mode === "config") return dev.hostname + "(config)#";
@@ -832,7 +832,7 @@ function updatePrompt() {
   promptEl.textContent = getPromptString(dev);
 
   var label = "User EXEC";
-  if (dev.type === "pc") label = "PC Command Prompt";
+  if (dev.type === "pc" || dev.type === "server") label = dev.type === "server" ? "Server Command Prompt" : "PC Command Prompt";
   else if (dev.mode === "priv") label = "Privileged EXEC";
   else if (dev.mode === "config") label = "Global Config";
   else if (dev.mode === "config-if") label = "Interface Config";
@@ -1070,115 +1070,6 @@ function evaluateRouterAcl(routerDev, aclNum, srcIp, dstIp, proto, countHit) {
       return rule.action === "permit";
     }
   }
-  
-
-  if (currentMission === "ticket102") {
-    var brRtr = devices["Branch-RTR"];
-    var hqCore = devices["HQ-Core-RTR"];
-    var brSw = devices["Branch-SW"];
-    if (!brRtr || !hqCore || !brSw) return false;
-
-    var lWan = getLinkForPort("Branch-RTR", "GigabitEthernet0/1");
-    var lSrv = getLinkForPort("HQ-Core-RTR", "GigabitEthernet0/0");
-    var lSwRtr = getLinkForPort("Branch-RTR", "GigabitEthernet0/0");
-    var wanReady = Boolean(
-      lWan && isLinkUp(lWan.link) && lWan.peerDev === "HQ-Core-RTR" && lWan.peerPort === "GigabitEthernet0/1" &&
-      lSrv && isLinkUp(lSrv.link) && lSrv.peerDev === "App-Srv" &&
-      lSwRtr && isLinkUp(lSwRtr.link) && lSwRtr.peerDev === "Branch-SW" &&
-      brRtr.interfaces["GigabitEthernet0/0"].adminUp && brRtr.interfaces["GigabitEthernet0/0"].ip === "10.10.1.1" &&
-      brRtr.interfaces["GigabitEthernet0/1"].adminUp && brRtr.interfaces["GigabitEthernet0/1"].ip === "10.255.0.1" &&
-      hqCore.interfaces["GigabitEthernet0/1"].adminUp && hqCore.interfaces["GigabitEthernet0/1"].ip === "10.255.0.2" &&
-      hqCore.interfaces["GigabitEthernet0/0"].adminUp && hqCore.interfaces["GigabitEthernet0/0"].ip === "10.20.1.1" &&
-      brRtr.ospf.processId === 1 && brRtr.ospf.networks.length >= 2 &&
-      hqCore.ospf.processId === 1 && hqCore.ospf.networks.length >= 2
-    );
-
-    if (srcPcId === "Branch-PC1" || srcPcId === "Branch-PC2") {
-      var bHop = getLinkForPort(srcPcId, "FastEthernet0");
-      if (!bHop || !isLinkUp(bHop.link) || bHop.peerDev !== "Branch-SW") return false;
-      if (targetIp === "10.10.1.1" && srcNic.gateway === "10.10.1.1" && brRtr.interfaces["GigabitEthernet0/0"].adminUp) return true;
-      var appNic = devices["App-Srv"].interfaces["FastEthernet0"];
-      if (wanReady && srcNic.gateway === "10.10.1.1" && targetIp === appNic.ip && appNic.ip === "10.20.1.10" && appNic.gateway === "10.20.1.1") {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  var pcHop = getLinkForPort(srcPcId, "FastEthernet0");
-  if (!pcHop || !isLinkUp(pcHop.link) || pcHop.peerDev !== "SW1") return false;
-
-  var sw1 = devices["SW1"];
-  var swIngress = sw1.interfaces[pcHop.peerPort];
-  if (!swIngress || swIngress.mode === "trunk") return false;
-  var srcVlan = swIngress.accessVlan;
-
-  var r1 = devices["R1"];
-  var rKeys = Object.keys(r1.interfaces);
-  var i;
-  for (i = 0; i < rKeys.length; i++) {
-    var rk = rKeys.at(i);
-    var rItf = r1.interfaces[rk];
-    if (rItf.ip === targetIp && findRouterInterfaceForVlan(srcVlan) === rItf) {
-      return true;
-    }
-  }
-
-  var otherPcId = srcPcId === "PC1" ? "PC2" : "PC1";
-  var otherPc = devices[otherPcId];
-  var otherNic = otherPc.interfaces["FastEthernet0"];
-  if (otherNic.ip !== targetIp) return false;
-
-  var otherHop = getLinkForPort(otherPcId, "FastEthernet0");
-  if (!otherHop || !isLinkUp(otherHop.link) || otherHop.peerDev !== "SW1") return false;
-
-  var swEgress = sw1.interfaces[otherHop.peerPort];
-  if (!swEgress || swEgress.mode === "trunk") return false;
-  var dstVlan = swEgress.accessVlan;
-
-  if (srcVlan === dstVlan && isSameSubnet(srcNic.ip, srcNic.mask, otherNic.ip)) {
-    return true;
-  }
-
-  if (srcVlan !== dstVlan) {
-    var srcGwItf = findRouterInterfaceForVlan(srcVlan);
-    var dstGwItf = findRouterInterfaceForVlan(dstVlan);
-    if (srcGwItf && dstGwItf) {
-      var validSrcGw = srcNic.gateway === srcGwItf.ip && isSameSubnet(srcNic.ip, srcNic.mask, srcGwItf.ip);
-      var validDstGw = otherNic.gateway === dstGwItf.ip && isSameSubnet(otherNic.ip, otherNic.mask, dstGwItf.ip);
-      if (validSrcGw && validDstGw) {
-        var inAllowed = evaluateRouterAcl(r1, srcGwItf.aclIn, srcNic.ip, targetIp, "icmp", countHit);
-        var outAllowed = evaluateRouterAcl(r1, dstGwItf.aclOut, srcNic.ip, targetIp, "icmp", countHit);
-        if (inAllowed && outAllowed && currentMission === "mission6") {
-          var natOk = false;
-          if (r1.nat && srcGwItf.natDir === "inside" && dstGwItf.natDir === "outside") {
-            var nIdx;
-            for (nIdx = 0; nIdx < r1.nat.rules.length; nIdx++) {
-              var nRule = r1.nat.rules.at(nIdx);
-              if (nRule.outIface && r1.interfaces[nRule.outIface] === dstGwItf) {
-                if (r1.acls && r1.acls[nRule.acl] && evaluateRouterAcl(r1, nRule.acl, srcNic.ip, targetIp, "icmp", false)) {
-                  natOk = true;
-                  if (countHit) {
-                    var portNum = 1024 + r1.nat.translations.length;
-                    r1.nat.translations.push({
-                      insideGlobal: dstGwItf.ip + ":" + portNum,
-                      insideLocal: srcNic.ip + ":" + portNum,
-                      outsideLocal: targetIp + ":" + portNum,
-                      outsideGlobal: targetIp + ":" + portNum
-                    });
-                  }
-                  break;
-                }
-              }
-            }
-          }
-          return natOk;
-        }
-        return inAllowed && outAllowed;
-      }
-    }
-  }
-
   return false;
 }
 function isIpExcluded(r1, ipStr) {
@@ -1967,7 +1858,7 @@ function processCommand(rawInput) {
   dev.history.push(trimmed);
   dev.historyIndex = dev.history.length;
 
-  if (dev.type === "pc") {
+  if (dev.type === "pc" || dev.type === "server") {
     processPCCommand(dev, trimmed);
     return;
   }
@@ -2314,6 +2205,25 @@ function processCommand(rawInput) {
         return;
       }
       printLine("% Invalid VLAN name.", "err-msg");
+      return;
+    }
+    if (dev.type === "switch" && lower.indexOf("vlan ") === 0) {
+      var cvNumStr = trimmed.substring(5).trim();
+      var cvNum = parseInt(cvNumStr, 10);
+      if (!isNaN(cvNum) && cvNum >= 1 && cvNum <= 4094 && String(cvNum) === cvNumStr) {
+        if (cvNum === 1 || (cvNum >= 1002 && cvNum <= 1005)) {
+          printLine("% Default VLAN " + cvNum + " may not be modified.", "err-msg");
+          return;
+        }
+        if (!dev.vlans[cvNumStr]) {
+          dev.vlans[cvNumStr] = { id: cvNum, name: "VLAN" + padVlanId(cvNum), status: "active", protected: false };
+        }
+        dev.currentVlan = cvNumStr;
+        dev.mode = "config-vlan";
+        updatePrompt();
+        return;
+      }
+      printLine("% Invalid VLAN ID.", "err-msg");
       return;
     }
     printLine("% Invalid input detected at '^' marker.", "err-msg");
@@ -3203,10 +3113,36 @@ function canReachTarget(srcDevId, targetIp, isPing) {
 
   if (!gwRouterId) return false;
   var gwRouter = devices[gwRouterId];
+  var gwIf = gwRouter.interfaces[gwIfName];
   if (targetIp === srcNic.gateway) return { ok: true };
 
-  if (typeof evaluateRouterAcl === "function" && gwIfName) {
-    if (!evaluateRouterAcl(gwRouter, gwIfName, "in", srcNic.ip, targetIp, isPing)) return false;
+  if (typeof evaluateRouterAcl === "function" && gwIf && gwIf.aclIn) {
+    if (!evaluateRouterAcl(gwRouter, gwIf.aclIn, srcNic.ip, targetIp, "icmp", isPing)) return false;
+  }
+
+  function evaluateAndRecordNat(routerDev, inIf, outIfName, outIf) {
+    if (!routerDev || !routerDev.nat || !routerDev.nat.rules) return false;
+    if (!inIf || !outIf || inIf.natDir !== "inside" || outIf.natDir !== "outside") return false;
+    var nIdx;
+    for (nIdx = 0; nIdx < routerDev.nat.rules.length; nIdx++) {
+      var nRule = routerDev.nat.rules.at(nIdx);
+      if (nRule.outIface && (nRule.outIface === outIfName || routerDev.interfaces[nRule.outIface] === outIf)) {
+        if (routerDev.acls && routerDev.acls[nRule.acl] && evaluateRouterAcl(routerDev, nRule.acl, srcNic.ip, targetIp, "icmp", false)) {
+          if (isPing) {
+            if (!routerDev.nat.translations) routerDev.nat.translations = new Array();
+            var portNum = 1024 + routerDev.nat.translations.length;
+            routerDev.nat.translations.push({
+              insideGlobal: outIf.ip + ":" + portNum,
+              insideLocal: srcNic.ip + ":" + portNum,
+              outsideLocal: targetIp + ":" + portNum,
+              outsideGlobal: targetIp + ":" + portNum
+            });
+          }
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   for (var k = 0; k < allIds.length; k++) {
@@ -3241,8 +3177,15 @@ function canReachTarget(srcDevId, targetIp, isPing) {
           }
           if (!wanConnected) return false;
         }
-        if (typeof evaluateRouterAcl === "function") {
-          if (!evaluateRouterAcl(dPeer, dLink.peerPort, "out", srcNic.ip, targetIp, isPing)) return false;
+        if (typeof evaluateRouterAcl === "function" && dRif && dRif.aclOut) {
+          if (!evaluateRouterAcl(dPeer, dRif.aclOut, srcNic.ip, targetIp, "icmp", isPing)) return false;
+        }
+        if (dPeer.id === gwRouterId) {
+          if (currentMission === "mission6") {
+            if (!evaluateAndRecordNat(gwRouter, gwIf, dLink.peerPort, dRif)) return false;
+          } else if (currentMission === "ticket103" && gwIf && gwIf.natDir === "inside" && dRif && dRif.natDir === "outside") {
+            if (!evaluateAndRecordNat(gwRouter, gwIf, dLink.peerPort, dRif)) return false;
+          }
         }
         return { ok: true };
       }
@@ -3268,8 +3211,13 @@ function canReachTarget(srcDevId, targetIp, isPing) {
               ? (rSwPort2.mode === "trunk" && rif2.dot1q === dVlan)
               : ((rSwPort2.accessVlan || 1) === dVlan || (rSwPort2.mode === "trunk" && (rSwPort2.nativeVlan || 1) === dVlan));
             if (vOk2 && findSwitchPath(dPeer.id, rSw2.id, dVlan, {})) {
-              if (typeof evaluateRouterAcl === "function") {
-                if (!evaluateRouterAcl(gwRouter, ifn2, "out", srcNic.ip, targetIp, isPing)) return false;
+              if (typeof evaluateRouterAcl === "function" && rif2 && rif2.aclOut) {
+                if (!evaluateRouterAcl(gwRouter, rif2.aclOut, srcNic.ip, targetIp, "icmp", isPing)) return false;
+              }
+              if (currentMission === "mission6") {
+                if (!evaluateAndRecordNat(gwRouter, gwIf, ifn2, rif2)) return false;
+              } else if (currentMission === "ticket103" && gwIf && gwIf.natDir === "inside" && rif2 && rif2.natDir === "outside") {
+                if (!evaluateAndRecordNat(gwRouter, gwIf, ifn2, rif2)) return false;
               }
               return { ok: true };
             }
@@ -3482,10 +3430,10 @@ function getMissionTasks() {
     if (acl101) {
       for (var i = 0; i < acl101.length; i++) {
         var r = acl101.at(i);
-        if (r.action === "deny" && r.srcIp === "192.168.20.0" && r.dstIp === "192.168.30.0") {
+        if (r.action === "deny" && r.src === "192.168.20.0" && r.dst === "192.168.30.0") {
           hasDenyGuestEhr = true;
         }
-        if (r.action === "permit" && r.srcIp === "any") {
+        if (r.action === "permit" && r.src === "any") {
           hasPermitAny = true;
         }
       }
@@ -3495,11 +3443,19 @@ function getMissionTasks() {
       sub20 && sub20.aclIn === "101"
     );
 
+    var hasNatRule = false;
+    if (eRtr.nat && eRtr.nat.rules) {
+      for (var ni = 0; ni < eRtr.nat.rules.length; ni++) {
+        var nr = eRtr.nat.rules.at(ni);
+        if (nr.overload && nr.acl === "1" && nr.outIface === "GigabitEthernet0/1") {
+          hasNatRule = true;
+          break;
+        }
+      }
+    }
     var hasNatAcl1 = Boolean(eRtr.acls && eRtr.acls["1"] && eRtr.acls["1"].length > 0);
     var t103NatOk = Boolean(
-      eRtr.nat && eRtr.nat.overload &&
-      eRtr.nat.aclId === "1" &&
-      eRtr.nat.outsideIf === "GigabitEthernet0/1" &&
+      hasNatRule &&
       hasNatAcl1 &&
       sub10 && sub10.natDir === "inside" &&
       sub20 && sub20.natDir === "inside" &&
@@ -4275,6 +4231,23 @@ var t = nextTask.label.toLowerCase();
       printLine("   Branch-PC1: ipconfig 10.10.1.10 255.255.255.0 10.10.1.1 | Branch-PC2: ipconfig 10.10.1.20 255.255.255.0 10.10.1.1 | App-Srv: ipconfig 10.20.1.10 255.255.255.0 10.20.1.1", "sys-msg");
     } else {
       printLine("   On Branch-PC1: ping 10.20.1.10", "sys-msg");
+    }
+    return;
+  }
+
+  if (currentMission === "mission2") {
+    if (t.indexOf("create vlan") !== -1) {
+      printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> end", "sys-msg");
+    } else if (t.indexOf("pc1's switch port") !== -1) {
+      printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> end", "sys-msg");
+    } else if (t.indexOf("pc2's switch port") !== -1) {
+      printLine("   On SW1: en -> conf t -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+    } else if (t.indexOf("sw1 port for r1") !== -1 || t.indexOf("uplink") !== -1) {
+      printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode access -> switchport access vlan 10 -> int gi0/2 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+    } else if (t.indexOf("no shutdown") !== -1 || t.indexOf("r1 gi0/0 and gi0/1") !== -1) {
+      printLine("   On R1: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 192.168.20.1 255.255.255.0 -> no shut -> end", "sys-msg");
+    } else {
+      printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1 | On PC2: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1 -> then on PC1: ping 192.168.20.10", "sys-msg");
     }
     return;
   }
