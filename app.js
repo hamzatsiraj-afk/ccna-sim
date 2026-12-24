@@ -5819,3 +5819,78 @@ renderTopologyUI();
 switchDevice("R1");
 renderCables();
 evaluateMission();
+
+/* === v74 PART 1: SLA TIMER, 1U FACEPLATE & EXAM QUIZ === */
+var slaTimerInterval = null;
+var slaSecondsLeft = 480;
+var slaTimerActive = false;
+var faceplateVisible = false;
+var quizAskedCount = 0;
+var quizCorrectCount = 0;
+var quizStreakCount = 0;
+var currentQuizItem = null;
+
+var ccnaQuizBank = new Array(
+  { q: "What is the default Administrative Distance (AD) of OSPF?", opts: new Array("90", "100", "110", "120"), ans: 2, exp: "OSPF has a default Administrative Distance of 110 (EIGRP internal is 90, RIP is 120)." },
+  { q: "Which Spanning Tree (STP) port state forwards user traffic and learns MAC addresses?", opts: new Array("Blocking", "Listening", "Learning", "Forwarding"), ans: 3, exp: "Only the Forwarding state both learns MAC addresses and forwards user data frames." },
+  { q: "What is the usable host count in a /26 IPv4 subnet?", opts: new Array("30", "62", "126", "254"), ans: 1, exp: "A /26 mask leaves 6 host bits (2^6 - 2 = 62 usable host IP addresses)." },
+  { q: "Which HSRP virtual MAC address corresponds to HSRP version 1 group 1?", opts: new Array("0000.0c07.ac01", "0000.0c9f.f001", "0100.5e00.0002", "ffff.ffff.ffff"), ans: 0, exp: "HSRPv1 uses 0000.0c07.acXX where XX is the group number in hex (01 for group 1)." },
+  { q: "What are the default OSPF Hello and Dead intervals on a broadcast Ethernet network?", opts: new Array("5s Hello / 20s Dead", "10s Hello / 40s Dead", "30s Hello / 120s Dead", "15s Hello / 60s Dead"), ans: 1, exp: "Broadcast Ethernet networks use a 10-second Hello timer and a 40-second Dead timer (4x Hello)." },
+  { q: "Which IPv6 address prefix is reserved for Link-Local unicast addresses?", opts: new Array("2001:db8::/32", "fc00::/7", "fe80::/10", "ff00::/8"), ans: 2, exp: "IPv6 link-local addresses always begin with fe80::/10 and are non-routable off the local link." },
+  { q: "Which LACP EtherChannel mode actively initiates negotiation with the remote switch?", opts: new Array("on", "desirable", "passive", "active"), ans: 3, exp: "LACP uses active (initiates) and passive (listens). Desirable/auto belong to Cisco PAgP." },
+  { q: "What wildcard mask matches a single /32 host IP address in a Cisco ACL?", opts: new Array("255.255.255.255", "0.0.0.255", "0.0.0.0", "255.255.255.0"), ans: 2, exp: "Wildcard mask 0.0.0.0 requires all 32 bits to match exactly (equivalent to the 'host' keyword)." },
+  { q: "Which DHCP message is sent first by a client to locate available DHCP servers?", opts: new Array("DHCP Offer", "DHCP Request", "DHCP Discover", "DHCP Ack"), ans: 2, exp: "DORA sequence: Discover (client broadcast) -> Offer -> Request -> Acknowledge." },
+  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, exp: "Global configuration command 'ipv6 unicast-routing' enables IPv6 routing between interfaces." }
+);
+
+function formatSlaClock(sec) {
+  var m = Math.floor(sec / 60);
+  var s = sec % 60;
+  return (m < 10 ? "0" + m : "" + m) + ":" + (s < 10 ? "0" + s : "" + s);
+}
+
+function updateSlaTimerUI() {
+  var btn = document.getElementById("sla-timer-btn");
+  if (!btn) return;
+  var isTicket = currentMission && currentMission.indexOf("ticket") === 0;
+  if (!isTicket) { btn.classList.add("hidden"); stopSlaTimer(); return; }
+  btn.classList.remove("hidden");
+  btn.classList.remove("sla-warn");
+  btn.classList.remove("sla-crit");
+  if (!slaTimerActive) { btn.textContent = "SLA: " + formatSlaClock(slaSecondsLeft) + " (Start)"; return; }
+  btn.textContent = "SLA: " + formatSlaClock(slaSecondsLeft);
+  if (slaSecondsLeft <= 45) btn.classList.add("sla-crit");
+  else if (slaSecondsLeft <= 120) btn.classList.add("sla-warn");
+}
+
+function stopSlaTimer() {
+  if (slaTimerInterval) { clearInterval(slaTimerInterval); slaTimerInterval = null; }
+  slaTimerActive = false;
+}
+
+function toggleSlaTimer() {
+  if (slaTimerActive) { stopSlaTimer(); updateSlaTimerUI(); return; }
+  if (slaSecondsLeft <= 0) slaSecondsLeft = 480;
+  slaTimerActive = true;
+  updateSlaTimerUI();
+  slaTimerInterval = setInterval(function() {
+    if (!slaTimerActive) return;
+    slaSecondsLeft--;
+    if (slaSecondsLeft <= 0) {
+      slaSecondsLeft = 0; stopSlaTimer(); updateSlaTimerUI();
+      var btn = document.getElementById("sla-timer-btn");
+      if (btn) btn.textContent = "SLA EXPIRED (Retry)";
+      return;
+    }
+    updateSlaTimerUI();
+  }, 1000);
+}
+
+function awardBonusXp(points, reasonText) {
+  var raw = localStorage.getItem("ccna_sim_career_v1");
+  var data = raw ? JSON.parse(raw) : { xp: 0, completed: {} };
+  data.xp = (data.xp || 0) + points;
+  localStorage.setItem("ccna_sim_career_v1", JSON.stringify(data));
+  if (typeof updateCareerPill === "function") updateCareerPill();
+  if (cablingStatus && reasonText) cablingStatus.textContent = reasonText + " (+" + points + " XP)";
+}
