@@ -209,6 +209,7 @@
           </div>
         </div>
         <div class="header-right">
+                    <button id="btn-faceplate" class="tool-btn" onclick="toggleFaceplatePanel()" title="Toggle 1U Physical Rack Faceplate">Faceplate</button>
           <button class="tool-btn" onclick="saveLabState()" title="Save to browser">Save</button>
           <button class="tool-btn" onclick="loadLabState()" title="Load saved lab">Load</button>
                     <button class="tool-btn" onclick="exportLabJson()">Export</button>
@@ -217,7 +218,7 @@
           <span id="mode-badge" class="mode-badge">User EXEC</span>
         </div>
       </header>
-
+      <div id="faceplate-panel" class="faceplate-panel hidden"></div>
       <main id="terminal-output" class="terminal-output"></main>
 
       <div class="cli-shortcut-bar" aria-label="Quick CLI Shortcuts">
