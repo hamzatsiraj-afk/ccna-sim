@@ -2978,7 +2978,7 @@ function processCommand(rawInput) {
     }
     if (dev.type === "switch" && lower.indexOf("spanning-tree vlan ") === 0) {
       var stpParts = trimmed.split(/\s+/);
-      var stpVlan = stpParts.at(2);
+      var stpVlanArg = stpParts.at(2);
       var stpKey = stpParts.at(3) ? stpParts.at(3).toLowerCase() : "";
       var stpVal = Number(stpParts.at(4));
       if (stpKey !== "priority" || isNaN(stpVal) || stpVal < 0 || stpVal > 61440 || stpVal % 4096 !== 0) {
@@ -2986,7 +2986,13 @@ function processCommand(rawInput) {
         return;
       }
       if (!dev.stpPriority) dev.stpPriority = {};
-      dev.stpPriority[String(stpVlan)] = stpVal;
+      var vlanList = stpVlanArg.split(",");
+      for (var vi = 0; vi < vlanList.length; vi++) {
+        var vNumStr = vlanList[vi].trim();
+        if (vNumStr) {
+          dev.stpPriority[vNumStr] = stpVal;
+        }
+      }
       renderCables();
       return;
     }
@@ -4246,8 +4252,23 @@ function switchMission(missionId) {
   var titleEl = document.getElementById("mission-title");
   var storyEl = document.getElementById("mission-story");
   setupTopologyForMission(currentMission);
-    if (currentMission === "ticket103") {
-    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #103";
+    if (currentMission === "ticket106") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #106";
+    if (titleEl) titleEl.textContent = "Core Uplinks Saturated: EtherChannel LACP";
+    if (storyEl) storyEl.textContent = "TICKET: 'The single uplink between Core-SW1 and Dist-SW2 is saturated! Bundle Gi0/1-2 with LACP (channel-group 1 mode active), configure Port-channel1 as an 802.1Q trunk, configure VLAN 10/20 SVIs on Core-SW1 (10.10.10.1 & 10.10.20.1), and verify Eng-PC1 pings Eng-PC2.'";
+  } else if (currentMission === "ticket107") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #107";
+    if (titleEl) titleEl.textContent = "ISP Gateway Failover: HSRP Redundancy";
+    if (storyEl) storyEl.textContent = "TICKET: 'Eliminate the single point of failure! Configure HSRP Group 1 with VIP 192.168.10.254 on R1-Active (priority 110, preempt) and R2-Standby (priority 100), connect Cloud-Srv (10.50.0.10/24) on VLAN 50, and verify Finance-PC reaches Cloud-Srv even if R1-Active goes down!'";
+  } else if (currentMission === "ticket108") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #108";
+    if (titleEl) titleEl.textContent = "Cloud Branch Migration: IPv6 Dual-Stack";
+    if (storyEl) storyEl.textContent = "TICKET: 'Enable ipv6 unicast-routing on Branch-RTR & Cloud-RTR, assign IPv6 addresses (2001:db8:1::/64, 2001:db8:ffff::/64, 2001:db8:2::/64), add static IPv6 routes, configure Dev-PC1 & Cloud-App-Srv, and verify IPv6 ping across the WAN!'";
+  } else if (currentMission === "ticket109") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #109";
+    if (titleEl) titleEl.textContent = "Broken Network Detective: Troubleshooting Mode";
+    if (storyEl) storyEl.textContent = "OUTAGE: 'Nobody on Floor 2 can reach Print-Srv (192.168.30.10)! Run show commands (sh int trunk, sh ip int br, sh vlan br, sh run) to find and fix ALL 3 hidden faults on Floor2-SW and HQ-RTR, then confirm User-PC1 & User-PC2 ping Print-Srv.'";
+  } else if (currentMission === "ticket103") {
     if (titleEl) titleEl.textContent = "Hospital Security Incident: Guest Wi-Fi & NAT";
     if (storyEl) storyEl.textContent = "INCIDENT: 'Patients on Guest-PC (VLAN 20) must be blocked from EHR-Srv (VLAN 30) via Extended ACL 101, while Nurse-PC (VLAN 10) & Guest-PC need PAT overload on Edge-RTR Gi0/1 (209.165.200.226/30) to reach ISP-Srv (209.165.200.225)!'";
     } else if (currentMission === "ticket104") {
@@ -4616,7 +4637,116 @@ function getMissionTasks() {
       { label: "Build custom topology (" + devCount + " devices active — use + Router/Switch/PC/Server)", done: devCount >= 2 },
       { label: "Wire devices using Straight-Through or Crossover cables (" + links.length + " links)", done: links.length >= 1 }
     );
-      } else if (currentMission === "ticket104") {
+  } else if (currentMission === "ticket106") {
+    var sw1 = devices["Core-SW1"];
+    var sw2 = devices["Dist-SW2"];
+    var pc1 = devices["Eng-PC1"].interfaces["FastEthernet0"];
+    var pc2 = devices["Eng-PC2"].interfaces["FastEthernet0"];
+    var l1 = getLinkForPort("Core-SW1", "GigabitEthernet0/1");
+    var l2 = getLinkForPort("Core-SW1", "GigabitEthernet0/2");
+    var pc1l = getLinkForPort("Eng-PC1", "FastEthernet0");
+    var pc2l = getLinkForPort("Eng-PC2", "FastEthernet0");
+
+    var t106Wired = Boolean(
+      l1 && l1.peerDev === "Dist-SW2" && l1.link.validCable &&
+      l2 && l2.peerDev === "Dist-SW2" && l2.peerPort === "GigabitEthernet0/2" && l2.link.validCable &&
+      pc1l && pc1l.peerDev === "Core-SW1" && pc1l.link.validCable &&
+      pc2l && pc2l.peerDev === "Dist-SW2" && pc2l.link.validCable
+    );
+    var t106Po = Boolean(
+      sw1 && sw1.portChannels && sw1.portChannels["1"] &&
+      sw2 && sw2.portChannels && sw2.portChannels["1"] &&
+      isLacpPortBundled("Core-SW1", "GigabitEthernet0/1")
+    );
+    var t106Svi = Boolean(
+      sw1 && sw1.svis && sw1.svis["10"] && sw1.svis["10"].ip === "10.10.10.1" &&
+      sw1.svis["20"] && sw1.svis["20"].ip === "10.10.20.1"
+    );
+    var t106Hosts = Boolean(
+      pc1.ip === "10.10.10.10" && pc1.gateway === "10.10.10.1" &&
+      pc2.ip === "10.10.20.10" && pc2.gateway === "10.10.20.1"
+    );
+    var t106Ping = Boolean(t106Hosts && canReachTarget("Eng-PC1", "10.10.20.10").ok);
+
+    return new Array(
+      { label: "1. Wire dual links Gi0/1-2 between Core-SW1 and Dist-SW2 (Crossover) + PCs", done: t106Wired },
+      { label: "2. Configure LACP EtherChannel group 1 mode active on Gi0/1-2 on both switches", done: t106Po },
+      { label: "3. Configure Port-channel1 as 802.1Q trunk & VLAN 10/20 SVIs on Core-SW1", done: t106Svi },
+      { label: "4. Configure IP settings on Eng-PC1 (.10.10) and Eng-PC2 (.20.10)", done: t106Hosts },
+      { label: "5. Verify inter-VLAN reachability: ping 10.10.20.10 from Eng-PC1", done: t106Ping }
+    );
+  } else if (currentMission === "ticket107") {
+    var r1 = devices["R1-Active"];
+    var r2 = devices["R2-Standby"];
+    var sw = devices["Core-SW"];
+    var fin = devices["Finance-PC"].interfaces["FastEthernet0"];
+    var cloud = devices["Cloud-Srv"].interfaces["FastEthernet0"];
+    var hsrpEl = getHsrpElection(1, "192.168.10.254");
+
+    var t107Wired = Boolean(
+      getLinkForPort("R1-Active", "GigabitEthernet0/0") &&
+      getLinkForPort("R2-Standby", "GigabitEthernet0/0") &&
+      getLinkForPort("Finance-PC", "FastEthernet0") &&
+      getLinkForPort("Cloud-Srv", "FastEthernet0")
+    );
+    var t107Hsrp = Boolean(
+      r1 && r1.interfaces["GigabitEthernet0/0"].hsrp && r1.interfaces["GigabitEthernet0/0"].hsrp["1"] &&
+      r1.interfaces["GigabitEthernet0/0"].hsrp["1"].vip === "192.168.10.254" &&
+      r1.interfaces["GigabitEthernet0/0"].hsrp["1"].priority === 110 &&
+      r2 && r2.interfaces["GigabitEthernet0/0"].hsrp && r2.interfaces["GigabitEthernet0/0"].hsrp["1"] &&
+      r2.interfaces["GigabitEthernet0/0"].hsrp["1"].vip === "192.168.10.254" &&
+      hsrpEl.active && hsrpEl.active.devId === "R1-Active"
+    );
+    var t107Cloud = Boolean(cloud.ip === "10.50.0.10");
+    var t107Ping = Boolean(fin.ip === "192.168.10.10" && fin.gateway === "192.168.10.254" && canReachTarget("Finance-PC", "10.50.0.10").ok);
+
+    return new Array(
+      { label: "1. Wire R1-Active, R2-Standby, Finance-PC, and Cloud-Srv to Core-SW", done: t107Wired },
+      { label: "2. Configure HSRP Group 1 VIP 192.168.10.254 on R1 (prio 110, preempt) and R2 (prio 100)", done: t107Hsrp },
+      { label: "3. Configure Cloud-Srv IP (10.50.0.10/24)", done: t107Cloud },
+      { label: "4. Verify Finance-PC (.10.10, GW .254) can reach Cloud-Srv", done: t107Ping }
+    );
+  } else if (currentMission === "ticket108") {
+    var brRtr = devices["Branch-RTR"];
+    var cldRtr = devices["Cloud-RTR"];
+    var pc = devices["Dev-PC1"].interfaces["FastEthernet0"];
+    var srv = devices["Cloud-App-Srv"].interfaces["FastEthernet0"];
+
+    var t108Wired = Boolean(
+      getLinkForPort("Branch-RTR", "GigabitEthernet0/0") &&
+      getLinkForPort("Branch-RTR", "GigabitEthernet0/1") &&
+      getLinkForPort("Cloud-RTR", "GigabitEthernet0/1")
+    );
+    var t108Routing = Boolean(
+      brRtr && brRtr.ipv6Routing && cldRtr && cldRtr.ipv6Routing &&
+      brRtr.interfaces["GigabitEthernet0/1"].ipv6 &&
+      pc.ipv6 && srv.ipv6
+    );
+    var t108Ping = Boolean(t108Routing && canReachLiveIpv6("Dev-PC1", srv.ipv6) || canReachIpv6("Dev-PC1", srv.ipv6));
+
+    return new Array(
+      { label: "1. Wire Dev-PC1 <-> Branch-RTR <-> Cloud-RTR <-> Cloud-App-Srv", done: t108Wired },
+      { label: "2. Enable 'ipv6 unicast-routing' and assign IPv6 addresses on routers & hosts", done: t108Routing },
+      { label: "3. Verify IPv6 ping from Dev-PC1 to Cloud-App-Srv", done: t108Ping }
+    );
+  } else if (currentMission === "ticket109") {
+    var sw = devices["Floor2-SW"];
+    var rtr = devices["HQ-RTR"];
+    var pc1 = devices["User-PC1"].interfaces["FastEthernet0"];
+    var srv = devices["Print-Srv"].interfaces["FastEthernet0"];
+
+    var t109Trunk = Boolean(sw.interfaces["GigabitEthernet0/1"].nativeVlan === 1);
+    var t109Subif = Boolean(rtr.interfaces["GigabitEthernet0/0.20"] && rtr.interfaces["GigabitEthernet0/0.20"].adminUp);
+    var t109Access = Boolean(sw.interfaces["FastEthernet0/1"].accessVlan === 10);
+    var t109Ping = Boolean(canReachTarget("User-PC1", "192.168.30.10").ok);
+
+    return new Array(
+      { label: "1. Fix Native VLAN mismatch on Floor2-SW Gi0/1 (set native vlan 1)", done: t109Trunk },
+      { label: "2. Fix HQ-RTR subinterface Gi0/0.20 (no shutdown)", done: t109Subif },
+      { label: "3. Fix User-PC1 switch port VLAN assignment on Floor2-SW Fa0/1 (set vlan 10)", done: t109Access },
+      { label: "4. Verify User-PC1 can ping Print-Srv (192.168.30.10)", done: t109Ping }
+    );
+  } else if (currentMission === "ticket104") {
     var hqRtr = devices["HQ-RTR"];
     var brRtr = devices["Branch-RTR"];
     var brSw = devices["Branch-SW"];
@@ -4656,12 +4786,12 @@ function getMissionTasks() {
       var pKeys = Object.keys(hqRtr.dhcp.pools);
       for (var pi = 0; pi < pKeys.length; pi++) {
         var pl = hqRtr.dhcp.pools[pKeys.at(pi)];
-        if (pl && pl.network === "192.168.10.0" && pl.router === "192.168.10.1") {
+        if (pl && pl.network === "192.168.10.0" && (pl.defaultRouter === "192.168.10.1" || pl.router === "192.168.10.1")) {
           hasPool = true;
         }
       }
     }
-    var hasRelay = Boolean(brLan.helperAddresses && brLan.helperAddresses.indexOf("10.255.0.1") !== -1);
+    var hasRelay = Boolean(brLan.helperAddress && brLan.helperAddress === "10.255.0.1");
     var t104DhcpCfg = Boolean(hasPool && hasRelay);
 
     var f1 = brSw.interfaces["FastEthernet0/1"];
@@ -5567,7 +5697,48 @@ var t = nextTask.label.toLowerCase();
     return;
   }
 
-    if (currentMission === "ticket103") {
+    if (currentMission === "ticket106") {
+    if (t.indexOf("dual links") !== -1) {
+      printLine("   Auto-wire or connect Core-SW1 Gi0/1-2 to Dist-SW2 Gi0/1-2 using Crossover cables.", "sys-msg");
+    } else if (t.indexOf("lacp") !== -1) {
+      printLine("   On Core-SW1 & Dist-SW2: en -> conf t -> int range gi0/1 - 2 -> channel-group 1 mode active -> end", "sys-msg");
+    } else if (t.indexOf("802.1q trunk") !== -1 || t.indexOf("svis") !== -1) {
+      printLine("   On Core-SW1 & Dist-SW2: en -> conf t -> int port-channel 1 -> switchport mode trunk -> exit -> vlan 10 -> vlan 20 -> int vlan 10 -> ip add 10.10.10.1 255.255.255.0 -> int vlan 20 -> ip add 10.10.20.1 255.255.255.0 -> end", "sys-msg");
+    } else if (t.indexOf("ip settings") !== -1) {
+      printLine("   Eng-PC1: ipconfig 10.10.10.10 255.255.255.0 10.10.10.1 | Eng-PC2: ipconfig 10.10.20.10 255.255.255.0 10.10.20.1", "sys-msg");
+    } else {
+      printLine("   On Eng-PC1: ping 10.10.20.10", "sys-msg");
+    }
+    return;
+  }
+  if (currentMission === "ticket107") {
+    if (t.indexOf("hsrp") !== -1) {
+      printLine("   R1-Active: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> standby 1 ip 192.168.10.254 -> standby 1 priority 110 -> standby 1 preempt -> no shut", "sys-msg");
+      printLine("   R2-Standby: en -> conf t -> int gi0/0 -> ip add 192.168.10.2 255.255.255.0 -> standby 1 ip 192.168.10.254 -> standby 1 priority 100 -> no shut", "sys-msg");
+    } else if (t.indexOf("cloud-srv") !== -1) {
+      printLine("   Cloud-Srv: ipconfig 10.50.0.10 255.255.255.0 10.50.0.1", "sys-msg");
+    } else {
+      printLine("   Finance-PC: ipconfig 192.168.10.10 255.255.255.0 192.168.10.254 -> ping 10.50.0.10", "sys-msg");
+    }
+    return;
+  }
+  if (currentMission === "ticket108") {
+    printLine("   Branch-RTR & Cloud-RTR: ipv6 unicast-routing -> assign ipv6 addresses and static routes -> test with ping", "sys-msg");
+    return;
+  }
+  if (currentMission === "ticket109") {
+    if (t.indexOf("native vlan") !== -1) {
+      printLine("   Floor2-SW: conf t -> int gi0/1 -> switchport trunk native vlan 1 -> end", "sys-msg");
+    } else if (t.indexOf("gi0/0.20") !== -1) {
+      printLine("   HQ-RTR: conf t -> int gi0/0.20 -> no shut -> end", "sys-msg");
+    } else if (t.indexOf("fa0/1") !== -1) {
+      printLine("   Floor2-SW: conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> end", "sys-msg");
+    } else {
+      printLine("   User-PC1: ping 192.168.30.10", "sys-msg");
+    }
+    return;
+  }
+  if (currentMission === "ticket103") {
     if (t.indexOf("core-sw") !== -1) {
       printLine("   On Core-SW: en -> conf t -> vlan 10 -> vlan 20 -> vlan 30 -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int fa0/20 -> switchport mode access -> switchport access vlan 30 -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
     } else if (t.indexOf("edge-rtr") !== -1) {
