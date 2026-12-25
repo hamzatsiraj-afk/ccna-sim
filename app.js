@@ -5737,7 +5737,23 @@ function copyMissionHelperText() {
   var bodyEl = document.getElementById("helper-box-body");
   var btnEl = document.getElementById("helper-copy-btn");
   if (!bodyEl) return;
-  var text = bodyEl.textContent || "";
+  var raw = bodyEl.textContent || "";
+  var lines = raw.split("\n");
+  var cleanLines = new Array();
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0) continue;
+    var colonIdx = line.indexOf(":");
+    if (line.indexOf("On ") === 0 && colonIdx > 0) {
+      line = line.slice(colonIdx + 1).trim();
+    }
+    var parts = line.split("->");
+    for (var j = 0; j < parts.length; j++) {
+      var cmd = parts[j].trim();
+      if (cmd) cleanLines.push(cmd);
+    }
+  }
+  var text = cleanLines.length > 0 ? cleanLines.join("\n") : raw;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function() {
       if (btnEl) {
@@ -5758,6 +5774,7 @@ function copyMissionHelperText() {
     }
   }
 }
+
 
 function showPinnedHelper(modeTitle, runPrintFn) {
   var box = document.getElementById("mission-helper-box");
