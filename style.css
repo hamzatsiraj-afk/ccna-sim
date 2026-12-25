@@ -818,39 +818,41 @@ body {
 @media (max-width: 932px) {
   .mission-helper-box {
     position: fixed;
+    top: 52px;
     left: 3vw;
     right: 3vw;
-    bottom: 12px;
+    bottom: auto;
     z-index: 9999;
     margin-bottom: 0;
-    background: #0f172a;
+    background: rgba(15, 23, 42, 0.97);
     border: 2px solid #38bdf8;
     border-radius: 12px;
-    padding: 12px 14px;
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.85);
+    padding: 10px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
   }
 
   .helper-box-header {
-    font-size: 0.82rem;
-    margin-bottom: 8px;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
   }
 
   .helper-box-copy {
-    font-size: 0.78rem;
-    padding: 5px 10px;
+    font-size: 0.76rem;
+    padding: 4px 10px;
   }
 
   .helper-box-close {
-    font-size: 1.4rem;
-    padding: 2px 6px;
+    font-size: 1.35rem;
+    padding: 0 6px;
   }
 
   .helper-box-body {
-    font-size: 0.82rem;
-    line-height: 1.5;
-    max-height: 46dvh;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    max-height: 30dvh;
   }
 }
+
 
 
 @media (min-width: 933px) {
