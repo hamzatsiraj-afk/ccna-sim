@@ -3258,6 +3258,32 @@ function processCommand(rawInput) {
       updatePrompt();
       return;
     }
+        if (lower.indexOf("vlan ") === 0) {
+      var nextVlanId = parseInt(lower.slice(5).trim(), 10);
+      if (isNaN(nextVlanId) || nextVlanId < 1 || nextVlanId > 4094) {
+        printLine("% Invalid VLAN ID (1-4094).", "err-msg");
+        return;
+      }
+      if (!dev.vlans[nextVlanId]) {
+        dev.vlans[nextVlanId] = "VLAN" + ("0000" + nextVlanId).slice(-4);
+      }
+      dev.currentVlan = nextVlanId;
+      updatePrompt();
+      return;
+    }
+    if (lower.indexOf("int ") === 0 || lower.indexOf("interface ") === 0) {
+      var rawVlanIf = lower.indexOf("int ") === 0 ? trimmed.slice(4).trim() : trimmed.slice(10).trim();
+      var normVlanIf = normalizeInterface(dev, rawVlanIf);
+      if (normVlanIf && dev.interfaces[normVlanIf]) {
+        dev.currentVlan = null;
+        dev.currentIface = normVlanIf;
+        dev.ifaceRange = new Array();
+        dev.mode = dev.interfaces[normVlanIf].isSub ? "config-subif" : "config-if";
+        updatePrompt();
+        return;
+      }
+    }
+
     if (lower.indexOf("name ") === 0) {
       var vName = trimmed.substring(5).trim();
       if (vName.length > 0 && vName.indexOf(" ") === -1) {
