@@ -3858,15 +3858,54 @@ function processCommand(rawInput) {
   }
 }
 
+function extractDeviceCommands(rawText) {
+  var curDev = getDevice();
+  var curId = (curDev && curDev.id ? curDev.id : "").toLowerCase();
+  var curHost = (curDev && curDev.hostname ? curDev.hostname : "").toLowerCase();
+  var lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  var segments = new Array();
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0) continue;
+    var pipeParts = line.split("|");
+    for (var p = 0; p < pipeParts.length; p++) {
+      var seg = pipeParts[p].trim();
+      if (seg) segments.push(seg);
+    }
+  }
+  var cleanLines = new Array();
+  for (var s = 0; s < segments.length; s++) {
+    var item = segments[s];
+    if (item.indexOf("then ") === 0) item = item.slice(5).trim();
+    var colonIdx = item.indexOf(":");
+    if (colonIdx > 0 && colonIdx < 45 && item.indexOf("ipv6") === -1) {
+      var prefix = item.slice(0, colonIdx).trim();
+      var target = (prefix.indexOf("On ") === 0 ? prefix.slice(3).trim() : prefix).toLowerCase();
+      var matchesCur = (curId && target.indexOf(curId) !== -1) || (curHost && target.indexOf(curHost) !== -1);
+      if (!matchesCur) continue;
+      item = item.slice(colonIdx + 1).trim();
+    }
+    var arrowParts = item.split("->");
+    for (var j = 0; j < arrowParts.length; j++) {
+      var cmd = arrowParts[j].trim();
+      if (cmd.indexOf("then ") === 0) cmd = cmd.slice(5).trim();
+      if (cmd) cleanLines.push(cmd);
+    }
+  }
+  return cleanLines;
+}
+
 cliInput.addEventListener("paste", function(e) {
   var clip = e.clipboardData || window.clipboardData;
   if (!clip) return;
   var text = clip.getData("text");
-  if (!text || (text.indexOf("\n") === -1 && text.indexOf("\r") === -1)) return;
+  if (!text) return;
+  var isHelperOrMulti = text.indexOf("\n") !== -1 || text.indexOf("\r") !== -1 || text.indexOf("->") !== -1 || text.indexOf("[EXACT COMMANDS]") !== -1;
+  if (!isHelperOrMulti) return;
   e.preventDefault();
-  var lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].trim();
+  var cmds = extractDeviceCommands(text);
+  for (var i = 0; i < cmds.length; i++) {
+    var line = cmds[i].trim();
     if (line.length > 0) {
       cliInput.value = line;
       var enterEvt = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true });
@@ -3874,6 +3913,7 @@ cliInput.addEventListener("paste", function(e) {
     }
   }
 });
+
 function autoCompleteCommand(dev, rawText) {
   var trimmed = rawText.replace(/^\s+/, "");
   if (!trimmed) return rawText;
