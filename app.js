@@ -5759,8 +5759,9 @@ function copyMissionHelperText() {
       item = item.slice(5).trim();
     }
     var colonIdx = item.indexOf(":");
-    if (item.indexOf("On ") === 0 && colonIdx > 0) {
-      var target = item.slice(3, colonIdx).trim().toLowerCase();
+    if (colonIdx > 0 && colonIdx < 45 && item.indexOf("ipv6") === -1) {
+      var prefix = item.slice(0, colonIdx).trim();
+      var target = (prefix.indexOf("On ") === 0 ? prefix.slice(3).trim() : prefix).toLowerCase();
       var matchesCur = (curId && target.indexOf(curId) !== -1) || (curHost && target.indexOf(curHost) !== -1);
       if (!matchesCur) continue;
       item = item.slice(colonIdx + 1).trim();
@@ -5793,6 +5794,7 @@ function copyMissionHelperText() {
     }
   }
 }
+
 
 
 
