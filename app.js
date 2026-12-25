@@ -3317,6 +3317,17 @@ function processCommand(rawInput) {
   }
 
   if (dev.mode === "dhcp-config") {
+    if (lower.indexOf("ip dhcp pool ") === 0 && dev.type === "router") {
+      var poolName = trimmed.substring(13).trim();
+      if (poolName.length > 0 && poolName.indexOf(" ") === -1) {
+        if (!dev.dhcp.pools[poolName]) {
+          dev.dhcp.pools[poolName] = { network: "", mask: "", defaultRouter: "", dnsServer: "" };
+        }
+        dev.dhcp.currentPool = poolName;
+        updatePrompt();
+        return;
+      }
+    }
     var pool = dev.dhcp.pools[dev.dhcp.currentPool];
     if (trimmed === "?") {
       printLine("  network <net> <mask>    Network number and mask");
@@ -3426,6 +3437,68 @@ function processCommand(rawInput) {
   }
 
   if (dev.mode === "config-if" || dev.mode === "config-subif" || dev.mode === "config-if-range") {
+    if (lower.indexOf("router ospf ") === 0 && dev.type === "router") {
+      var pidStr = trimmed.substring(12).trim();
+      var pid = parseInt(pidStr, 10);
+      if (!isNaN(pid) && pid >= 1 && pid <= 65535 && String(pid) === pidStr) {
+        dev.ospf.processId = pid;
+        dev.currentIface = null;
+        dev.ifaceRange = new Array();
+        dev.mode = "config-router";
+        updatePrompt();
+        return;
+      }
+    }
+    if (lower.indexOf("ip dhcp pool ") === 0 && dev.type === "router") {
+      var poolName = trimmed.substring(13).trim();
+      if (poolName.length > 0 && poolName.indexOf(" ") === -1) {
+        if (!dev.dhcp.pools[poolName]) {
+          dev.dhcp.pools[poolName] = { network: "", mask: "", defaultRouter: "", dnsServer: "" };
+        }
+        dev.dhcp.currentPool = poolName;
+        dev.currentIface = null;
+        dev.ifaceRange = new Array();
+        dev.mode = "dhcp-config";
+        updatePrompt();
+        return;
+      }
+    }
+    if (lower.indexOf("vlan ") === 0 && dev.type === "switch") {
+      var vNumStr = trimmed.substring(5).trim();
+      var vNum = parseInt(vNumStr, 10);
+      if (!isNaN(vNum) && vNum >= 1 && vNum <= 4094 && String(vNum) === vNumStr) {
+        if (vNum === 1 || (vNum >= 1002 && vNum <= 1005)) {
+          printLine("% Default VLAN " + vNum + " may not be modified.", "err-msg");
+          return;
+        }
+        if (!dev.vlans[vNumStr]) {
+          dev.vlans[vNumStr] = { id: vNum, name: "VLAN" + padVlanId(vNum), status: "active", protected: false };
+        }
+        dev.currentVlan = vNumStr;
+        dev.currentIface = null;
+        dev.ifaceRange = new Array();
+        dev.mode = "config-vlan";
+        updatePrompt();
+        return;
+      }
+    }
+    if (lower.indexOf("access-list ") === 0 && dev.type === "router") {
+      dev.currentIface = null;
+      dev.ifaceRange = new Array();
+      dev.mode = "config";
+      updatePrompt();
+      processCommand(trimmed);
+      return;
+    }
+    if ((lower.indexOf("ip route ") === 0 || lower.indexOf("ipv6 route ") === 0 || lower.indexOf("ip nat inside source ") === 0 || lower.indexOf("ipv6 unicast-routing") === 0) && dev.type === "router") {
+      dev.currentIface = null;
+      dev.ifaceRange = new Array();
+      dev.mode = "config";
+      updatePrompt();
+      processCommand(trimmed);
+      return;
+    }
+
     var targetList = dev.mode === "config-if-range" ? dev.ifaceRange : new Array(dev.currentIface);
 
     if (lower === "exit") {
@@ -6013,23 +6086,28 @@ var t = nextTask.label.toLowerCase();
     return;
   }
   if (currentMission === "ticket108") {
-    printLine("   Branch-RTR & Cloud-RTR: ipv6 unicast-routing -> assign ipv6 addresses and static routes -> test with ping", "sys-msg");
+    printLine("   On Branch-RTR: conf t -> ipv6 unicast-routing -> int gi0/0 -> ipv6 address 2001:db8:1::2/64 -> no shut -> int gi0/1 -> ipv6 address 2001:db8:ffff::1/64 -> no shut -> ipv6 route 2001:db8:2::/64 2001:db8:ffff::2 -> end", "sys-msg");
+    printLine("   On Cloud-RTR: conf t -> ipv6 unicast-routing -> int gi0/0 -> ipv6 address 2001:db8:ffff::2/64 -> no shut -> int gi0/1 -> ipv6 address 2001:db8:2::1/64 -> no shut -> ipv6 route 2001:db8:1::/64 2001:db8:ffff::1 -> end", "sys-msg");
+    printLine("   On Dev-PC1: ipconfig /ipv6 2001:db8:1::10/64 2001:db8:1::2", "sys-msg");
+    printLine("   On Cloud-App-Srv: ipconfig /ipv6 2001:db8:2::10/64 2001:db8:2::1", "sys-msg");
+    printLine("   On Dev-PC1: ping 2001:db8:2::10", "sys-msg");
     return;
   }
   if (currentMission === "ticket110") {
-    printLine("   Edge-FW-RTR: conf t -> access-list 110 permit tcp any host 172.16.40.10 eq www -> access-list 110 permit tcp any host 172.16.40.10 eq 443 -> access-list 110 deny ip 172.16.40.0 0.0.0.255 192.168.0.0 0.0.255.255 -> access-list 110 permit ip any any -> end", "sys-msg");
+    printLine("   On Edge-FW-RTR: conf t -> int gi0/0 -> no shut -> int gi0/0.10 -> encapsulation dot1Q 10 -> ip add 192.168.10.1 255.255.255.0 -> int gi0/0.20 -> encapsulation dot1Q 20 -> ip add 192.168.20.1 255.255.255.0 -> int gi0/0.40 -> encapsulation dot1Q 40 -> ip add 172.16.40.1 255.255.255.0 -> int gi0/1 -> ip add 209.165.200.226 255.255.255.252 -> no shut -> access-list 110 permit tcp any host 172.16.40.10 eq www -> access-list 110 permit tcp any host 172.16.40.10 eq 443 -> access-list 110 deny ip 172.16.40.0 0.0.0.255 192.168.0.0 0.0.255.255 -> access-list 110 permit ip any any -> int gi0/0.40 -> ip access-group 110 in -> exit -> access-list 1 permit 192.168.0.0 0.0.255.255 -> ip nat inside source list 1 interface gi0/1 overload -> int gi0/0.10 -> ip nat inside -> int gi0/0.20 -> ip nat inside -> int gi0/0.40 -> ip nat inside -> int gi0/1 -> ip nat outside -> end", "sys-msg");
     return;
   }
   if (currentMission === "ticket111") {
-    printLine("   HQ-Border-RTR: router ospf 1 -> network 10.0.0.0 0.255.255.255 area 0 -> default-information originate", "sys-msg");
+    printLine("   On HQ-Border-RTR: conf t -> router ospf 1 -> router-id 1.1.1.1 -> network 10.0.0.0 0.255.255.255 area 0 -> default-information originate -> end", "sys-msg");
+    printLine("   On Branch-Area10-RTR: conf t -> router ospf 1 -> router-id 2.2.2.2 -> network 10.0.0.0 0.255.255.255 area 0 -> network 10.10.10.0 0.0.0.255 area 10 -> end", "sys-msg");
     return;
   }
   if (currentMission === "ticket112") {
-    printLine("   Access-SW: conf t -> ip dhcp snooping -> ip dhcp snooping vlan 10 -> int gi0/1 -> ip dhcp snooping trust -> end", "sys-msg");
+    printLine("   On Access-SW: conf t -> ip dhcp snooping -> ip dhcp snooping vlan 10 -> int gi0/1 -> ip dhcp snooping trust -> ip arp inspection vlan 10 -> end", "sys-msg");
     return;
   }
   if (currentMission === "ticket113") {
-    printLine("   Core-RTR: conf t -> ip domain-name ccna.lab -> crypto key generate rsa -> username admin secret cisco123 -> line vty 0 4 -> transport input ssh -> login local -> ntp server 10.99.99.50 -> logging host 10.99.99.50 -> end", "sys-msg");
+    printLine("   On Core-RTR: conf t -> ip domain-name ccna.lab -> crypto key generate rsa -> username admin secret cisco123 -> line vty 0 4 -> transport input ssh -> login local -> ntp server 10.99.99.50 -> logging host 10.99.99.50 -> end", "sys-msg");
     return;
   }
   if (currentMission === "ticket109") {
