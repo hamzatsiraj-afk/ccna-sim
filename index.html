@@ -177,7 +177,10 @@
                     <div id="mission-helper-box" class="mission-helper-box hidden">
             <div class="helper-box-header">
               <span id="helper-box-title">PINNED COMMANDS</span>
-              <button class="helper-box-close" onclick="closeMissionHelper()" title="Close">×</button>
+              <div class="helper-box-actions">
+                <button id="helper-copy-btn" class="helper-box-copy" onclick="copyMissionHelperText()" title="Copy text">Copy</button>
+                <button class="helper-box-close" onclick="closeMissionHelper()" title="Close">×</button>
+              </div>
             </div>
             <div id="helper-box-body" class="helper-box-body"></div>
           </div>
