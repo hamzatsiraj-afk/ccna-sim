@@ -33,7 +33,7 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           python -c "import os; open('task_prompt.txt', 'w').write('You are an expert web developer working on the CCNA Lab Sim repository.\nSTRICT RULES:\n1. Keep app.js 100% ES5-compatible (var, function, new Array(), single/double quotes - NO backticks/template literals, NO arrow functions, NO let/const).\n2. Always bump the cache version number (e.g. v74 -> v75) in both index.html and sw.js whenever editing index.html, style.css, or app.js.\n3. Ensure node -c app.js passes with zero syntax errors.\n\nISSUE TITLE:\n' + os.environ['ISSUE_TITLE'] + '\n\nTASK DETAILS:\n' + os.environ['ISSUE_BODY'])"
-          aider --model gemini/gemini-2.5-flash --yes --no-git --message-file task_prompt.txt index.html style.css app.js sw.js README.md
+          aider --model gemini/gemini-3.5-flash-lite --edit-format diff --yes --no-git --message-file task_prompt.txt index.html app.js sw.js
           rm -f task_prompt.txt
 
       - name: Verify JS Syntax
