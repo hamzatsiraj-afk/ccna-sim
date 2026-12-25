@@ -6083,6 +6083,50 @@ var t = nextTask.label.toLowerCase();
     }
     return;
   }
+  if (currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5") {
+    if (t.indexOf("access ports") !== -1 || t.indexOf("uplinks") !== -1) {
+      printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int gi0/1 -> switchport mode access -> switchport access vlan 10 -> int gi0/2 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("gi0/0 and gi0/1") !== -1) {
+      printLine("   On R1: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 192.168.20.1 255.255.255.0 -> no shut -> end", "sys-msg");
+      return;
+    }
+    if (currentMission === "mission3") {
+      if (t.indexOf("ospfv2") !== -1 || t.indexOf("router-id") !== -1 || t.indexOf("area 0") !== -1) {
+        printLine("   On R1: en -> conf t -> router ospf 1 -> router-id 1.1.1.1 -> network 192.168.10.0 0.0.0.255 area 0 -> network 192.168.20.0 0.0.0.255 area 0 -> end", "sys-msg");
+        return;
+      }
+      printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1", "sys-msg");
+      printLine("   On PC2: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1", "sys-msg");
+      printLine("   On PC1: ping 192.168.20.10", "sys-msg");
+      return;
+    }
+    if (currentMission === "mission4") {
+      if (t.indexOf("exclude") !== -1) {
+        printLine("   On R1: en -> conf t -> ip dhcp excluded-address 192.168.10.1 -> ip dhcp excluded-address 192.168.20.1 -> end", "sys-msg");
+        return;
+      }
+      if (t.indexOf("pool") !== -1) {
+        printLine("   On R1: en -> conf t -> ip dhcp pool VLAN10 -> network 192.168.10.0 255.255.255.0 -> default-router 192.168.10.1 -> ip dhcp pool VLAN20 -> network 192.168.20.0 255.255.255.0 -> default-router 192.168.20.1 -> end", "sys-msg");
+        return;
+      }
+      printLine("   On PC1: ipconfig /renew", "sys-msg");
+      printLine("   On PC2: ipconfig /renew", "sys-msg");
+      printLine("   On PC1: ping 192.168.20.10", "sys-msg");
+      return;
+    }
+    if (currentMission === "mission5") {
+      if (t.indexOf("acl") !== -1 || t.indexOf("access-group") !== -1) {
+        printLine("   On R1: en -> conf t -> access-list 10 deny 192.168.10.0 0.0.0.255 -> access-list 10 permit any -> int gi0/1 -> ip access-group 10 out -> end", "sys-msg");
+        return;
+      }
+      printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1", "sys-msg");
+      printLine("   On PC2: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1", "sys-msg");
+      printLine("   On PC1: ping 192.168.20.10", "sys-msg");
+      return;
+    }
+  }
 
   if (t.indexOf("vlan") !== -1 && t.indexOf("assign") === -1 && t.indexOf("trunk") === -1 && t.indexOf("native") === -1) {
     printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> end", "sys-msg");
