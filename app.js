@@ -734,6 +734,50 @@ function handleNodeClick(devId) {
 
 function autoWireLab() {
   links = new Array();
+  if (currentMission === "ticket110") {
+    links.push({ devA: "Staff-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Guest-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "DMZ-Web-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
+    links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Edge-FW-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    links.push({ devA: "Edge-FW-RTR", portA: "GigabitEthernet0/1", devB: "ISP-Client", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #110: Staff, Guest, DMZ Web -> Core-SW -> Edge-FW-RTR <-> ISP-Client";
+    evaluateMission();
+    return;
+  }
+  if (currentMission === "ticket111") {
+    links.push({ devA: "Cloud-ISP-Srv", portA: "FastEthernet0", devB: "HQ-Border-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
+    links.push({ devA: "HQ-Border-RTR", portA: "GigabitEthernet0/1", devB: "Branch-Area10-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
+    links.push({ devA: "Branch-Area10-RTR", portA: "GigabitEthernet0/1", devB: "Area10-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-User-PC", portA: "FastEthernet0", devB: "Area10-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #111: Cloud <-> HQ-Border <-> Branch-RTR -> Area10-SW -> Branch-User-PC";
+    evaluateMission();
+    return;
+  }
+  if (currentMission === "ticket112") {
+    links.push({ devA: "Dist-RTR", portA: "GigabitEthernet0/0", devB: "Access-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "HR-PC1", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "HR-PC2", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
+    links.push({ devA: "Rogue-PC", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #112: Dist-RTR -> Access-SW -> HR-PC1, HR-PC2, Rogue-PC";
+    evaluateMission();
+    return;
+  }
+  if (currentMission === "ticket113") {
+    links.push({ devA: "Admin-PC", portA: "FastEthernet0", devB: "Mgmt-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Syslog-NTP-Srv", portA: "FastEthernet0", devB: "Mgmt-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
+    links.push({ devA: "Mgmt-SW", portA: "GigabitEthernet0/1", devB: "Core-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #113: Admin-PC & Syslog-NTP-Srv -> Mgmt-SW -> Core-RTR";
+    evaluateMission();
+    return;
+  }
   if (currentMission === "ticket106") {
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/1", devB: "Dist-SW2", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Dist-SW2", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
@@ -4018,6 +4062,42 @@ function setupTopologyForMission(missionId) {
       "Cloud-App-Srv": createPCState("Cloud-App-Srv", "Cloud-App-Srv", "Cloud App (IPv6)", 64, 192, true)
     };
     activeDeviceId = "Branch-RTR";
+  } else if (missionId === "ticket110") {
+    devices = {
+      "Edge-FW-RTR": createRouterState("Edge-FW-RTR", "Edge-FW-RTR", "Firewall Router", 44, 4),
+      "Core-SW": createSwitchState("Core-SW", "Core-SW", "Core Switch", 44, 96),
+      "Staff-PC": createPCState("Staff-PC", "Staff-PC", "Staff (VLAN 10)", 10, 184, false),
+      "Guest-PC": createPCState("Guest-PC", "Guest-PC", "Guest (VLAN 20)", 37, 184, false),
+      "DMZ-Web-Srv": createPCState("DMZ-Web-Srv", "DMZ-Web-Srv", "DMZ Web (VLAN 40)", 64, 184, true),
+      "ISP-Client": createPCState("ISP-Client", "ISP-Client", "ISP Client (.225)", 76, 4, true)
+    };
+    activeDeviceId = "Edge-FW-RTR";
+  } else if (missionId === "ticket111") {
+    devices = {
+      "HQ-Border-RTR": createRouterState("HQ-Border-RTR", "HQ-Border-RTR", "HQ Border RTR", 32, 20),
+      "Branch-Area10-RTR": createRouterState("Branch-Area10-RTR", "Branch-Area10-RTR", "Branch OSPF RTR", 68, 20),
+      "Area10-SW": createSwitchState("Area10-SW", "Area10-SW", "Branch Access SW", 68, 130),
+      "Branch-User-PC": createPCState("Branch-User-PC", "Branch-User-PC", "Branch PC (.10)", 68, 250, false),
+      "Cloud-ISP-Srv": createPCState("Cloud-ISP-Srv", "Cloud-ISP-Srv", "Cloud Gateway (8.8.8.8)", 14, 20, true)
+    };
+    activeDeviceId = "HQ-Border-RTR";
+  } else if (missionId === "ticket112") {
+    devices = {
+      "Dist-RTR": createRouterState("Dist-RTR", "Dist-RTR", "DHCP Server RTR", 44, 4),
+      "Access-SW": createSwitchState("Access-SW", "Access-SW", "Secure Access SW", 44, 96),
+      "HR-PC1": createPCState("HR-PC1", "HR-PC1", "HR Host 1 (V10)", 15, 184, false),
+      "HR-PC2": createPCState("HR-PC2", "HR-PC2", "HR Host 2 (V10)", 44, 184, false),
+      "Rogue-PC": createPCState("Rogue-PC", "Rogue-PC", "Rogue DHCP PC", 73, 184, false)
+    };
+    activeDeviceId = "Access-SW";
+  } else if (missionId === "ticket113") {
+    devices = {
+      "Core-RTR": createRouterState("Core-RTR", "Core-RTR", "Core Hardened RTR", 36, 30),
+      "Mgmt-SW": createSwitchState("Mgmt-SW", "Mgmt-SW", "Mgmt Switch", 64, 30),
+      "Admin-PC": createPCState("Admin-PC", "Admin-PC", "Admin Workstation", 24, 190, false),
+      "Syslog-NTP-Srv": createPCState("Syslog-NTP-Srv", "Syslog-NTP-Srv", "Syslog & NTP Srv", 76, 190, true)
+    };
+    activeDeviceId = "Core-RTR";
   } else if (missionId === "ticket109") {
     var hq109 = createRouterState("HQ-RTR", "HQ-RTR", "HQ Router (ROAS)", 44, 16);
     var fl2Sw = createSwitchState("Floor2-SW", "Floor2-SW", "Floor 2 Switch", 44, 118);
@@ -4260,6 +4340,30 @@ function switchMission(missionId) {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #107";
     if (titleEl) titleEl.textContent = "ISP Gateway Failover: HSRP Redundancy";
     if (storyEl) storyEl.textContent = "TICKET: 'Eliminate the single point of failure! Configure HSRP Group 1 with VIP 192.168.10.254 on R1-Active (priority 110, preempt) and R2-Standby (priority 100), connect Cloud-Srv (10.50.0.10/24) on VLAN 50, and verify Finance-PC reaches Cloud-Srv even if R1-Active goes down!'";
+  } else if (currentMission === "ticket108") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #108";
+    if (titleEl) titleEl.textContent = "Cloud Branch Migration: IPv6 Dual-Stack";
+    if (storyEl) storyEl.textContent = "TICKET: 'Enable ipv6 unicast-routing on Branch-RTR & Cloud-RTR, assign IPv6 addresses (2001:db8:1::/64, 2001:db8:ffff::/64, 2001:db8:2::/64), add static IPv6 routes, configure Dev-PC1 & Cloud-App-Srv, and verify IPv6 ping across the WAN!'";
+  } else if (currentMission === "ticket110") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #110";
+    if (titleEl) titleEl.textContent = "Branch Firewall & DMZ Isolation";
+    if (storyEl) storyEl.textContent = "TICKET: 'Protect internal hosts while allowing external web traffic. Configure Extended ACL 110 on Edge-FW-RTR to permit TCP HTTP/HTTPS to DMZ-Web-Srv (172.16.40.10) and block DMZ-to-Internal (192.168.0.0/16) traffic, plus PAT overload on Gi0/1.'";
+  } else if (currentMission === "ticket111") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #111";
+    if (titleEl) titleEl.textContent = "Multi-Area OSPF & Default Route Injection";
+    if (storyEl) storyEl.textContent = "TICKET: 'Connect Branch-Area10-RTR to HQ-Border-RTR and Cloud-ISP-Srv (8.8.8.8). Configure OSPF Area 0 on the WAN link, Area 10 on the branch LAN, and 'default-information originate' on HQ-Border-RTR so Branch-User-PC pings 8.8.8.8.'";
+  } else if (currentMission === "ticket112") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #112";
+    if (titleEl) titleEl.textContent = "Layer-2 DHCP Snooping & ARP Inspection";
+    if (storyEl) storyEl.textContent = "TICKET: 'Secure the branch switch against rogue DHCP servers and ARP spoofing! Enable ip dhcp snooping on VLAN 10, trust the uplink port to Dist-RTR, set rate limits on access ports, and enable ip arp inspection on VLAN 10.'";
+  } else if (currentMission === "ticket113") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #113";
+    if (titleEl) titleEl.textContent = "SSH, NTP & Syslog Device Hardening";
+    if (storyEl) storyEl.textContent = "TICKET: 'Harden Core-RTR to enterprise security standards: set domain name ccna.lab, generate RSA keys, configure local admin credentials, mandate SSH transport on VTY lines, and point NTP & Syslog to 10.99.99.50.'";
+  } else if (currentMission === "ticket109") {
+    if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #109";
+    if (titleEl) titleEl.textContent = "Broken Network Detective: Troubleshooting Mode";
+    if (storyEl) storyEl.textContent = "OUTAGE: 'Nobody on Floor 2 can reach Print-Srv (192.168.30.10)! Run show commands (sh int trunk, sh ip int br, sh vlan br, sh run) to find and fix ALL 3 hidden faults on Floor2-SW and HQ-RTR, then confirm User-PC1 & User-PC2 ping Print-Srv.'";
   } else if (currentMission === "ticket108") {
     if (tagEl) tagEl.textContent = "CAREER P1 • TICKET #108";
     if (titleEl) titleEl.textContent = "Cloud Branch Migration: IPv6 Dual-Stack";
@@ -4728,6 +4832,62 @@ function getMissionTasks() {
       { label: "1. Wire Dev-PC1 <-> Branch-RTR <-> Cloud-RTR <-> Cloud-App-Srv", done: t108Wired },
       { label: "2. Enable 'ipv6 unicast-routing' and assign IPv6 addresses on routers & hosts", done: t108Routing },
       { label: "3. Verify IPv6 ping from Dev-PC1 to Cloud-App-Srv", done: t108Ping }
+    );
+  } else if (currentMission === "ticket110") {
+    var fw = devices["Edge-FW-RTR"];
+    var sw = devices["Core-SW"];
+    var staff = devices["Staff-PC"].interfaces["FastEthernet0"];
+    var dmz = devices["DMZ-Web-Srv"].interfaces["FastEthernet0"];
+
+    var t110Wired = Boolean(getLinkForPort("Staff-PC", "FastEthernet0") && getLinkForPort("DMZ-Web-Srv", "FastEthernet0") && getLinkForPort("Edge-FW-RTR", "GigabitEthernet0/1"));
+    var t110Ip = Boolean(staff.ip === "192.168.10.10" && dmz.ip === "172.16.40.10" && fw.interfaces["GigabitEthernet0/1"].ip === "209.165.200.226");
+    var hasAcl110 = fw.acls && fw.acls["110"] && fw.acls["110"].length > 0;
+    var t110Ping = Boolean(t110Wired && t110Ip && hasAcl110 && canReachTarget("Staff-PC", "172.16.40.10").ok);
+
+    return new Array(
+      { label: "1. Wire Staff-PC, Guest-PC, DMZ-Web-Srv -> Core-SW -> Edge-FW-RTR <-> ISP-Client", done: t110Wired },
+      { label: "2. Configure VLAN interfaces & IP addresses on Core-SW and Edge-FW-RTR", done: t110Ip },
+      { label: "3. Configure Extended ACL 110 to permit HTTP/HTTPS to DMZ and block DMZ-to-Internal", done: Boolean(hasAcl110) },
+      { label: "4. Verify Staff-PC can reach DMZ-Web-Srv (172.16.40.10)", done: t110Ping }
+    );
+  } else if (currentMission === "ticket111") {
+    var hq = devices["HQ-Border-RTR"];
+    var br = devices["Branch-Area10-RTR"];
+    var pc = devices["Branch-User-PC"].interfaces["FastEthernet0"];
+
+    var t111Wired = Boolean(getLinkForPort("Cloud-ISP-Srv", "FastEthernet0") && getLinkForPort("HQ-Border-RTR", "GigabitEthernet0/1") && getLinkForPort("Branch-User-PC", "FastEthernet0"));
+    var t111Ospf = Boolean(hq && hq.ospf && hq.ospf.processId && br && br.ospf && br.ospf.processId);
+    var t111Ping = Boolean(t111Wired && t111Ospf && pc.ip === "10.10.10.10" && canReachTarget("Branch-User-PC", "8.8.8.8").ok);
+
+    return new Array(
+      { label: "1. Wire Cloud-ISP-Srv <-> HQ-Border-RTR <-> Branch-Area10-RTR -> Area10-SW -> Branch-User-PC", done: t111Wired },
+      { label: "2. Configure OSPF Area 0 (WAN) and Area 10 (Branch LAN) plus default-information originate", done: t111Ospf },
+      { label: "3. Verify Branch-User-PC can ping 8.8.8.8 across OSPF WAN", done: t111Ping }
+    );
+  } else if (currentMission === "ticket112") {
+    var sw = devices["Access-SW"];
+    var pc = devices["HR-PC1"].interfaces["FastEthernet0"];
+
+    var t112Wired = Boolean(getLinkForPort("Dist-RTR", "GigabitEthernet0/0") && getLinkForPort("HR-PC1", "FastEthernet0"));
+    var t112Snoop = Boolean(sw && sw.dhcpSnooping && sw.dhcpSnooping.enabled);
+    var t112Lease = Boolean(pc.ip && pc.ip.indexOf("192.168.10.") === 0);
+
+    return new Array(
+      { label: "1. Wire Dist-RTR -> Access-SW -> HR-PC1, HR-PC2, Rogue-PC", done: t112Wired },
+      { label: "2. Configure 'ip dhcp snooping' on VLAN 10 and trust uplink port to Dist-RTR", done: t112Snoop },
+      { label: "3. Enable 'ip arp inspection vlan 10' and verify DHCP lease on HR-PC1", done: Boolean(t112Lease && t112Snoop) }
+    );
+  } else if (currentMission === "ticket113") {
+    var rtr = devices["Core-RTR"];
+    var admin = devices["Admin-PC"].interfaces["FastEthernet0"];
+
+    var t113Wired = Boolean(getLinkForPort("Admin-PC", "FastEthernet0") && getLinkForPort("Syslog-NTP-Srv", "FastEthernet0") && getLinkForPort("Core-RTR", "GigabitEthernet0/0"));
+    var t113Harden = Boolean(rtr && rtr.sshEnabled && rtr.ntpServer === "10.99.99.50" && rtr.syslogHost === "10.99.99.50");
+
+    return new Array(
+      { label: "1. Wire Admin-PC & Syslog-NTP-Srv -> Mgmt-SW -> Core-RTR", done: t113Wired },
+      { label: "2. Configure domain-name, RSA keys, local admin user, SSH transport on VTY lines", done: t113Harden },
+      { label: "3. Configure NTP server and Syslog logging host pointing to 10.99.99.50", done: t113Harden }
     );
   } else if (currentMission === "ticket109") {
     var sw = devices["Floor2-SW"];
@@ -5726,6 +5886,22 @@ var t = nextTask.label.toLowerCase();
     printLine("   Branch-RTR & Cloud-RTR: ipv6 unicast-routing -> assign ipv6 addresses and static routes -> test with ping", "sys-msg");
     return;
   }
+  if (currentMission === "ticket110") {
+    printLine("   Edge-FW-RTR: conf t -> access-list 110 permit tcp any host 172.16.40.10 eq www -> access-list 110 permit tcp any host 172.16.40.10 eq 443 -> access-list 110 deny ip 172.16.40.0 0.0.0.255 192.168.0.0 0.0.255.255 -> access-list 110 permit ip any any -> end", "sys-msg");
+    return;
+  }
+  if (currentMission === "ticket111") {
+    printLine("   HQ-Border-RTR: router ospf 1 -> network 10.0.0.0 0.255.255.255 area 0 -> default-information originate", "sys-msg");
+    return;
+  }
+  if (currentMission === "ticket112") {
+    printLine("   Access-SW: conf t -> ip dhcp snooping -> ip dhcp snooping vlan 10 -> int gi0/1 -> ip dhcp snooping trust -> end", "sys-msg");
+    return;
+  }
+  if (currentMission === "ticket113") {
+    printLine("   Core-RTR: conf t -> ip domain-name ccna.lab -> crypto key generate rsa -> username admin secret cisco123 -> line vty 0 4 -> transport input ssh -> login local -> ntp server 10.99.99.50 -> logging host 10.99.99.50 -> end", "sys-msg");
+    return;
+  }
   if (currentMission === "ticket109") {
     if (t.indexOf("native vlan") !== -1) {
       printLine("   Floor2-SW: conf t -> int gi0/1 -> switchport trunk native vlan 1 -> end", "sys-msg");
@@ -6011,7 +6187,26 @@ var ccnaQuizBank = new Array(
   { q: "Which LACP EtherChannel mode actively initiates negotiation with the remote switch?", opts: new Array("on", "desirable", "passive", "active"), ans: 3, exp: "LACP uses active (initiates) and passive (listens). Desirable/auto belong to Cisco PAgP." },
   { q: "What wildcard mask matches a single /32 host IP address in a Cisco ACL?", opts: new Array("255.255.255.255", "0.0.0.255", "0.0.0.0", "255.255.255.0"), ans: 2, exp: "Wildcard mask 0.0.0.0 requires all 32 bits to match exactly (equivalent to the 'host' keyword)." },
   { q: "Which DHCP message is sent first by a client to locate available DHCP servers?", opts: new Array("DHCP Offer", "DHCP Request", "DHCP Discover", "DHCP Ack"), ans: 2, exp: "DORA sequence: Discover (client broadcast) -> Offer -> Request -> Acknowledge." },
-  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, exp: "Global configuration command 'ipv6 unicast-routing' enables IPv6 routing between interfaces." }
+  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, exp: "Global configuration command 'ipv6 unicast-routing' enables IPv6 routing between interfaces." },
+  { q: "What is the wildcard mask for a /28 subnet?", opts: new Array("0.0.0.15", "0.0.0.31", "0.0.0.7", "255.255.255.240"), ans: 0, exp: "A /28 subnet has 4 host bits, giving a wildcard mask of 0.0.0.15 (2^4 - 1)." },
+  { q: "In OSPF, what state comes immediately after the 2-Way state on a broadcast network?", opts: new Array("ExStart", "Init", "Loading", "Full"), ans: 0, exp: "After establishing bidirectional 2-Way communication, OSPF routers transition to ExStart to negotiate master/slave." },
+  { q: "Which OSPF router type generates Type 3 Summary LSAs between different areas?", opts: new Array("Internal Router", "Area Border Router (ABR)", "Autonomous System Boundary Router (ASBR)", "Designated Router (DR)"), ans: 1, exp: "An ABR connects Area 0 to non-backbone areas and translates routing info using Type 3 Summary LSAs." },
+  { q: "What is the IEEE standard for Rapid Spanning Tree Protocol (RSTP)?", opts: new Array("802.1D", "802.1Q", "802.1W", "802.1X"), ans: 2, exp: "IEEE 802.1W defines RSTP for faster convergence times compared to classic 802.1D STP." },
+  { q: "Which feature blocks unauthorized BPDUs on edge ports to prevent topology loops?", opts: new Array("BPDU Guard", "PortFast", "Root Guard", "Loop Guard"), ans: 0, exp: "BPDU Guard shuts down an edge port immediately if any BPDU is received." },
+  { q: "What port does CAPWAP use for control traffic between a WLC and lightweight access points?", opts: new Array("UDP 5246", "UDP 5247", "TCP 443", "TCP 12233"), ans: 0, exp: "CAPWAP uses UDP port 5246 for control packets and UDP port 5247 for data tunnels." },
+  { q: "What is the multicast address used by OSPF routers for all-SPFRouters?", opts: new Array("224.0.0.5", "224.0.0.6", "224.0.0.9", "239.255.255.250"), ans: 0, exp: "224.0.0.5 is destined for all OSPF routers, while 224.0.0.6 is destined only for DR/BDRs." },
+  { q: "Which IPv6 address type is automatically configured using EUI-64 based on the MAC address?", opts: new Array("Global Unicast", "Unique Local", "Link-Local", "Anycast"), ans: 2, exp: "EUI-64 inserts ff:fe into the middle of the MAC address to form an fe80::/10 link-local address." },
+  { q: "What protocol is used by Cisco DNA Center / Catalyst Center for programmatic controller integration?", opts: new Array("SNMP", "REST APIs over HTTPS", "Telnet", "TFTP"), ans: 1, exp: "Cisco intent-based controllers expose comprehensive REST APIs over HTTPS returning JSON/XML." },
+  { q: "In JSON syntax, what enclosing character denotes an array of items?", opts: new Array("Curly braces {}", "Square brackets []", "Parentheses ()", "Angle brackets <>"), ans: 1, exp: "Square brackets [] represent ordered arrays in JSON, while curly braces {} represent objects." },
+  { q: "What is the administrative distance of static routes pointing to an exit interface?", opts: new Array("0", "1", "90", "110"), ans: 1, exp: "Default static routes have an administrative distance of 1." },
+  { q: "Which command verifies dynamic Layer 2 DHCP snooping bindings on a switch?", opts: new Array("show ip dhcp snooping binding", "show ip dhcp binding", "show mac address-table", "show port-security"), ans: 0, exp: "Command 'show ip dhcp snooping binding' displays client MAC, IP, lease time, and trust status." },
+  { q: "What is the default TCP port for secure shell (SSH) remote management?", opts: new Array("TCP 23", "TCP 80", "TCP 443", "TCP 22"), ans: 3, exp: "SSH operates on TCP port 22 by default (replacing plaintext Telnet on port 23)." },
+  { q: "Which Cisco IOS command generates an RSA crypto key pair required for SSH?", opts: new Array("crypto key generate rsa", "ip ssh secure", "security rsa generate", "ssl key create"), ans: 0, exp: "'crypto key generate rsa' creates the public/private keys needed to enable SSH server sessions." },
+  { q: "What type of wireless authentication uses 802.1X and a RADIUS server for enterprise security?", opts: new Array("WPA2-PSK", "WPA3-Personal", "WPA2/WPA3 Enterprise", "Open Authentication"), ans: 2, exp: "WPA2/WPA3 Enterprise requires 802.1X client authentication against a backend RADIUS/ISE server." },
+  { q: "Which Spanning Tree port role is selected on a non-root switch for the path with the lowest root path cost?", opts: new Array("Designated Port", "Root Port", "Alternate Port", "Disabled Port"), ans: 1, exp: "The Root Port is the switch's single best path towards the root bridge." },
+  { q: "What IPv4 prefix length corresponds to a subnet mask of 255.255.255.192?", opts: new Array("/24", " /25", "/26", "/27"), ans: 2, exp: "255.255.255.192 has 26 network bits turned on (/26)." },
+  { q: "Which wireless WLAN architecture utilizes centralized controllers to manage thin access points?", opts: new Array("Autonomous APs", "Controller-Based (Capwap / WLC)", "Ad-hoc Mesh", "Bridge Mode"), ans: 1, exp: "Unified WLAN architectures use wireless LAN controllers (WLC) to manage lightweight APs centrally." },
+  { q: "What Syslog severity level corresponds to Debugging messages?", opts: new Array("Level 0", "Level 3", "Level 4", "Level 7"), ans: 3, exp: "Syslog severity levels range from 0 (Emergencies) up to 7 (Debugging)." }
 );
 
 function formatSlaClock(sec) {
