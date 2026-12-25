@@ -5707,6 +5707,31 @@ function closeMissionHelper() {
   var box = document.getElementById("mission-helper-box");
   if (box) box.classList.add("hidden");
 }
+function copyMissionHelperText() {
+  var bodyEl = document.getElementById("helper-box-body");
+  var btnEl = document.getElementById("helper-copy-btn");
+  if (!bodyEl) return;
+  var text = bodyEl.textContent || "";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      if (btnEl) {
+        btnEl.textContent = "Copied!";
+        setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
+      }
+    });
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (btnEl) {
+      btnEl.textContent = "Copied!";
+      setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
+    }
+  }
+}
 
 function showPinnedHelper(modeTitle, runPrintFn) {
   var box = document.getElementById("mission-helper-box");
