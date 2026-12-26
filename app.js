@@ -6251,15 +6251,16 @@ var t = nextTask.label.toLowerCase();
       printLine("   On R1: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 209.165.200.225 255.255.255.252 -> no shut -> end", "sys-msg");
       printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1", "sys-msg");
       printLine("   On PC2: ipconfig 209.165.200.226 255.255.255.252 209.165.200.225", "sys-msg");
-    } else if (t.indexOf("ip nat inside") !== -1) {
-      printLine("   On R1: en -> conf t -> int gi0/0 -> ip nat inside -> int gi0/1 -> ip nat outside -> end", "sys-msg");
     } else if (t.indexOf("overload") !== -1) {
       printLine("   On R1: en -> conf t -> access-list 1 permit 192.168.10.0 0.0.0.255 -> ip nat inside source list 1 interface gi0/1 overload -> end", "sys-msg");
+    } else if (t.indexOf("ip nat inside") !== -1) {
+      printLine("   On R1: en -> conf t -> int gi0/0 -> ip nat inside -> int gi0/1 -> ip nat outside -> end", "sys-msg");
     } else {
       printLine("   On PC1: ping 209.165.200.226", "sys-msg");
     }
     return;
   }
+
 
   if (currentMission === "mission7") {
     if (t.indexOf("access ports") !== -1) {
