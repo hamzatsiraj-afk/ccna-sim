@@ -20,3 +20,4 @@ An interactive, browser-based **Cisco IOS CLI & Enterprise Network Topology Simu
 ---
 
 > **Disclaimer:** CCNA Lab Sim is an independent, non-commercial educational study project and is not affiliated with, endorsed by, or sponsored by Cisco Systems, Inc. Cisco and CCNA are registered trademarks of Cisco Systems, Inc.
+**Copyright © 2026 Hamza T. Siraj. All rights reserved.**
