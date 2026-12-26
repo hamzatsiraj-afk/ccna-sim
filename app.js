@@ -5840,6 +5840,28 @@ function showPinnedHelper(modeTitle, runPrintFn) {
   box.classList.remove("hidden");
 }
 
+function showConceptGuide() {
+  activeHelperMode = "concept";
+  showPinnedHelper("[CONCEPT GUIDE] Why & How It Works", runConceptGuideLogic);
+}
+
+function runConceptGuideLogic() {
+  printLine("[CONCEPT GUIDE] CCNA 200-301 Study Guide (" + currentMission.toUpperCase() + ")", "sys-msg");
+  if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
+    printLine("1. Why We Use It: VLANs segment Layer 2 broadcast domains for security and performance. Inter-VLAN routing allows separate subnets to communicate.", "sys-msg");
+    printLine("2. How Packets Flow: Frames are tagged with 802.1Q identifiers across trunk links, allowing the router subinterfaces to route packets between VLANs.", "sys-msg");
+    printLine("3. CCNA Exam Tip: Always remember 'no shutdown' on the physical parent interface before enabling subinterfaces.", "sys-msg");
+  } else if (currentMission === "ticket106") {
+    printLine("1. Why We Use It: EtherChannel (LACP) bundles multiple physical links into a single logical high-bandwidth channel for redundancy.", "sys-msg");
+    printLine("2. How Packets Flow: LACP control frames negotiate port states. Traffic is dynamically hashed across available links in the bundle.", "sys-msg");
+    printLine("3. CCNA Exam Tip: Both neighboring switches must use compatible LACP modes (active/active or active/passive).", "sys-msg");
+  } else {
+    printLine("1. Why We Use It: Enterprise networking standard protocol configured for CCNA 200-301 proficiency.", "sys-msg");
+    printLine("2. How Packets Flow: Encapsulated frames and packets traverse devices according to forwarding tables, routing protocols, and security rules.", "sys-msg");
+    printLine("3. CCNA Exam Tip: Verify operation using IOS 'show' commands and test connectivity with 'ping'.", "sys-msg");
+  }
+}
+
 function showSmartHint() {
   activeHelperMode = "hint";
   showPinnedHelper("SMART HINT (STAYS VISIBLE)", runSmartHintLogic);
