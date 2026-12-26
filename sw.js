@@ -1,9 +1,9 @@
-var CACHE_NAME = "ccna-sim-cache-v89";
+var CACHE_NAME = "ccna-sim-cache-v90";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=89",
-  "./app.js?v=89",
+  "./style.css?v=90",
+  "./app.js?v=90",
   "./manifest.json"
 ];
 

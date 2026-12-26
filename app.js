@@ -6204,8 +6204,11 @@ var t = nextTask.label.toLowerCase();
     }
     if (t.indexOf("gi0/0 and gi0/1") !== -1 || t.indexOf("r1 interfaces") !== -1) {
       printLine("   On R1: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 192.168.20.1 255.255.255.0 -> no shut -> end", "sys-msg");
+      printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1", "sys-msg");
+      printLine("   On PC2: ipconfig 192.168.20.10 255.255.255.0 192.168.20.1", "sys-msg");
       return;
     }
+
     if (currentMission === "mission3") {
       if (t.indexOf("ospfv2") !== -1 || t.indexOf("router-id") !== -1 || t.indexOf("area 0") !== -1) {
         printLine("   On R1: en -> conf t -> router ospf 1 -> router-id 1.1.1.1 -> network 192.168.10.0 0.0.0.255 area 0 -> network 192.168.20.0 0.0.0.255 area 0 -> end", "sys-msg");
