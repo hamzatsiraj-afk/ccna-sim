@@ -6202,7 +6202,7 @@ var t = nextTask.label.toLowerCase();
       printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int gi0/1 -> switchport mode access -> switchport access vlan 10 -> int gi0/2 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
       return;
     }
-    if (t.indexOf("gi0/0 and gi0/1") !== -1) {
+    if (t.indexOf("gi0/0 and gi0/1") !== -1 || t.indexOf("r1 interfaces") !== -1) {
       printLine("   On R1: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 192.168.20.1 255.255.255.0 -> no shut -> end", "sys-msg");
       return;
     }
