@@ -17,3 +17,6 @@ An interactive, browser-based **Cisco IOS CLI & Enterprise Network Topology Simu
 - **Live "NetOps Incident Feed":** Context-aware workplace updates from *Sara (Office Manager)*, *Marcus (Senior Network Architect)*, *Elena (SecOps Lead)*, and *Alex (Junior Helpdesk Tech)* as lab objectives progress.
 - **Visual Topology & 1U Hardware Faceplate:** Live STP `FWD`/`BLK` port badges, VLAN color-coded device rings, hover/tap device status tooltips, and an interactive **1U Physical Rack Faceplate** with real-time RJ45 link LEDs.
 - **Exam Readiness & Gamified Progression:** Persistent **NetOps Career Rank & XP** (`Helpdesk Tier 1` → `Senior CCNA Architect`), optional **P1 Outage SLA Countdown Timer**, built-in **CCNA 200-301 Flash Quiz**, printable **NetOps Certificate of Completion**, and **NOC Dark / Daylight Study** themes.
+---
+
+> **Disclaimer:** CCNA Lab Sim is an independent, non-commercial educational study project and is not affiliated with, endorsed by, or sponsored by Cisco Systems, Inc. Cisco and CCNA are registered trademarks of Cisco Systems, Inc.
