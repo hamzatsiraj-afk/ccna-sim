@@ -5846,19 +5846,196 @@ function showConceptGuide() {
 }
 
 function runConceptGuideLogic() {
-  printLine("[CONCEPT GUIDE] CCNA 200-301 Study Guide (" + currentMission.toUpperCase() + ")", "sys-msg");
+  printLine("[SUPER EASY STUDY GUIDE] Lab: " + currentMission.toUpperCase(), "sys-msg");
   if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
-    printLine("1. Why We Use It: VLANs segment Layer 2 broadcast domains for security and performance. Inter-VLAN routing allows separate subnets to communicate.", "sys-msg");
-    printLine("2. How Packets Flow: Frames are tagged with 802.1Q identifiers across trunk links, allowing the router subinterfaces to route packets between VLANs.", "sys-msg");
-    printLine("3. CCNA Exam Tip: Always remember 'no shutdown' on the physical parent interface before enabling subinterfaces.", "sys-msg");
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Imagine an office building where Sales and Engineering are on the same floor but shouldn't peek at each other's desks. VLANs act like locked walls, and the Router is the front reception door letting them talk safely.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Create VLANs on the switch so computers are put into separate groups.", "sys-msg");
+    printLine("   - Step 2: Turn the switch-to-router cable into a 'trunk' highway carrying colored tags for each VLAN.", "sys-msg");
+    printLine("   - Step 3: Create router subinterfaces (.10, .20) acting as virtual gateways for each VLAN.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Always type 'no shutdown' on the main physical router interface before turning on its subinterfaces!", "sys-msg");
+  } else if (currentMission === "mission3") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Instead of manually writing road maps for every router, OSPF is like a friendly GPS system that automatically talks to neighbor routers and finds the absolute fastest path.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Turn on OSPF on the router using a process number.", "sys-msg");
+    printLine("   - Step 2: Tell the router which local subnet networks to share with the neighborhood.", "sys-msg");
+    printLine("   - Step 3: Routers exchange hello packets, become neighbors, and build a shared routing table.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Remember to use wildcard masks (like 0.0.0.255) instead of subnet masks when advertising OSPF networks.", "sys-msg");
+  } else if (currentMission === "mission4") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Configuring IP addresses on fifty computers by hand is exhausting. A DHCP server acts like a hotel receptionist handing out temporary room keys (IP addresses) automatically.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Exclude static gateway IPs so the server never hands them out by accident.", "sys-msg");
+    printLine("   - Step 2: Create a DHCP pool with the network range and default gateway.", "sys-msg");
+    printLine("   - Step 3: Type 'ipconfig /renew' on the PC to request and receive an IP lease.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Always exclude your router gateway IP address so two devices never end up with the same IP.", "sys-msg");
+  } else if (currentMission === "mission5") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   An Access Control List (ACL) is like a nightclub bouncer checking guest IDs at the door to decide who gets in and who gets blocked.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Write an access-list rule permitting or denying specific IP traffic.", "sys-msg");
+    printLine("   - Step 2: Apply the rule to an interface using 'ip access-group' in the inbound or outbound direction.", "sys-msg");
+    printLine("   - Step 3: Packets matching the rule are checked; anything not listed is blocked by an invisible 'deny all' at the end.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Cisco ACLs always end with an invisible 'deny any any', so remember to permit traffic you want to allow!", "sys-msg");
+  } else if (currentMission === "mission6") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   We are running out of public IPv4 addresses! NAT Overload (PAT) is like a group of friends ordering food under one single phone number while the receptionist routes each takeout bag to the right person.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Mark internal interfaces as 'ip nat inside' and external interfaces as 'ip nat outside'.", "sys-msg");
+    printLine("   - Step 2: Create an ACL matching the private office network.", "sys-msg");
+    printLine("   - Step 3: Run 'ip nat inside source list 1 interface gi0/1 overload' so all private IPs share the router's public IP using different port numbers.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Don't forget to specify the 'overload' keyword; otherwise, only one private IP can translate at a time!", "sys-msg");
+  } else if (currentMission === "mission7") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Port Security is like locking office doors so random strangers cannot plug unauthorized laptops into network jacks. Trunk Security changes the default native VLAN to prevent sneaky VLAN hopping.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Set the switch port to access mode and enable port-security.", "sys-msg");
+    printLine("   - Step 2: Set maximum allowed MAC addresses and turn on sticky learning.", "sys-msg");
+    printLine("   - Step 3: Harden trunk links by changing the native VLAN away from 1 and filtering allowed VLANs.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Port security only works on access ports, never on trunk ports!", "sys-msg");
+  } else if (currentMission === "ticket101") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   An office move left Sales, HR, and File Servers isolated. We connect them to a switch, create VLANs, and use Router-on-a-Stick so departments remain orderly yet fully connected.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Wire all office PCs and servers to the switch.", "sys-msg");
+    printLine("   - Step 2: Configure switch access ports and trunk the uplink to the router.", "sys-msg");
+    printLine("   - Step 3: Configure router subinterfaces with 802.1Q tags and IP gateways.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Make sure PC subnet masks and default gateways match the router subinterface IP settings exactly.", "sys-msg");
+  } else if (currentMission === "ticket102") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Connecting a remote branch office to headquarters over a WAN link using OSPF routing ensures remote employees can reach company application servers seamlessly.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Wire routers together using a Crossover cable for the WAN link.", "sys-msg");
+    printLine("   - Step 2: Assign IP addresses to branch and HQ router interfaces.", "sys-msg");
+    printLine("   - Step 3: Turn on OSPF Area 0 on both routers so they automatically learn each other's networks.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Router-to-router connections require Crossover cables (or straight-through if Auto-MDIX is supported, but use Crossover in lab sims).", "sys-msg");
+  } else if (currentMission === "ticket103") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Hospitals must keep patient records secure from guest Wi-Fi users while letting staff access external medical cloud servers.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Segment hospital departments into VLANs 10, 20, and 30.", "sys-msg");
+    printLine("   - Step 2: Apply an Extended ACL to block guest traffic from reaching private medical servers.", "sys-msg");
+    printLine("   - Step 3: Enable PAT overload on the edge router so internal staff can access external ISP services.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   When writing department ACLs, apply the rule inbound on the correct VLAN subinterface.", "sys-msg");
+  } else if (currentMission === "ticket104") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   When a branch office has no local DHCP server, we use a DHCP relay agent (ip helper-address) to forward PC requests across the WAN to the central HQ server.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Configure a central DHCP pool on HQ-RTR.", "sys-msg");
+    printLine("   - Step 2: Point branch router interface to HQ using 'ip helper-address'.", "sys-msg");
+    printLine("   - Step 3: Secure branch switch ports with port-security and renew PC leases.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   The 'ip helper-address' command goes on the local interface facing the clients, pointing to the DHCP server IP.", "sys-msg");
+  } else if (currentMission === "ticket105") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Switches connected in a triangle create dangerous network loops. We force one switch to be the permanent 'Root Bridge' so Spanning Tree keeps redundant paths safely on standby.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Wire 3 switches in a triangle using Crossover cables and configure 802.1Q trunks.", "sys-msg");
+    printLine("   - Step 2: Lower the priority on Core-SW1 to 4096 so it wins the root bridge election.", "sys-msg");
+    printLine("   - Step 3: Assign access ports and verify traffic flows without loops.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Bridge priorities must be multiples of 4096 (e.g., 4096, 8192, 16384).", "sys-msg");
   } else if (currentMission === "ticket106") {
-    printLine("1. Why We Use It: EtherChannel (LACP) bundles multiple physical links into a single logical high-bandwidth channel for redundancy.", "sys-msg");
-    printLine("2. How Packets Flow: LACP control frames negotiate port states. Traffic is dynamically hashed across available links in the bundle.", "sys-msg");
-    printLine("3. CCNA Exam Tip: Both neighboring switches must use compatible LACP modes (active/active or active/passive).", "sys-msg");
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   When a single switch uplink gets overloaded, EtherChannel (LACP) bundles multiple physical cables together to act as one super-fast, redundant pipe.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Connect dual cables between switches.", "sys-msg");
+    printLine("   - Step 2: Assign ports to channel-group 1 mode active on both switches.", "sys-msg");
+    printLine("   - Step 3: Configure the resulting Port-channel1 interface as an 802.1Q trunk.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Both ends of an EtherChannel must match in speed, duplex, trunk mode, and LACP settings.", "sys-msg");
+  } else if (currentMission === "ticket107") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   If the main gateway router crashes, users lose internet. HSRP pairs two routers together sharing a virtual IP so backup takes over instantly without users noticing.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Assign unique IPs to R1 and R2, plus a shared virtual IP for the gateway.", "sys-msg");
+    printLine("   - Step 2: Set higher priority (110) and preempt on R1 so it becomes the Active router.", "sys-msg");
+    printLine("   - Step 3: Set lower priority (100) on R2 to act as Standby.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Always configure 'standby 1 preempt' so the primary router reclaims its active role when it comes back online.", "sys-msg");
+  } else if (currentMission === "ticket108") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   IPv4 addresses ran out years ago! IPv6 Dual-Stack lets routers and devices speak the newer, massive IPv6 protocol alongside IPv4.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Turn on IPv6 routing using 'ipv6 unicast-routing'.", "sys-msg");
+    printLine("   - Step 2: Assign IPv6 addresses to router interfaces and end hosts.", "sys-msg");
+    printLine("   - Step 3: Add static IPv6 routes so remote networks can reach each other.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Don't forget the global 'ipv6 unicast-routing' command, or the router will ignore IPv6 packets entirely!", "sys-msg");
+  } else if (currentMission === "ticket109") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Networks break due to human error. This troubleshooting detective lab trains you to hunt down hidden misconfigurations like shut interfaces and mismatched native VLANs.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Run 'show interfaces trunk' to check for native VLAN mismatches.", "sys-msg");
+    printLine("   - Step 2: Run 'show ip interface brief' to find shutdown subinterfaces.", "sys-msg");
+    printLine("   - Step 3: Fix switch access port VLANs and test with ping.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Native VLAN mismatches cause silent traffic drops without throwing obvious error lights.", "sys-msg");
+  } else if (currentMission === "ticket110") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Branch offices need firewalls at the edge to protect internal staff PCs from outside hackers while letting public users visit the web server in the DMZ.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Configure router subinterfaces for internal LANs and DMZ.", "sys-msg");
+    printLine("   - Step 2: Write an Extended ACL permitting web traffic to the DMZ and blocking DMZ-to-Internal attacks.", "sys-msg");
+    printLine("   - Step 3: Enable PAT overload on the WAN interface.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Place inbound ACLs as close as possible to the source of the traffic to save network bandwidth.", "sys-msg");
+  } else if (currentMission === "ticket111") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Large enterprises split OSPF into multiple areas. The backbone Area 0 connects to branch Area 10, and a default route injector gives remote branch PCs a path to the internet.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Configure OSPF Area 0 on the core WAN link.", "sys-msg");
+    printLine("   - Step 2: Configure OSPF Area 10 on the branch switch connection.", "sys-msg");
+    printLine("   - Step 3: Inject a default route using 'default-information originate'.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   All non-backbone OSPF areas must connect directly back to Area 0.", "sys-msg");
+  } else if (currentMission === "ticket112") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Rogue employees sometimes plug unauthorized DHCP servers into office switches to trick PCs. DHCP Snooping acts like a security guard blocking fake DHCP offers.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Enable global DHCP snooping and trust the legitimate switch uplink port.", "sys-msg");
+    printLine("   - Step 2: Enable ARP Inspection to stop malicious IP spoofing attacks.", "sys-msg");
+    printLine("   - Step 3: Renew PC IP leases to verify secure operation.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Always trust the switch port connected to your real DHCP router, or legitimate leases will be blocked.", "sys-msg");
+  } else if (currentMission === "ticket113") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Leaving routers with default passwords and unencrypted Telnet is a security disaster. Device hardening mandates secure SSH logins, synchronized NTP clocks, and Syslog audit trails.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Set a domain name and generate RSA crypto keys.", "sys-msg");
+    printLine("   - Step 2: Configure local usernames and enforce SSH transport on VTY lines.", "sys-msg");
+    printLine("   - Step 3: Point NTP and Syslog servers to the central management IP.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   You must configure an IP domain name before generating RSA keys for SSH.", "sys-msg");
+  } else if (currentMission === "sandbox") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Sandbox Mode is your personal playground! Build custom networks, add routers, switches, and PCs, and test any Cisco IOS command you want without restrictions.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Click the toolbar buttons to add custom routers, switches, and PCs.", "sys-msg");
+    printLine("   - Step 2: Wire them together using straight-through or crossover cables.", "sys-msg");
+    printLine("   - Step 3: Click any device to open its CLI and test your network design.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Practice builds perfection—use sandbox mode to experiment with complex lab topologies before your exam!", "sys-msg");
   } else {
-    printLine("1. Why We Use It: Enterprise networking standard protocol configured for CCNA 200-301 proficiency.", "sys-msg");
-    printLine("2. How Packets Flow: Encapsulated frames and packets traverse devices according to forwarding tables, routing protocols, and security rules.", "sys-msg");
-    printLine("3. CCNA Exam Tip: Verify operation using IOS 'show' commands and test connectivity with 'ping'.", "sys-msg");
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Essential Cisco networking protocol configured for CCNA 200-301 practical proficiency.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Connect physical cables correctly between devices.", "sys-msg");
+    printLine("   - Step 2: Configure interface settings and routing protocols.", "sys-msg");
+    printLine("   - Step 3: Verify operation using IOS show commands and ping.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Always verify your work with 'show running-config' and test connectivity with 'ping'.", "sys-msg");
   }
 }
 
