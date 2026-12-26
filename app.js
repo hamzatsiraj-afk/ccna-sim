@@ -6244,6 +6244,37 @@ var t = nextTask.label.toLowerCase();
       return;
     }
   }
+  if (currentMission === "mission6") {
+    if (t.indexOf("access ports") !== -1) {
+      printLine("   On SW1: en -> conf t -> vlan 10 -> name LAN -> vlan 20 -> name WAN -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> int gi0/1 -> switchport mode access -> switchport access vlan 10 -> int gi0/2 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+    } else if (t.indexOf("209.165.200.224") !== -1) {
+      printLine("   On R1: en -> conf t -> int gi0/0 -> ip add 192.168.10.1 255.255.255.0 -> no shut -> int gi0/1 -> ip add 209.165.200.225 255.255.255.252 -> no shut -> end", "sys-msg");
+      printLine("   On PC1: ipconfig 192.168.10.10 255.255.255.0 192.168.10.1", "sys-msg");
+      printLine("   On PC2: ipconfig 209.165.200.226 255.255.255.252 209.165.200.225", "sys-msg");
+    } else if (t.indexOf("ip nat inside") !== -1) {
+      printLine("   On R1: en -> conf t -> int gi0/0 -> ip nat inside -> int gi0/1 -> ip nat outside -> end", "sys-msg");
+    } else if (t.indexOf("overload") !== -1) {
+      printLine("   On R1: en -> conf t -> access-list 1 permit 192.168.10.0 0.0.0.255 -> ip nat inside source list 1 interface gi0/1 overload -> end", "sys-msg");
+    } else {
+      printLine("   On PC1: ping 209.165.200.226", "sys-msg");
+    }
+    return;
+  }
+
+  if (currentMission === "mission7") {
+    if (t.indexOf("access ports") !== -1) {
+      printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+    } else if (t.indexOf("enable 'switchport port-security'") !== -1) {
+      printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport port-security -> int fa0/11 -> switchport port-security -> end", "sys-msg");
+    } else if (t.indexOf("sticky") !== -1) {
+      printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport port-security maximum 2 -> switchport port-security mac-address sticky -> int fa0/11 -> switchport port-security maximum 2 -> switchport port-security mac-address sticky -> end", "sys-msg");
+    } else if (t.indexOf("violation") !== -1) {
+      printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport port-security violation restrict -> int fa0/11 -> switchport port-security violation restrict -> end", "sys-msg");
+    } else {
+      printLine("   On SW1: en -> conf t -> vlan 99 -> name Native -> int gi0/1 -> switchport mode trunk -> switchport trunk native vlan 99 -> switchport trunk allowed vlan 10,20,99 -> end", "sys-msg");
+    }
+    return;
+  }
 
   if (t.indexOf("vlan") !== -1 && t.indexOf("assign") === -1 && t.indexOf("trunk") === -1 && t.indexOf("native") === -1) {
     printLine("   On SW1: en -> conf t -> vlan 10 -> name Sales -> vlan 20 -> name Engineering -> end", "sys-msg");
