@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=95" />
+  <link rel="stylesheet" href="style.css?v=96" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
 </head>
@@ -16,6 +16,11 @@
         <div class="toolbar-left">
           <span class="brand-title">CCNA Lab Sim</span>
                  <select id="mission-select" class="tool-btn" onchange="switchMission(this.value)">
+         <optgroup label="Level 0: Beginner Boot Camp">
+           <option value="boot1">Lab 0.1: Your First Cable &amp; IP</option>
+           <option value="boot2">Lab 0.2: Meet the Switch</option>
+           <option value="boot3">Lab 0.3: Meet the Router</option>
+         </optgroup>
          <optgroup label="Level 1: Beginner">
            <option value="mission1">Mission 01: Router-on-a-Stick</option>
            <option value="mission2">Mission 02: Static Routing</option>
@@ -304,7 +309,7 @@
     </div>
   </div>
 
-<script src="app.js?v=95"></script>
+<script src="app.js?v=96"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
