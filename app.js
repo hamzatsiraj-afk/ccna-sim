@@ -734,6 +734,31 @@ function handleNodeClick(devId) {
 
 function autoWireLab() {
   links = new Array();
+  if (currentMission === "boot1") {
+    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "PC2", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.1: PC1 <-> PC2 (Crossover)";
+    evaluateMission();
+    return;
+  }
+  if (currentMission === "boot2") {
+    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.2: PC1->Fa0/1, PC2->Fa0/2 (Straight)";
+    evaluateMission();
+    return;
+  }
+  if (currentMission === "boot3") {
+    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "R1", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.3: PC1 <-> R1 Gi0/0 (Crossover)";
+    evaluateMission();
+    return;
+  }
   if (currentMission === "sandbox") {
     var devIds = Object.keys(devices);
     var pcList = new Array();
@@ -4128,7 +4153,26 @@ function resetCurrentLab() {
 function setupTopologyForMission(missionId) {
   links = new Array();
   pendingCable = null;
-  if (missionId === "ticket101") {
+  if (missionId === "boot1") {
+    devices = {
+      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 30, 184, false),
+      PC2: createPCState("PC2", "PC2", "PC2 (192.168.1.20)", 60, 184, false)
+    };
+    activeDeviceId = "PC1";
+  } else if (missionId === "boot2") {
+    devices = {
+      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 20, 184, false),
+      SW1: createSwitchState("SW1", "SW1", "Access Switch", 44, 96),
+      PC2: createPCState("PC2", "PC2", "PC2 (192.168.1.20)", 68, 184, false)
+    };
+    activeDeviceId = "PC1";
+  } else if (missionId === "boot3") {
+    devices = {
+      R1: createRouterState("R1", "R1", "Router Gateway", 44, 4),
+      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 44, 168, false)
+    };
+    activeDeviceId = "R1";
+  } else if (missionId === "ticket101") {
     devices = {
       "HQ-RTR": createRouterState("HQ-RTR", "HQ-RTR", "Core Gateway", 44, 4),
       "Office-SW": createSwitchState("Office-SW", "Office-SW", "Floor 1 Switch", 44, 96),
