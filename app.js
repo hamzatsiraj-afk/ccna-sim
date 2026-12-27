@@ -749,27 +749,39 @@ function universalAutoWireExtraDevices() {
   var defaultSw = switches.length > 0 ? switches[0] : null;
   var defaultRtr = routers.length > 0 ? routers[0] : null;
 
-  // 1. Wire unwired switches to default switch or daisy chain
+  // 1. Wire unwired switches to any switch with a free port
   for (var s = 0; s < switches.length; s++) {
     var swId = switches[s];
     if (swId === defaultSw) continue;
-    // Check if swId has any link
     var hasLink = false;
     for (var l = 0; l < links.length; l++) {
       if (links[l].devA === swId || links[l].devB === swId) { hasLink = true; break; }
     }
     if (!hasLink && defaultSw) {
+      var targetUpSw = defaultSw;
       var freePort = "";
-      for (var p = 1; p <= 24; p++) {
-        var tPort = "GigabitEthernet0/" + (p <= 2 ? p : 1);
-        if (!isPortUsed(defaultSw, tPort)) { freePort = tPort; break; }
+      for (var su = 0; su < switches.length; su++) {
+        var candSw = switches[su];
+        if (candSw === swId) continue;
+        for (var g = 1; g <= 2; g++) {
+          var gPort = "GigabitEthernet0/" + g;
+          if (!isPortUsed(candSw, gPort)) { targetUpSw = candSw; freePort = gPort; break; }
+        }
+        if (!freePort) {
+          for (var fUp = 24; fUp >= 1; fUp--) {
+            var fPort = "FastEthernet0/" + fUp;
+            if (!isPortUsed(candSw, fPort)) { targetUpSw = candSw; freePort = fPort; break; }
+          }
+        }
+        if (freePort) break;
       }
-      if (!freePort) freePort = "GigabitEthernet0/1";
-      links.push({ devA: swId, portA: "GigabitEthernet0/1", devB: defaultSw, portB: freePort, cableType: "crossover", validCable: true });
+      if (freePort) {
+        links.push({ devA: swId, portA: "GigabitEthernet0/1", devB: targetUpSw, portB: freePort, cableType: "crossover", validCable: true });
+      }
     }
   }
 
-  // 2. Wire unwired routers
+  // 2. Wire unwired routers to any switch (or router) with a free port
   for (var r = 0; r < routers.length; r++) {
     var rId = routers[r];
     var rHasLink = false;
@@ -777,21 +789,39 @@ function universalAutoWireExtraDevices() {
       if (links[l2].devA === rId || links[l2].devB === rId) { rHasLink = true; break; }
     }
     if (!rHasLink) {
-      if (defaultSw) {
+      var rWired = false;
+      for (var swR = 0; swR < switches.length; swR++) {
+        var candRSw = switches[swR];
         var swFree = "";
         for (var p2 = 1; p2 <= 2; p2++) {
           var testGi = "GigabitEthernet0/" + p2;
-          if (!isPortUsed(defaultSw, testGi)) { swFree = testGi; break; }
+          if (!isPortUsed(candRSw, testGi)) { swFree = testGi; break; }
         }
-        if (!swFree) swFree = "GigabitEthernet0/1";
-        links.push({ devA: rId, portA: "GigabitEthernet0/0", devB: defaultSw, portB: swFree, cableType: "straight", validItem: true, validCable: true });
-      } else if (defaultRtr && rId !== defaultRtr) {
-        links.push({ devA: defaultRtr, portA: "GigabitEthernet0/2", devB: rId, portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+        if (!swFree) {
+          for (var fR = 24; fR >= 1; fR--) {
+            var testFa = "FastEthernet0/" + fR;
+            if (!isPortUsed(candRSw, testFa)) { swFree = testFa; break; }
+          }
+        }
+        if (swFree) {
+          links.push({ devA: rId, portA: "GigabitEthernet0/0", devB: candRSw, portB: swFree, cableType: "straight", validCable: true });
+          rWired = true;
+          break;
+        }
+      }
+      if (!rWired && defaultRtr && rId !== defaultRtr) {
+        for (var rg = 0; rg <= 2; rg++) {
+          var rPort = "GigabitEthernet0/" + rg;
+          if (!isPortUsed(defaultRtr, rPort)) {
+            links.push({ devA: defaultRtr, portA: rPort, devB: rId, portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
+            break;
+          }
+        }
       }
     }
   }
 
-  // 3. Wire unwired PCs/Servers
+  // 3. Wire unwired PCs/Servers to switches (or directly to routers if no switch exists)
   for (var pc = 0; pc < pcs.length; pc++) {
     var pcId = pcs[pc];
     var pcHasLink = false;
@@ -799,8 +829,7 @@ function universalAutoWireExtraDevices() {
       if (links[l3].devA === pcId || links[l3].devB === pcId) { pcHasLink = true; break; }
     }
     if (!pcHasLink) {
-      // Find switch with free port
-      var targetSw = defaultSw;
+      var targetSw = null;
       var chosenPort = "";
       for (var swIdx = 0; swIdx < switches.length; swIdx++) {
         var candidateSw = switches[swIdx];
@@ -816,9 +845,21 @@ function universalAutoWireExtraDevices() {
       }
       if (targetSw && chosenPort) {
         links.push({ devA: pcId, portA: "FastEthernet0", devB: targetSw, portB: chosenPort, cableType: "straight", validCable: true });
-        // Set mode access
         if (devices[targetSw] && devices[targetSw].interfaces[chosenPort]) {
           devices[targetSw].interfaces[chosenPort].mode = "access";
+        }
+      } else if (routers.length > 0) {
+        for (var rPc = 0; rPc < routers.length; rPc++) {
+          var candPcRtr = routers[rPc];
+          var freeRPort = "";
+          for (var gPc = 0; gPc <= 2; gPc++) {
+            var gPcName = "GigabitEthernet0/" + gPc;
+            if (!isPortUsed(candPcRtr, gPcName)) { freeRPort = gPcName; break; }
+          }
+          if (freeRPort) {
+            links.push({ devA: pcId, portA: "FastEthernet0", devB: candPcRtr, portB: freeRPort, cableType: "crossover", validCable: true });
+            break;
+          }
         }
       }
     }
