@@ -2950,6 +2950,7 @@ function processCommand(rawInput) {
       return;
     }
     printLine("% Invalid input detected at '^' marker.", "err-msg");
+    printLine("Tip: Type '?' to see valid commands in your current mode, or press Tab to auto-complete.", "sys-msg");
     return;
   }
 
@@ -2964,6 +2965,7 @@ function processCommand(rawInput) {
       return;
     }
     printLine("% Invalid input detected at '^' marker.", "err-msg");
+    printLine("Tip: You are in User Mode (>). Type 'enable' first to unlock admin commands (#).", "sys-msg");
     return;
   }
 
@@ -2999,6 +3001,7 @@ function processCommand(rawInput) {
       var target = trimmed.substring(5).trim();
       if (!target) {
         printLine("% Incomplete command.", "err-msg");
+        printLine("Tip: Type '?' to see valid commands in your current mode, or press Tab to auto-complete.", "sys-msg");
         return;
       }
       printLine("Type escape sequence to abort.");
@@ -3051,6 +3054,11 @@ function processCommand(rawInput) {
         printLine(".....", "err-msg");
         printLine("Success rate is 0 percent (0/5)");
       }
+      return;
+    }
+    if (lower.indexOf("interface") === 0 || lower.indexOf("int ") === 0 || lower.indexOf("vlan") === 0 || lower.indexOf("ip ") === 0 || lower.indexOf("router ") === 0) {
+      printLine("% Invalid input detected at '^' marker.", "err-msg");
+      printLine("Tip: Type 'configure terminal' (or 'conf t') first before changing settings.", "sys-msg");
       return;
     }
   }
@@ -3328,6 +3336,7 @@ function processCommand(rawInput) {
       return;
     }
     printLine("% Invalid input detected at '^' marker.", "err-msg");
+    printLine("Tip: Type '?' to see valid commands in your current mode, or press Tab to auto-complete.", "sys-msg");
     return;
   }
 
@@ -7048,6 +7057,90 @@ evaluateMission = function() {
     awardBonusXp(50, "P1 Outage Solved Under SLA!");
   }
 };
+
+/* === v97 SUBNET HELPER & FRIENDLY CLI TIPS === */
+var subnetBitsState = new Array(1, 1, 1, 1, 1, 1, 1, 1);
+
+function openSubnetHelper() {
+  var modal = document.getElementById("subnet-modal");
+  if (modal) modal.classList.remove("hidden");
+  renderSubnetBits();
+  updateSubnetCalculation();
+}
+
+function closeSubnetHelper() {
+  var modal = document.getElementById("subnet-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function renderSubnetBits() {
+  var row = document.getElementById("subnet-bits-row");
+  if (!row) return;
+  var weights = new Array(128, 64, 32, 16, 8, 4, 2, 1);
+  var html = "";
+  for (var i = 0; i < 8; i++) {
+    var activeClass = subnetBitsState[i] === 1 ? "active" : "";
+    html += "<div class=\"subnet-bit-card " + activeClass + "\" onclick=\"toggleSubnetBit(" + i + ")\">" +
+      "<div class=\"subnet-bit-val\">" + subnetBitsState[i] + "</div>" +
+      "<div class=\"subnet-bit-num\">" + weights[i] + "</div>" +
+    "</div>";
+  }
+  row.innerHTML = html;
+}
+
+function toggleSubnetBit(idx) {
+  subnetBitsState[idx] = subnetBitsState[idx] === 1 ? 0 : 1;
+  // enforce left-to-right contiguous mask rule for standard subnets
+  for (var i = idx + 1; i < 8; i++) {
+    if (subnetBitsState[idx] === 0) subnetBitsState[i] = 0;
+  }
+  for (var j = 0; j < idx; j++) {
+    if (subnetBitsState[idx] === 1) subnetBitsState[j] = 1;
+  }
+  renderSubnetBits();
+  updateSubnetCalculation();
+}
+
+function setSubnetPreset(cidr) {
+  var activeCount = cidr >= 24 ? (cidr - 24) : 0;
+  if (activeCount > 8) activeCount = 8;
+  for (var i = 0; i < 8; i++) {
+    subnetBitsState[i] = i < activeCount ? 1 : 0;
+  }
+  renderSubnetBits();
+  updateSubnetCalculation();
+}
+
+function updateSubnetCalculation() {
+  var weights = new Array(128, 64, 32, 16, 8, 4, 2, 1);
+  var decVal = 0;
+  var netBitsCount = 24;
+  for (var i = 0; i < 8; i++) {
+    if (subnetBitsState[i] === 1) {
+      decVal += weights[i];
+      netBitsCount++;
+    }
+  }
+  var maskStr = "255.255.255." + decVal;
+  var hostBits = 32 - netBitsCount;
+  var totalIps = Math.pow(2, hostBits);
+  var usableHosts = totalIps > 2 ? totalIps - 2 : (totalIps === 2 ? 2 : 1);
+
+  var maskEl = document.getElementById("sub-res-mask");
+  var cidrEl = document.getElementById("sub-res-cidr");
+  var totalEl = document.getElementById("sub-res-total");
+  var hostsEl = document.getElementById("sub-res-hosts");
+  var expEl = document.getElementById("subnet-easy-explanation");
+
+  if (maskEl) maskEl.textContent = maskStr;
+  if (cidrEl) cidrEl.textContent = "/" + netBitsCount;
+  if (totalEl) totalEl.textContent = totalIps;
+  if (hostsEl) hostsEl.textContent = usableHosts;
+
+  if (expEl) {
+    expEl.innerHTML = "<strong>Easy English:</strong> A /" + netBitsCount + " subnet mask (" + maskStr + ") locks " + netBitsCount + " bits for the network name, leaving " + hostBits + " bits (" + totalIps + " total IPs, " + usableHosts + " usable hosts) for computers.";
+  }
+}
 
 applySavedTheme();
 updateSlaTimerUI();

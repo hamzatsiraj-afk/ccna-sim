@@ -7,6 +7,21 @@
   <link rel="stylesheet" href="style.css?v=96" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
+  <style>
+    .subnet-body { padding: 16px; color: #e2e8f0; font-family: system-ui, sans-serif; }
+    .subnet-desc { font-size: 13px; color: #94a3b8; margin-bottom: 14px; line-height: 1.5; }
+    .subnet-bits-row { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+    .subnet-bit-card { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; text-align: center; cursor: pointer; min-width: 48px; transition: all 0.15s; }
+    .subnet-bit-card.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .subnet-bit-val { font-size: 14px; font-weight: 700; font-family: Consolas, monospace; }
+    .subnet-bit-num { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .subnet-results-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .subnet-res-box { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center; }
+    .subnet-res-box span { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .subnet-res-box strong { font-size: 16px; color: #38bdf8; font-family: Consolas, monospace; }
+    .subnet-presets { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .subnet-easy-exp { background: rgba(14, 165, 233, 0.1); border-left: 3px solid #0284c7; padding: 10px 12px; font-size: 13px; border-radius: 0 6px 6px 0; line-height: 1.5; color: #bae6fd; }
+  </style>
 </head>
 <body>
   <div class="app-container">
@@ -95,7 +110,8 @@
               <span class="career-xp-bar"><span id="career-xp-fill" class="career-xp-fill"></span></span>
             </span>
           </div>
-                    <button id="btn-exam-quiz" class="tool-btn" onclick="openExamQuizModal()" title="CCNA 200-301 Flash Quiz (+15 XP)">Exam Quiz</button>
+          <button id="subnet-btn" class="tool-btn" onclick="openSubnetHelper()" title="Visual Subnet &amp; Binary Calculator">Subnet Helper</button>
+          <button id="btn-exam-quiz" class="tool-btn" onclick="openExamQuizModal()" title="CCNA 200-301 Flash Quiz (+15 XP)">Exam Quiz</button>
           <button id="btn-cert-modal" class="tool-btn" onclick="openCertModal()" title="View NetOps Certificate">Certificate</button>
           <button id="btn-theme-toggle" class="tool-btn" onclick="toggleDaylightTheme()" title="Switch NOC Dark / Daylight Theme">Daylight</button>
           <span id="cabling-status" class="status-hint">Click a device to open its CLI</span>
@@ -259,6 +275,41 @@
     </section>
   </div>
 
+  <!-- Subnet & Binary Helper Modal -->
+  <div id="subnet-modal" class="sim-modal hidden" onclick="if(event.target===this)closeSubnetHelper()">
+    <div class="sim-modal-card subnet-modal-card">
+      <div class="sim-modal-header">
+        <div>
+          <span class="mission-tag">CCNA SUBNETING TOOL</span>
+          <strong>Visual Subnet &amp; Binary Helper</strong>
+        </div>
+        <button class="picker-cancel" onclick="closeSubnetHelper()">Close</button>
+      </div>
+      <div class="subnet-body">
+        <p class="subnet-desc">Toggle the binary bits below to instantly calculate the subnet mask, CIDR prefix, total IPs, and usable hosts!</p>
+        <div class="subnet-bits-row" id="subnet-bits-row"></div>
+        <div class="subnet-results-grid">
+          <div class="subnet-res-box"><span>Subnet Mask</span><strong id="sub-res-mask">255.255.255.0</strong></div>
+          <div class="subnet-res-box"><span>CIDR Prefix</span><strong id="sub-res-cidr">/24</strong></div>
+          <div class="subnet-res-box"><span>Total IPs</span><strong id="sub-res-total">256</strong></div>
+          <div class="subnet-res-box"><span>Usable Hosts</span><strong id="sub-res-hosts">254</strong></div>
+        </div>
+        <div class="subnet-presets">
+          <span style="font-size:12px;color:#94a3b8;font-weight:600;">Quick Presets:</span>
+          <button class="tool-btn" onclick="setSubnetPreset(24)">/24 (.0)</button>
+          <button class="tool-btn" onclick="setSubnetPreset(25)">/25 (.128)</button>
+          <button class="tool-btn" onclick="setSubnetPreset(26)">/26 (.192)</button>
+          <button class="tool-btn" onclick="setSubnetPreset(27)">/27 (.224)</button>
+          <button class="tool-btn" onclick="setSubnetPreset(28)">/28 (.240)</button>
+          <button class="tool-btn" onclick="setSubnetPreset(30)">/30 (.252)</button>
+        </div>
+        <div id="subnet-easy-explanation" class="subnet-easy-exp">
+          <strong>Easy English:</strong> A /24 subnet mask means 24 bits are locked for the network name, leaving 8 bits (256 IPs, 254 usable hosts) for computers in the room.
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- CCNA Exam Flash-Quiz Modal -->
   <div id="quiz-modal" class="sim-modal hidden" onclick="if(event.target===this)closeExamQuizModal()">
     <div class="sim-modal-card">
@@ -309,7 +360,7 @@
     </div>
   </div>
 
-<script src="app.js?v=96"></script>
+<script src="app.js?v=97"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
