@@ -732,13 +732,107 @@ function handleNodeClick(devId) {
   }
 }
 
+function universalAutoWireExtraDevices() {
+  var devIds = Object.keys(devices);
+  var switches = new Array();
+  var routers = new Array();
+  var pcs = new Array();
+
+  for (var i = 0; i < devIds.length; i++) {
+    var dKey = devIds[i];
+    var dObj = devices[dKey];
+    if (dObj.type === "switch") switches.push(dKey);
+    else if (dObj.type === "router") routers.push(dKey);
+    else if (dObj.type === "pc" || dObj.type === "server") pcs.push(dKey);
+  }
+
+  var defaultSw = switches.length > 0 ? switches[0] : null;
+  var defaultRtr = routers.length > 0 ? routers[0] : null;
+
+  // 1. Wire unwired switches to default switch or daisy chain
+  for (var s = 0; s < switches.length; s++) {
+    var swId = switches[s];
+    if (swId === defaultSw) continue;
+    // Check if swId has any link
+    var hasLink = false;
+    for (var l = 0; l < links.length; l++) {
+      if (links[l].devA === swId || links[l].devB === swId) { hasLink = true; break; }
+    }
+    if (!hasLink && defaultSw) {
+      var freePort = "";
+      for (var p = 1; p <= 24; p++) {
+        var tPort = "GigabitEthernet0/" + (p <= 2 ? p : 1);
+        if (!isPortUsed(defaultSw, tPort)) { freePort = tPort; break; }
+      }
+      if (!freePort) freePort = "GigabitEthernet0/1";
+      links.push({ devA: swId, portA: "GigabitEthernet0/1", devB: defaultSw, portB: freePort, cableType: "crossover", validCable: true });
+    }
+  }
+
+  // 2. Wire unwired routers
+  for (var r = 0; r < routers.length; r++) {
+    var rId = routers[r];
+    var rHasLink = false;
+    for (var l2 = 0; l2 < links.length; l2++) {
+      if (links[l2].devA === rId || links[l2].devB === rId) { rHasLink = true; break; }
+    }
+    if (!rHasLink) {
+      if (defaultSw) {
+        var swFree = "";
+        for (var p2 = 1; p2 <= 2; p2++) {
+          var testGi = "GigabitEthernet0/" + p2;
+          if (!isPortUsed(defaultSw, testGi)) { swFree = testGi; break; }
+        }
+        if (!swFree) swFree = "GigabitEthernet0/1";
+        links.push({ devA: rId, portA: "GigabitEthernet0/0", devB: defaultSw, portB: swFree, cableType: "straight", validItem: true, validCable: true });
+      } else if (defaultRtr && rId !== defaultRtr) {
+        links.push({ devA: defaultRtr, portA: "GigabitEthernet0/2", devB: rId, portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+      }
+    }
+  }
+
+  // 3. Wire unwired PCs/Servers
+  for (var pc = 0; pc < pcs.length; pc++) {
+    var pcId = pcs[pc];
+    var pcHasLink = false;
+    for (var l3 = 0; l3 < links.length; l3++) {
+      if (links[l3].devA === pcId || links[l3].devB === pcId) { pcHasLink = true; break; }
+    }
+    if (!pcHasLink) {
+      // Find switch with free port
+      var targetSw = defaultSw;
+      var chosenPort = "";
+      for (var swIdx = 0; swIdx < switches.length; swIdx++) {
+        var candidateSw = switches[swIdx];
+        for (var fa = 1; fa <= 24; fa++) {
+          var faName = "FastEthernet0/" + fa;
+          if (!isPortUsed(candidateSw, faName)) {
+            targetSw = candidateSw;
+            chosenPort = faName;
+            break;
+          }
+        }
+        if (chosenPort) break;
+      }
+      if (targetSw && chosenPort) {
+        links.push({ devA: pcId, portA: "FastEthernet0", devB: targetSw, portB: chosenPort, cableType: "straight", validCable: true });
+        // Set mode access
+        if (devices[targetSw] && devices[targetSw].interfaces[chosenPort]) {
+          devices[targetSw].interfaces[chosenPort].mode = "access";
+        }
+      }
+    }
+  }
+}
+
 function autoWireLab() {
   links = new Array();
   if (currentMission === "boot1") {
     links.push({ devA: "PC1", portA: "FastEthernet0", devB: "PC2", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    universalAutoWireExtraDevices();
     setTool("select");
     renderCables();
-    cablingStatus.textContent = "Auto-wired Boot Lab 0.1: PC1 <-> PC2 (Crossover)";
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.1 & extra devices (Crossover)";
     evaluateMission();
     return;
   }
@@ -4929,10 +5023,68 @@ function canReachTarget(srcDevId, targetIp, isPing) {
 
 function getMissionTasks() {
   if (currentMission === "sandbox") {
-    var devCount = Object.keys(devices).length;
+    var devIds = Object.keys(devices);
+    var devCount = devIds.length;
+    var allWired = devCount > 0;
+    for (var i = 0; i < devIds.length; i++) {
+      var dId = devIds[i];
+      var hasLink = false;
+      for (var l = 0; l < links.length; l++) {
+        if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
+      }
+      if (!hasLink) { allWired = false; break; }
+    }
+    var anyInterfaceUp = false;
+    var anyRouterIp = false;
+    var allPcsIp = true;
+    var anyVlanOrProtocol = false;
+    var anyPingSuccess = false;
+
+    for (var k = 0; k < devIds.length; k++) {
+      var dev = devices[devIds[k]];
+      if (!dev) continue;
+      if (dev.type === "router") {
+        var rIfKeys = Object.keys(dev.interfaces || {});
+        for (var ri = 0; ri < rIfKeys.length; ri++) {
+          var rif = dev.interfaces[rIfKeys[ri]];
+          if (rif && rif.adminUp) anyInterfaceUp = true;
+          if (rif && rif.ip && rif.ip !== "unassigned") anyRouterIp = true;
+        }
+        if (dev.ospf && dev.ospf.processId) anyVlanOrProtocol = true;
+        if (dev.ipv6Routing) anyVlanOrProtocol = true;
+      } else if (dev.type === "switch") {
+        if (dev.vlans && Object.keys(dev.vlans).length > 1) anyVlanOrProtocol = true;
+        var sIfKeys = Object.keys(dev.interfaces || {});
+        for (var si = 0; si < sIfKeys.length; si++) {
+          if (dev.interfaces[sIfKeys[si]].adminUp) anyInterfaceUp = true;
+        }
+      } else if (dev.type === "pc" || dev.type === "server") {
+        var nic = dev.interfaces["FastEthernet0"];
+        if (!nic || !nic.ip || nic.ip === "0.0.0.0") allPcsIp = false;
+      }
+    }
+
+    // Check ping between first two PCs/servers if any
+    var pcList = new Array();
+    for (var pi = 0; pi < devIds.length; pi++) {
+      if (devices[devIds[pi]].type === "pc" || devices[devIds[pi]].type === "server") pcList.push(devIds[pi]);
+    }
+    if (pcList.length >= 2) {
+      var p1Nic = devices[pcList[0]].interfaces["FastEthernet0"];
+      var p2Nic = devices[pcList[1]].interfaces["FastEthernet0"];
+      if (p1Nic && p1Nic.ip && p1Nic.ip !== "0.0.0.0" && p2Nic && p2Nic.ip && p2Nic.ip !== "0.0.0.0") {
+        if (canReachTarget(pcList[0], p2Nic.ip).ok) anyPingSuccess = true;
+      }
+    }
+
     return new Array(
-      { label: "Build custom topology (" + devCount + " devices active — use + Router/Switch/PC/Server)", done: devCount >= 2 },
-      { label: "Wire devices using Straight-Through or Crossover cables (" + links.length + " links)", done: links.length >= 1 }
+      { label: "1. Deploy 2+ network devices on canvas (" + devCount + " active)", done: devCount >= 2 },
+      { label: "2. Wire all deployed devices with cables (" + links.length + " links)", done: allWired && links.length >= 1 },
+      { label: "3. Bring up at least one interface ('no shutdown')", done: anyInterfaceUp },
+      { label: "4. Configure a valid IP address on at least one Router interface", done: anyRouterIp },
+      { label: "5. Assign valid IP addresses to all deployed PCs and Servers", done: allPcsIp && pcList.length > 0 },
+      { label: "6. Configure at least one VLAN, OSPF process, or static route", done: anyVlanOrProtocol },
+      { label: "7. Complete successful end-to-end ping between two hosts", done: anyPingSuccess }
     );
   } else if (currentMission === "ticket106") {
     var sw1 = devices["Core-SW1"];
@@ -5883,7 +6035,7 @@ function getMissionTasks() {
 var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
 
 
-  return new Array(
+  var baseTasks = new Array(
     { label: "Wire PC1, PC2, and R1 Gi0/0 to SW1 with valid cables", done: wiredOk },
     { label: "Create VLAN 10 and VLAN 20 on SW1", done: vlansOk },
     { label: "Assign PC1's switch port to access VLAN 10", done: pc1PortOk },
@@ -5892,6 +6044,75 @@ var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
     { label: "Configure R1 Gi0/0.10 & Gi0/0.20 (dot1Q + IPs) & no shut Gi0/0", done: routerOk },
     { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
   );
+
+  var allDevKeys = Object.keys(devices);
+  if (allDevKeys.length > 4) {
+    var allExtraWired = true;
+    var allExtraIps = true;
+    var allExtraUp = true;
+    for (var i = 0; i < allDevKeys.length; i++) {
+      var dId = allDevKeys[i];
+      if (dId === "R1" || dId === "SW1" || dId === "PC1" || dId === "PC2") continue;
+      var dObj = devices[dId];
+      var hasLink = false;
+      for (var l = 0; l < links.length; l++) {
+        if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
+      }
+      if (!hasLink) allExtraWired = false;
+      if (dObj.type === "pc" || dObj.type === "server") {
+        var nic = dObj.interfaces["FastEthernet0"];
+        if (!nic || !nic.ip || nic.ip === "0.0.0.0") allExtraIps = false;
+      }
+      if (dObj.type === "router") {
+        var upAny = false;
+        var rIfK = Object.keys(dObj.interfaces || {});
+        for (var rk = 0; rk < rIfK.length; rk++) {
+          if (dObj.interfaces[rIfK[rk]].adminUp) { upAny = true; break; }
+        }
+        if (!upAny) allExtraUp = false;
+      }
+    }
+    baseTasks.push({ label: "Bonus: Wire all extra added devices on topology", done: allExtraWired });
+    baseTasks.push({ label: "Bonus: Assign valid IP addresses to all extra PCs/Servers", done: allExtraIps });
+    baseTasks.push({ label: "Bonus: Bring up ('no shutdown') at least one interface on extra Routers", done: allExtraUp });
+  }
+
+  return baseTasks;
+
+  // Dynamic 7+ task bonus check if extra devices added
+  var allDevKeys = Object.keys(devices);
+  if (allDevKeys.length > 4) {
+    var allExtraWired = true;
+    var allExtraIps = true;
+    var allExtraUp = true;
+    for (var i = 0; i < allDevKeys.length; i++) {
+      var dId = allDevKeys[i];
+      if (dId === "R1" || dId === "SW1" || dId === "PC1" || dId === "PC2") continue;
+      var dObj = devices[dId];
+      var hasLink = false;
+      for (var l = 0; l < links.length; l++) {
+        if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
+      }
+      if (!hasLink) allExtraWired = false;
+      if (dObj.type === "pc" || dObj.type === "server") {
+        var nic = dObj.interfaces["FastEthernet0"];
+        if (!nic || !nic.ip || nic.ip === "0.0.0.0") allExtraIps = false;
+      }
+      if (dObj.type === "router") {
+        var upAny = false;
+        var rIfK = Object.keys(dObj.interfaces || {});
+        for (var rk = 0; rk < rIfK.length; rk++) {
+          if (dObj.interfaces[rIfK[rk]].adminUp) { upAny = true; break; }
+        }
+        if (!upAny) allExtraUp = false;
+      }
+    }
+    baseTasks.push({ label: "Bonus: Wire all extra added devices on topology", done: allExtraWired });
+    baseTasks.push({ label: "Bonus: Assign valid IP addresses to all extra PCs/Servers", done: allExtraIps });
+    baseTasks.push({ label: "Bonus: Bring up ('no shutdown') at least one interface on extra Routers", done: allExtraUp });
+  }
+
+  return baseTask;
 }
 var activeHelperMode = "";
 
