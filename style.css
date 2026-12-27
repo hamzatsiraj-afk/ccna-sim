@@ -1592,6 +1592,14 @@ body.theme-daylight {
   background: #f1f5f9;
   color: #0f172a;
 }
+body.theme-slate {
+  background: #181c24;
+  color: #e2e8f0;
+}
+body.theme-matrix {
+  background: #050805;
+  color: #3fb950;
+}
 body.theme-daylight .toolbar,
 body.theme-daylight .terminal-header,
 body.theme-daylight .mission-drawer,
