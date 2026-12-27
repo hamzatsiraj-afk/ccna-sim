@@ -734,6 +734,67 @@ function handleNodeClick(devId) {
 
 function autoWireLab() {
   links = new Array();
+  if (currentMission === "sandbox") {
+    var devIds = Object.keys(devices);
+    var pcList = new Array();
+    var swList = new Array();
+    var rtrList = new Array();
+    var di;
+    for (di = 0; di < devIds.length; di++) {
+      var dKey = devIds[di];
+      var dObj = devices[dKey];
+      if (dObj.type === "pc" || dObj.type === "server") {
+        pcList.push(dKey);
+      } else if (dObj.type === "switch") {
+        swList.push(dKey);
+      } else if (dObj.type === "router") {
+        rtrList.push(dKey);
+      }
+    }
+    var defaultSw = swList.length > 0 ? swList[0] : null;
+    var defaultRtr = rtrList.length > 0 ? rtrList[0] : null;
+    var pi;
+    for (pi = 0; pi < pcList.length; pi++) {
+      var pcName = pcList[pi];
+      if (defaultSw) {
+        var freePort = "";
+        for (var f = 1; f <= 24; f++) {
+          var pTest = "FastEthernet0/" + f;
+          if (!isPortUsed(defaultSw, pTest)) { freePort = pTest; break; }
+        }
+        if (!freePort) freePort = "FastEthernet0/1";
+        links.push({ devA: pcName, portA: "FastEthernet0", devB: defaultSw, portB: freePort, cableType: "straight", validCable: true });
+      }
+    }
+    for (var ri = 0; ri < rtrList.length; ri++) {
+      var rName = rtrList[ri];
+      if (defaultSw) {
+        var rFree = "GigabitEthernet0/0";
+        var sFree = "GigabitEthernet0/1";
+        if (isPortUsed(rName, rFree)) rFree = "GigabitEthernet0/1";
+        for (var g = 1; g <= 2; g++) {
+          var sTest = "GigabitEthernet0/" + g;
+          if (!isPortUsed(defaultSw, sTest)) { sFree = sTest; break; }
+        }
+        links.push({ devA: rName, portA: rFree, devB: defaultSw, portB: sFree, cableType: "straight", validCable: true });
+      }
+    }
+    if (rtrList.length >= 2) {
+      for (var rk = 1; rk < rtrList.length; rk++) {
+        links.push({ devA: rtrList[0], portA: "GigabitEthernet0/2", devB: rtrList[rk], portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+      }
+    }
+    if (swList.length >= 2) {
+      for (var sk = 1; sk < swList.length; sk++) {
+        links.push({ devA: swList[0], portA: "GigabitEthernet0/2", devB: swList[sk], portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+      }
+    }
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Sandbox Auto-Wired: Connected PCs, switches, and routers using available ports!";
+    evaluateMission();
+    return;
+  }
   if (currentMission === "ticket110") {
     links.push({ devA: "Staff-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Guest-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
@@ -5840,6 +5901,39 @@ function showPinnedHelper(modeTitle, runPrintFn) {
   box.classList.remove("hidden");
 }
 
+function breakCurrentLab() {
+  var dev = getDevice();
+  if (!dev) return;
+  var brokenMsg = "";
+  if (dev.type === "router") {
+    var rKeys = Object.keys(dev.interfaces || {});
+    if (rKeys.length > 0) {
+      var targetIf = rKeys[0];
+      dev.interfaces[targetIf].adminUp = false;
+      brokenMsg = "Trouble Injected: Shut down interface " + targetIf + " on router " + dev.name + "!";
+    }
+  } else if (dev.type === "switch") {
+    var sKeys = Object.keys(dev.interfaces || {});
+    if (sKeys.length > 0) {
+      var targetFa = sKeys[0];
+      dev.interfaces[targetFa].accessVlan = 999;
+      brokenMsg = "Trouble Injected: Changed switch port " + targetFa + " access VLAN to 999!";
+    }
+  } else {
+    var nic = dev.interfaces["FastEthernet0"];
+    if (nic) {
+      nic.gateway = "192.168.254.254";
+      brokenMsg = "Trouble Injected: Changed default gateway on " + dev.name + " to an incorrect IP!";
+    }
+  }
+  renderCables();
+  evaluateMission();
+  showPinnedHelper("TROUBLESHOOTING CHALLENGE", function() {
+    printLine("[TROUBLESHOOT] A fault was injected! Use show commands and ipconfig to find and fix it.", "err-msg");
+    printLine(brokenMsg, "sys-msg");
+  });
+}
+
 function showConceptGuide() {
   activeHelperMode = "concept";
   showPinnedHelper("[CONCEPT GUIDE] Why & How It Works", runConceptGuideLogic);
@@ -6658,35 +6752,35 @@ var quizStreakCount = 0;
 var currentQuizItem = null;
 
 var ccnaQuizBank = new Array(
-  { q: "What is the default Administrative Distance (AD) of OSPF?", opts: new Array("90", "100", "110", "120"), ans: 2, exp: "OSPF has a default Administrative Distance of 110 (EIGRP internal is 90, RIP is 120)." },
-  { q: "Which Spanning Tree (STP) port state forwards user traffic and learns MAC addresses?", opts: new Array("Blocking", "Listening", "Learning", "Forwarding"), ans: 3, exp: "Only the Forwarding state both learns MAC addresses and forwards user data frames." },
-  { q: "What is the usable host count in a /26 IPv4 subnet?", opts: new Array("30", "62", "126", "254"), ans: 1, exp: "A /26 mask leaves 6 host bits (2^6 - 2 = 62 usable host IP addresses)." },
-  { q: "Which HSRP virtual MAC address corresponds to HSRP version 1 group 1?", opts: new Array("0000.0c07.ac01", "0000.0c9f.f001", "0100.5e00.0002", "ffff.ffff.ffff"), ans: 0, exp: "HSRPv1 uses 0000.0c07.acXX where XX is the group number in hex (01 for group 1)." },
-  { q: "What are the default OSPF Hello and Dead intervals on a broadcast Ethernet network?", opts: new Array("5s Hello / 20s Dead", "10s Hello / 40s Dead", "30s Hello / 120s Dead", "15s Hello / 60s Dead"), ans: 1, exp: "Broadcast Ethernet networks use a 10-second Hello timer and a 40-second Dead timer (4x Hello)." },
-  { q: "Which IPv6 address prefix is reserved for Link-Local unicast addresses?", opts: new Array("2001:db8::/32", "fc00::/7", "fe80::/10", "ff00::/8"), ans: 2, exp: "IPv6 link-local addresses always begin with fe80::/10 and are non-routable off the local link." },
-  { q: "Which LACP EtherChannel mode actively initiates negotiation with the remote switch?", opts: new Array("on", "desirable", "passive", "active"), ans: 3, exp: "LACP uses active (initiates) and passive (listens). Desirable/auto belong to Cisco PAgP." },
-  { q: "What wildcard mask matches a single /32 host IP address in a Cisco ACL?", opts: new Array("255.255.255.255", "0.0.0.255", "0.0.0.0", "255.255.255.0"), ans: 2, exp: "Wildcard mask 0.0.0.0 requires all 32 bits to match exactly (equivalent to the 'host' keyword)." },
-  { q: "Which DHCP message is sent first by a client to locate available DHCP servers?", opts: new Array("DHCP Offer", "DHCP Request", "DHCP Discover", "DHCP Ack"), ans: 2, exp: "DORA sequence: Discover (client broadcast) -> Offer -> Request -> Acknowledge." },
-  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, exp: "Global configuration command 'ipv6 unicast-routing' enables IPv6 routing between interfaces." },
-  { q: "What is the wildcard mask for a /28 subnet?", opts: new Array("0.0.0.15", "0.0.0.31", "0.0.0.7", "255.255.255.240"), ans: 0, exp: "A /28 subnet has 4 host bits, giving a wildcard mask of 0.0.0.15 (2^4 - 1)." },
-  { q: "In OSPF, what state comes immediately after the 2-Way state on a broadcast network?", opts: new Array("ExStart", "Init", "Loading", "Full"), ans: 0, exp: "After establishing bidirectional 2-Way communication, OSPF routers transition to ExStart to negotiate master/slave." },
-  { q: "Which OSPF router type generates Type 3 Summary LSAs between different areas?", opts: new Array("Internal Router", "Area Border Router (ABR)", "Autonomous System Boundary Router (ASBR)", "Designated Router (DR)"), ans: 1, exp: "An ABR connects Area 0 to non-backbone areas and translates routing info using Type 3 Summary LSAs." },
-  { q: "What is the IEEE standard for Rapid Spanning Tree Protocol (RSTP)?", opts: new Array("802.1D", "802.1Q", "802.1W", "802.1X"), ans: 2, exp: "IEEE 802.1W defines RSTP for faster convergence times compared to classic 802.1D STP." },
-  { q: "Which feature blocks unauthorized BPDUs on edge ports to prevent topology loops?", opts: new Array("BPDU Guard", "PortFast", "Root Guard", "Loop Guard"), ans: 0, exp: "BPDU Guard shuts down an edge port immediately if any BPDU is received." },
-  { q: "What port does CAPWAP use for control traffic between a WLC and lightweight access points?", opts: new Array("UDP 5246", "UDP 5247", "TCP 443", "TCP 12233"), ans: 0, exp: "CAPWAP uses UDP port 5246 for control packets and UDP port 5247 for data tunnels." },
-  { q: "What is the multicast address used by OSPF routers for all-SPFRouters?", opts: new Array("224.0.0.5", "224.0.0.6", "224.0.0.9", "239.255.255.250"), ans: 0, exp: "224.0.0.5 is destined for all OSPF routers, while 224.0.0.6 is destined only for DR/BDRs." },
-  { q: "Which IPv6 address type is automatically configured using EUI-64 based on the MAC address?", opts: new Array("Global Unicast", "Unique Local", "Link-Local", "Anycast"), ans: 2, exp: "EUI-64 inserts ff:fe into the middle of the MAC address to form an fe80::/10 link-local address." },
-  { q: "What protocol is used by Cisco DNA Center / Catalyst Center for programmatic controller integration?", opts: new Array("SNMP", "REST APIs over HTTPS", "Telnet", "TFTP"), ans: 1, exp: "Cisco intent-based controllers expose comprehensive REST APIs over HTTPS returning JSON/XML." },
-  { q: "In JSON syntax, what enclosing character denotes an array of items?", opts: new Array("Curly braces {}", "Square brackets []", "Parentheses ()", "Angle brackets <>"), ans: 1, exp: "Square brackets [] represent ordered arrays in JSON, while curly braces {} represent objects." },
-  { q: "What is the administrative distance of static routes pointing to an exit interface?", opts: new Array("0", "1", "90", "110"), ans: 1, exp: "Default static routes have an administrative distance of 1." },
-  { q: "Which command verifies dynamic Layer 2 DHCP snooping bindings on a switch?", opts: new Array("show ip dhcp snooping binding", "show ip dhcp binding", "show mac address-table", "show port-security"), ans: 0, exp: "Command 'show ip dhcp snooping binding' displays client MAC, IP, lease time, and trust status." },
-  { q: "What is the default TCP port for secure shell (SSH) remote management?", opts: new Array("TCP 23", "TCP 80", "TCP 443", "TCP 22"), ans: 3, exp: "SSH operates on TCP port 22 by default (replacing plaintext Telnet on port 23)." },
-  { q: "Which Cisco IOS command generates an RSA crypto key pair required for SSH?", opts: new Array("crypto key generate rsa", "ip ssh secure", "security rsa generate", "ssl key create"), ans: 0, exp: "'crypto key generate rsa' creates the public/private keys needed to enable SSH server sessions." },
-  { q: "What type of wireless authentication uses 802.1X and a RADIUS server for enterprise security?", opts: new Array("WPA2-PSK", "WPA3-Personal", "WPA2/WPA3 Enterprise", "Open Authentication"), ans: 2, exp: "WPA2/WPA3 Enterprise requires 802.1X client authentication against a backend RADIUS/ISE server." },
-  { q: "Which Spanning Tree port role is selected on a non-root switch for the path with the lowest root path cost?", opts: new Array("Designated Port", "Root Port", "Alternate Port", "Disabled Port"), ans: 1, exp: "The Root Port is the switch's single best path towards the root bridge." },
-  { q: "What IPv4 prefix length corresponds to a subnet mask of 255.255.255.192?", opts: new Array("/24", " /25", "/26", "/27"), ans: 2, exp: "255.255.255.192 has 26 network bits turned on (/26)." },
-  { q: "Which wireless WLAN architecture utilizes centralized controllers to manage thin access points?", opts: new Array("Autonomous APs", "Controller-Based (Capwap / WLC)", "Ad-hoc Mesh", "Bridge Mode"), ans: 1, exp: "Unified WLAN architectures use wireless LAN controllers (WLC) to manage lightweight APs centrally." },
-  { q: "What Syslog severity level corresponds to Debugging messages?", opts: new Array("Level 0", "Level 3", "Level 4", "Level 7"), ans: 3, exp: "Syslog severity levels range from 0 (Emergencies) up to 7 (Debugging)." }
+  { q: "What is the default Administrative Distance (AD) of OSPF?", opts: new Array("90", "100", "110", "120"), ans: 2, exp: "Think of AD as trustworthiness. OSPF has a default trust score of 110 (lower is more trustworthy, like EIGRP at 90)." },
+  { q: "Which Spanning Tree (STP) port state forwards user traffic and learns MAC addresses?", opts: new Array("Blocking", "Listening", "Learning", "Forwarding"), ans: 3, exp: "Only the Forwarding state lets computers actually talk and pass data back and forth." },
+  { q: "What is the usable host count in a /26 IPv4 subnet?", opts: new Array("30", "62", "126", "254"), ans: 1, exp: "A /26 subnet leaves 6 bits for computers, giving 62 usable desks after reserving the network and broadcast addresses." },
+  { q: "Which HSRP virtual MAC address corresponds to HSRP version 1 group 1?", opts: new Array("0000.0c07.ac01", "0000.0c9f.f001", "0100.5e00.0002", "ffff.ffff.ffff"), ans: 0, exp: "HSRP version 1 always starts with 0000.0c07.ac and ends with the group number in hex (01 for group 1)." },
+  { q: "What are the default OSPF Hello and Dead intervals on a broadcast Ethernet network?", opts: new Array("5s Hello / 20s Dead", "10s Hello / 40s Dead", "30s Hello / 120s Dead", "15s Hello / 60s Dead"), ans: 1, exp: "Routers check on each other every 10 seconds (Hello). If no reply comes for 40 seconds (4 times Hello), the neighbor is declared dead." },
+  { q: "Which IPv6 address prefix is reserved for Link-Local unicast addresses?", opts: new Array("2001:db8::/32", "fc00::/7", "fe80::/10", "ff00::/8"), ans: 2, exp: "Link-local addresses always start with fe80::. Think of it like local hallway chatter that doesn't leave the room." },
+  { q: "Which LACP EtherChannel mode actively initiates negotiation with the remote switch?", opts: new Array("on", "desirable", "passive", "active"), ans: 3, exp: "Active mode means the switch speaks up first to bundle cables together, unlike passive which waits quietly." },
+  { q: "What wildcard mask matches a single /32 host IP address in a Cisco ACL?", opts: new Array("255.255.255.255", "0.0.0.255", "0.0.0.0", "255.255.255.0"), ans: 2, exp: "Wildcard mask 0.0.0.0 means 'match every single digit exactly', targeting just one exact computer." },
+  { q: "Which DHCP message is sent first by a client to locate available DHCP servers?", opts: new Array("DHCP Offer", "DHCP Request", "DHCP Discover", "DHCP Ack"), ans: 2, exp: "A new PC shouts out a 'Discover' message into the room like a customer asking 'Is anyone here handing out IP addresses?'" },
+  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, exp: "You must flip the master switch with 'ipv6 unicast-routing' or the router will ignore IPv6 entirely." },
+  { q: "What is the wildcard mask for a /28 subnet?", opts: new Array("0.0.0.15", "0.0.0.31", "0.0.0.7", "255.255.255.240"), ans: 0, exp: "A /28 subnet block has 16 total IP addresses, leaving 15 numbers for the wildcard mask (16 - 1)." },
+  { q: "In OSPF, what state comes immediately after the 2-Way state on a broadcast network?", opts: new Array("ExStart", "Init", "Loading", "Full"), ans: 0, exp: "Once two routers wave hello (2-Way), they enter ExStart to figure out who is in charge of sharing map details." },
+  { q: "Which OSPF router type generates Type 3 Summary LSAs between different areas?", opts: new Array("Internal Router", "Area Border Router (ABR)", "Autonomous System Boundary Router (ASBR)", "Designated Router (DR)"), ans: 1, exp: "An ABR sits right on the border between Area 0 and other areas, acting like a customs checkpoint." },
+  { q: "What is the IEEE standard for Rapid Spanning Tree Protocol (RSTP)?", opts: new Array("802.1D", "802.1Q", "802.1W", "802.1X"), ans: 2, exp: "RSTP (802.1W) is the fast superhero upgrade to old classic STP (802.1D), converging in seconds instead of minutes." },
+  { q: "Which feature blocks unauthorized BPDUs on edge ports to prevent topology loops?", opts: new Array("BPDU Guard", "PortFast", "Root Guard", "Loop Guard"), ans: 0, exp: "BPDU Guard acts like a bouncer, instantly shutting down any port if an unauthorized switch tries to plug in." },
+  { q: "What port does CAPWAP use for control traffic between a WLC and lightweight access points?", opts: new Array("UDP 5246", "UDP 5247", "TCP 443", "TCP 12233"), ans: 0, exp: "UDP port 5246 carries the management instructions (control), while 5247 carries user Wi-Fi data." },
+  { q: "What is the multicast address used by OSPF routers for all-SPFRouters?", opts: new Array("224.0.0.5", "224.0.0.6", "224.0.0.9", "239.255.255.250"), ans: 0, exp: "224.0.0.5 is the VIP club lounge address where all OSPF routers listen for neighbor updates." },
+  { q: "Which IPv6 address type is automatically configured using EUI-64 based on the MAC address?", opts: new Array("Global Unicast", "Unique Local", "Link-Local", "Anycast"), ans: 2, exp: "EUI-64 takes a hardware MAC address, chops it in half, inserts ff:fe in the middle, and makes a link-local address." },
+  { q: "What protocol is used by Cisco DNA Center / Catalyst Center for programmatic controller integration?", opts: new Array("SNMP", "REST APIs over HTTPS", "Telnet", "TFTP"), ans: 1, exp: "Modern controllers talk to apps using standard web REST APIs over HTTPS, just like smartphone apps." },
+  { q: "In JSON syntax, what enclosing character denotes an array of items?", opts: new Array("Curly braces {}", "Square brackets []", "Parentheses ()", "Angle brackets <>"), ans: 1, exp: "Square brackets [] hold an ordered list (array) of items, like a shopping list." },
+  { q: "What is the administrative distance of static routes pointing to an exit interface?", opts: new Array("0", "1", "90", "110"), ans: 1, exp: "A manually typed static route has a trust score of 1, making it almost always trusted over dynamic protocols." },
+  { q: "Which command verifies dynamic Layer 2 DHCP snooping bindings on a switch?", opts: new Array("show ip dhcp snooping binding", "show ip dhcp binding", "show mac address-table", "show port-security"), ans: 0, exp: "'show ip dhcp snooping binding' displays the security guard's log of which PC owns which IP address." },
+  { q: "What is the default TCP port for secure shell (SSH) remote management?", opts: new Array("TCP 23", "TCP 80", "TCP 443", "TCP 22"), ans: 3, exp: "SSH uses TCP port 22 to encrypt your terminal session so hackers cannot read your password." },
+  { q: "Which Cisco IOS command generates an RSA crypto key pair required for SSH?", opts: new Array("crypto key generate rsa", "ip ssh secure", "security rsa generate", "ssl key create"), ans: 0, exp: "'crypto key generate rsa' creates the digital lock and key required before SSH can encrypt traffic." },
+  { q: "What type of wireless authentication uses 802.1X and a RADIUS server for enterprise security?", opts: new Array("WPA2-PSK", "WPA3-Personal", "WPA2/WPA3 Enterprise", "Open Authentication"), ans: 2, exp: "Enterprise Wi-Fi requires every user to log in with personal credentials checked against a central RADIUS/ISE server." },
+  { q: "Which Spanning Tree port role is selected on a non-root switch for the path with the lowest root path cost?", opts: new Array("Designated Port", "Root Port", "Alternate Port", "Disabled Port"), ans: 1, exp: "The Root Port is your switch's front door pointing directly toward the root bridge." },
+  { q: "What IPv4 prefix length corresponds to a subnet mask of 255.255.255.192?", opts: new Array("/24", " /25", "/26", "/27"), ans: 2, exp: "255.255.255.192 turns on 26 network bits from the left (/26)." },
+  { q: "Which wireless WLAN architecture utilizes centralized controllers to manage thin access points?", opts: new Array("Autonomous APs", "Controller-Based (Capwap / WLC)", "Ad-hoc Mesh", "Bridge Mode"), ans: 1, exp: "A Wireless LAN Controller (WLC) acts like the brain, managing all the thin access points centrally." },
+  { q: "What Syslog severity level corresponds to Debugging messages?", opts: new Array("Level 0", "Level 3", "Level 4", "Level 7"), ans: 3, exp: "Syslog severity 7 is Debugging, which prints ultra-detailed troubleshooting logs (the most chatty level)." }
 );
 
 function formatSlaClock(sec) {
