@@ -6804,36 +6804,38 @@ var quizCorrectCount = 0;
 var quizStreakCount = 0;
 var currentQuizItem = null;
 
+var quizDifficultyFilter = "all";
+
 var ccnaQuizBank = new Array(
-  { q: "What is the default Administrative Distance (AD) of OSPF?", opts: new Array("90", "100", "110", "120"), ans: 2, exp: "Think of AD as trustworthiness. OSPF has a default trust score of 110 (lower is more trustworthy, like EIGRP at 90)." },
-  { q: "Which Spanning Tree (STP) port state forwards user traffic and learns MAC addresses?", opts: new Array("Blocking", "Listening", "Learning", "Forwarding"), ans: 3, exp: "Only the Forwarding state lets computers actually talk and pass data back and forth." },
-  { q: "What is the usable host count in a /26 IPv4 subnet?", opts: new Array("30", "62", "126", "254"), ans: 1, exp: "A /26 subnet leaves 6 bits for computers, giving 62 usable desks after reserving the network and broadcast addresses." },
-  { q: "Which HSRP virtual MAC address corresponds to HSRP version 1 group 1?", opts: new Array("0000.0c07.ac01", "0000.0c9f.f001", "0100.5e00.0002", "ffff.ffff.ffff"), ans: 0, exp: "HSRP version 1 always starts with 0000.0c07.ac and ends with the group number in hex (01 for group 1)." },
-  { q: "What are the default OSPF Hello and Dead intervals on a broadcast Ethernet network?", opts: new Array("5s Hello / 20s Dead", "10s Hello / 40s Dead", "30s Hello / 120s Dead", "15s Hello / 60s Dead"), ans: 1, exp: "Routers check on each other every 10 seconds (Hello). If no reply comes for 40 seconds (4 times Hello), the neighbor is declared dead." },
-  { q: "Which IPv6 address prefix is reserved for Link-Local unicast addresses?", opts: new Array("2001:db8::/32", "fc00::/7", "fe80::/10", "ff00::/8"), ans: 2, exp: "Link-local addresses always start with fe80::. Think of it like local hallway chatter that doesn't leave the room." },
-  { q: "Which LACP EtherChannel mode actively initiates negotiation with the remote switch?", opts: new Array("on", "desirable", "passive", "active"), ans: 3, exp: "Active mode means the switch speaks up first to bundle cables together, unlike passive which waits quietly." },
-  { q: "What wildcard mask matches a single /32 host IP address in a Cisco ACL?", opts: new Array("255.255.255.255", "0.0.0.255", "0.0.0.0", "255.255.255.0"), ans: 2, exp: "Wildcard mask 0.0.0.0 means 'match every single digit exactly', targeting just one exact computer." },
-  { q: "Which DHCP message is sent first by a client to locate available DHCP servers?", opts: new Array("DHCP Offer", "DHCP Request", "DHCP Discover", "DHCP Ack"), ans: 2, exp: "A new PC shouts out a 'Discover' message into the room like a customer asking 'Is anyone here handing out IP addresses?'" },
-  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, exp: "You must flip the master switch with 'ipv6 unicast-routing' or the router will ignore IPv6 entirely." },
-  { q: "What is the wildcard mask for a /28 subnet?", opts: new Array("0.0.0.15", "0.0.0.31", "0.0.0.7", "255.255.255.240"), ans: 0, exp: "A /28 subnet block has 16 total IP addresses, leaving 15 numbers for the wildcard mask (16 - 1)." },
-  { q: "In OSPF, what state comes immediately after the 2-Way state on a broadcast network?", opts: new Array("ExStart", "Init", "Loading", "Full"), ans: 0, exp: "Once two routers wave hello (2-Way), they enter ExStart to figure out who is in charge of sharing map details." },
-  { q: "Which OSPF router type generates Type 3 Summary LSAs between different areas?", opts: new Array("Internal Router", "Area Border Router (ABR)", "Autonomous System Boundary Router (ASBR)", "Designated Router (DR)"), ans: 1, exp: "An ABR sits right on the border between Area 0 and other areas, acting like a customs checkpoint." },
-  { q: "What is the IEEE standard for Rapid Spanning Tree Protocol (RSTP)?", opts: new Array("802.1D", "802.1Q", "802.1W", "802.1X"), ans: 2, exp: "RSTP (802.1W) is the fast superhero upgrade to old classic STP (802.1D), converging in seconds instead of minutes." },
-  { q: "Which feature blocks unauthorized BPDUs on edge ports to prevent topology loops?", opts: new Array("BPDU Guard", "PortFast", "Root Guard", "Loop Guard"), ans: 0, exp: "BPDU Guard acts like a bouncer, instantly shutting down any port if an unauthorized switch tries to plug in." },
-  { q: "What port does CAPWAP use for control traffic between a WLC and lightweight access points?", opts: new Array("UDP 5246", "UDP 5247", "TCP 443", "TCP 12233"), ans: 0, exp: "UDP port 5246 carries the management instructions (control), while 5247 carries user Wi-Fi data." },
-  { q: "What is the multicast address used by OSPF routers for all-SPFRouters?", opts: new Array("224.0.0.5", "224.0.0.6", "224.0.0.9", "239.255.255.250"), ans: 0, exp: "224.0.0.5 is the VIP club lounge address where all OSPF routers listen for neighbor updates." },
-  { q: "Which IPv6 address type is automatically configured using EUI-64 based on the MAC address?", opts: new Array("Global Unicast", "Unique Local", "Link-Local", "Anycast"), ans: 2, exp: "EUI-64 takes a hardware MAC address, chops it in half, inserts ff:fe in the middle, and makes a link-local address." },
-  { q: "What protocol is used by Cisco DNA Center / Catalyst Center for programmatic controller integration?", opts: new Array("SNMP", "REST APIs over HTTPS", "Telnet", "TFTP"), ans: 1, exp: "Modern controllers talk to apps using standard web REST APIs over HTTPS, just like smartphone apps." },
-  { q: "In JSON syntax, what enclosing character denotes an array of items?", opts: new Array("Curly braces {}", "Square brackets []", "Parentheses ()", "Angle brackets <>"), ans: 1, exp: "Square brackets [] hold an ordered list (array) of items, like a shopping list." },
-  { q: "What is the administrative distance of static routes pointing to an exit interface?", opts: new Array("0", "1", "90", "110"), ans: 1, exp: "A manually typed static route has a trust score of 1, making it almost always trusted over dynamic protocols." },
-  { q: "Which command verifies dynamic Layer 2 DHCP snooping bindings on a switch?", opts: new Array("show ip dhcp snooping binding", "show ip dhcp binding", "show mac address-table", "show port-security"), ans: 0, exp: "'show ip dhcp snooping binding' displays the security guard's log of which PC owns which IP address." },
-  { q: "What is the default TCP port for secure shell (SSH) remote management?", opts: new Array("TCP 23", "TCP 80", "TCP 443", "TCP 22"), ans: 3, exp: "SSH uses TCP port 22 to encrypt your terminal session so hackers cannot read your password." },
-  { q: "Which Cisco IOS command generates an RSA crypto key pair required for SSH?", opts: new Array("crypto key generate rsa", "ip ssh secure", "security rsa generate", "ssl key create"), ans: 0, exp: "'crypto key generate rsa' creates the digital lock and key required before SSH can encrypt traffic." },
-  { q: "What type of wireless authentication uses 802.1X and a RADIUS server for enterprise security?", opts: new Array("WPA2-PSK", "WPA3-Personal", "WPA2/WPA3 Enterprise", "Open Authentication"), ans: 2, exp: "Enterprise Wi-Fi requires every user to log in with personal credentials checked against a central RADIUS/ISE server." },
-  { q: "Which Spanning Tree port role is selected on a non-root switch for the path with the lowest root path cost?", opts: new Array("Designated Port", "Root Port", "Alternate Port", "Disabled Port"), ans: 1, exp: "The Root Port is your switch's front door pointing directly toward the root bridge." },
-  { q: "What IPv4 prefix length corresponds to a subnet mask of 255.255.255.192?", opts: new Array("/24", " /25", "/26", "/27"), ans: 2, exp: "255.255.255.192 turns on 26 network bits from the left (/26)." },
-  { q: "Which wireless WLAN architecture utilizes centralized controllers to manage thin access points?", opts: new Array("Autonomous APs", "Controller-Based (Capwap / WLC)", "Ad-hoc Mesh", "Bridge Mode"), ans: 1, exp: "A Wireless LAN Controller (WLC) acts like the brain, managing all the thin access points centrally." },
-  { q: "What Syslog severity level corresponds to Debugging messages?", opts: new Array("Level 0", "Level 3", "Level 4", "Level 7"), ans: 3, exp: "Syslog severity 7 is Debugging, which prints ultra-detailed troubleshooting logs (the most chatty level)." }
+  { q: "What is the default Administrative Distance (AD) of OSPF?", opts: new Array("90", "100", "110", "120"), ans: 2, level: "medium", exp: "Think of AD as trustworthiness. OSPF has a default trust score of 110 (lower is more trustworthy, like EIGRP at 90)." },
+  { q: "Which Spanning Tree (STP) port state forwards user traffic and learns MAC addresses?", opts: new Array("Blocking", "Listening", "Learning", "Forwarding"), ans: 3, level: "medium", exp: "Only the Forwarding state lets computers actually talk and pass data back and forth." },
+  { q: "What is the usable host count in a /26 IPv4 subnet?", opts: new Array("30", "62", "126", "254"), ans: 1, level: "medium", exp: "A /26 subnet leaves 6 bits for computers, giving 62 usable desks after reserving the network and broadcast addresses." },
+  { q: "Which HSRP virtual MAC address corresponds to HSRP version 1 group 1?", opts: new Array("0000.0c07.ac01", "0000.0c9f.f001", "0100.5e00.0002", "ffff.ffff.ffff"), ans: 0, level: "hard", exp: "HSRP version 1 always starts with 0000.0c07.ac and ends with the group number in hex (01 for group 1)." },
+  { q: "What are the default OSPF Hello and Dead intervals on a broadcast Ethernet network?", opts: new Array("5s Hello / 20s Dead", "10s Hello / 40s Dead", "30s Hello / 120s Dead", "15s Hello / 60s Dead"), ans: 1, level: "medium", exp: "Routers check on each other every 10 seconds (Hello). If no reply comes for 40 seconds (4 times Hello), the neighbor is declared dead." },
+  { q: "Which IPv6 address prefix is reserved for Link-Local unicast addresses?", opts: new Array("2001:db8::/32", "fc00::/7", "fe80::/10", "ff00::/8"), ans: 2, level: "hard", exp: "Link-local addresses always start with fe80::. Think of it like local hallway chatter that doesn't leave the room." },
+  { q: "Which LACP EtherChannel mode actively initiates negotiation with the remote switch?", opts: new Array("on", "desirable", "passive", "active"), ans: 3, level: "medium", exp: "Active mode means the switch speaks up first to bundle cables together, unlike passive which waits quietly." },
+  { q: "What wildcard mask matches a single /32 host IP address in a Cisco ACL?", opts: new Array("255.255.255.255", "0.0.0.255", "0.0.0.0", "255.255.255.0"), ans: 2, level: "hard", exp: "Wildcard mask 0.0.0.0 means 'match every single digit exactly', targeting just one exact computer." },
+  { q: "Which DHCP message is sent first by a client to locate available DHCP servers?", opts: new Array("DHCP Offer", "DHCP Request", "DHCP Discover", "DHCP Ack"), ans: 2, level: "medium", exp: "A new PC shouts out a 'Discover' message into the room like a customer asking 'Is anyone here handing out IP addresses?'" },
+  { q: "Which command enables IPv6 packet forwarding on a Cisco IOS router?", opts: new Array("ipv6 enable", "ipv6 unicast-routing", "ip routing ipv6", "ipv6 cef"), ans: 1, level: "hard", exp: "You must flip the master switch with 'ipv6 unicast-routing' or the router will ignore IPv6 entirely." },
+  { q: "What is the wildcard mask for a /28 subnet?", opts: new Array("0.0.0.15", "0.0.0.31", "0.0.0.7", "255.255.255.240"), ans: 0, level: "medium", exp: "A /28 subnet block has 16 total IP addresses, leaving 15 numbers for the wildcard mask (16 - 1)." },
+  { q: "In OSPF, what state comes immediately after the 2-Way state on a broadcast network?", opts: new Array("ExStart", "Init", "Loading", "Full"), ans: 0, level: "medium", exp: "Once two routers wave hello (2-Way), they enter ExStart to figure out who is in charge of sharing map details." },
+  { q: "Which OSPF router type generates Type 3 Summary LSAs between different areas?", opts: new Array("Internal Router", "Area Border Router (ABR)", "Autonomous System Boundary Router (ASBR)", "Designated Router (DR)"), ans: 1, level: "medium", exp: "An ABR sits right on the border between Area 0 and other areas, acting like a customs checkpoint." },
+  { q: "What is the IEEE standard for Rapid Spanning Tree Protocol (RSTP)?", opts: new Array("802.1D", "802.1Q", "802.1W", "802.1X"), ans: 2, level: "easy", exp: "RSTP (802.1W) is the fast superhero upgrade to old classic STP (802.1D), converging in seconds instead of minutes." },
+  { q: "Which feature blocks unauthorized BPDUs on edge ports to prevent topology loops?", opts: new Array("BPDU Guard", "PortFast", "Root Guard", "Loop Guard"), ans: 0, level: "medium", exp: "BPDU Guard acts like a bouncer, instantly shutting down any port if an unauthorized switch tries to plug in." },
+  { q: "What port does CAPWAP use for control traffic between a WLC and lightweight access points?", opts: new Array("UDP 5246", "UDP 5247", "TCP 443", "TCP 12233"), ans: 0, level: "hard", exp: "UDP port 5246 carries the management instructions (control), while 5247 carries user Wi-Fi data." },
+  { q: "What is the multicast address used by OSPF routers for all-SPFRouters?", opts: new Array("224.0.0.5", "224.0.0.6", "224.0.0.9", "239.255.255.250"), ans: 0, level: "medium", exp: "224.0.0.5 is the VIP club lounge address where all OSPF routers listen for neighbor updates." },
+  { q: "Which IPv6 address type is automatically configured using EUI-64 based on the MAC address?", opts: new Array("Global Unicast", "Unique Local", "Link-Local", "Anycast"), ans: 2, level: "hard", exp: "EUI-64 takes a hardware MAC address, chops it in half, inserts ff:fe in the middle, and makes a link-local address." },
+  { q: "What protocol is used by Cisco DNA Center / Catalyst Center for programmatic controller integration?", opts: new Array("SNMP", "REST APIs over HTTPS", "Telnet", "TFTP"), ans: 1, level: "hard", exp: "Modern controllers talk to apps using standard web REST APIs over HTTPS, just like smartphone apps." },
+  { q: "In JSON syntax, what enclosing character denotes an array of items?", opts: new Array("Curly braces {}", "Square brackets []", "Parentheses ()", "Angle brackets <>"), ans: 1, level: "easy", exp: "Square brackets [] hold an ordered list (array) of items, like a shopping list." },
+  { q: "What is the administrative distance of static routes pointing to an exit interface?", opts: new Array("0", "1", "90", "110"), ans: 1, level: "easy", exp: "A manually typed static route has a trust score of 1, making it almost always trusted over dynamic protocols." },
+  { q: "Which command verifies dynamic Layer 2 DHCP snooping bindings on a switch?", opts: new Array("show ip dhcp snooping binding", "show ip dhcp binding", "show mac address-table", "show port-security"), ans: 0, level: "hard", exp: "'show ip dhcp snooping binding' displays the security guard's log of which PC owns which IP address." },
+  { q: "What is the default TCP port for secure shell (SSH) remote management?", opts: new Array("TCP 23", "TCP 80", "TCP 443", "TCP 22"), ans: 3, level: "easy", exp: "SSH uses TCP port 22 to encrypt your terminal session so hackers cannot read your password." },
+  { q: "Which Cisco IOS command generates an RSA crypto key pair required for SSH?", opts: new Array("crypto key generate rsa", "ip ssh secure", "security rsa generate", "ssl key create"), ans: 0, level: "hard", exp: "'crypto key generate rsa' creates the digital lock and key required before SSH can encrypt traffic." },
+  { q: "What type of wireless authentication uses 802.1X and a RADIUS server for enterprise security?", opts: new Array("WPA2-PSK", "WPA3-Personal", "WPA2/WPA3 Enterprise", "Open Authentication"), ans: 2, level: "medium", exp: "Enterprise Wi-Fi requires every user to log in with personal credentials checked against a central RADIUS/ISE server." },
+  { q: "Which Spanning Tree port role is selected on a non-root switch for the path with the lowest root path cost?", opts: new Array("Designated Port", "Root Port", "Alternate Port", "Disabled Port"), ans: 1, level: "medium", exp: "The Root Port is your switch's front door pointing directly toward the root bridge." },
+  { q: "What IPv4 prefix length corresponds to a subnet mask of 255.255.255.192?", opts: new Array("/24", " /25", "/26", "/27"), ans: 2, level: "medium", exp: "255.255.255.192 turns on 26 network bits from the left (/26)." },
+  { q: "Which wireless WLAN architecture utilizes centralized controllers to manage thin access points?", opts: new Array("Autonomous APs", "Controller-Based (Capwap / WLC)", "Ad-hoc Mesh", "Bridge Mode"), ans: 1, level: "medium", exp: "A Wireless LAN Controller (WLC) acts like the brain, managing all the thin access points centrally." },
+  { q: "What Syslog severity level corresponds to Debugging messages?", opts: new Array("Level 0", "Level 3", "Level 4", "Level 7"), ans: 3, level: "medium", exp: "Syslog severity 7 is Debugging, which prints ultra-detailed troubleshooting logs (the most chatty level)." }
 );
 
 function formatSlaClock(sec) {
@@ -6934,18 +6936,30 @@ function closeExamQuizModal() {
   if (modal) modal.classList.add("hidden");
 }
 
+function setQuizDifficulty(diff) {
+  quizDifficultyFilter = diff;
+  loadNextQuizQuestion();
+}
+
 function loadNextQuizQuestion() {
-  var idx = Math.floor(Math.random() * ccnaQuizBank.length);
-  currentQuizItem = ccnaQuizBank[idx];
+  var filtered = new Array();
+  for (var i = 0; i < ccnaQuizBank.length; i++) {
+    if (quizDifficultyFilter === "all" || ccnaQuizBank[i].level === quizDifficultyFilter) {
+      filtered.push(ccnaQuizBank[i]);
+    }
+  }
+  if (filtered.length === 0) filtered = ccnaQuizBank;
+  var idx = Math.floor(Math.random() * filtered.length);
+  currentQuizItem = filtered[idx];
   var qEl = document.getElementById("quiz-question-text");
   var listEl = document.getElementById("quiz-options-list");
   var fbEl = document.getElementById("quiz-feedback-box");
-  if (qEl) qEl.textContent = currentQuizItem.q;
+  if (qEl) qEl.textContent = currentQuizItem.q + " [" + currentQuizItem.level.toUpperCase() + "]";
   if (fbEl) { fbEl.classList.add("hidden"); fbEl.textContent = ""; }
   if (listEl) {
     var html = "";
-    for (var i = 0; i < currentQuizItem.opts.length; i++) {
-      html += "<button type=\"button\" class=\"quiz-opt-btn\" onclick=\"submitQuizAnswer(" + i + ", this)\">" + String.fromCharCode(65 + i) + ". " + currentQuizItem.opts[i] + "</button>";
+    for (var j = 0; j < currentQuizItem.opts.length; j++) {
+      html += "<button type=\"button\" class=\"quiz-opt-btn\" onclick=\"submitQuizAnswer(" + j + ", this)\">" + String.fromCharCode(65 + j) + ". " + currentQuizItem.opts[j] + "</button>";
     }
     listEl.innerHTML = html;
   }
@@ -6962,11 +6976,12 @@ function submitQuizAnswer(selectedIdx, btnEl) {
     if (i === currentQuizItem.ans) buttons[i].classList.add("correct");
   }
   quizAskedCount++;
+  var xpReward = currentQuizItem.level === "hard" ? 25 : (currentQuizItem.level === "medium" ? 15 : 10);
   if (selectedIdx === currentQuizItem.ans) {
     quizCorrectCount++;
     quizStreakCount++;
-    awardBonusXp(15, "Quiz Correct!");
-    if (fbEl) fbEl.textContent = "Correct (+15 XP)! " + currentQuizItem.exp;
+    awardBonusXp(xpReward, "Quiz Correct!");
+    if (fbEl) fbEl.textContent = "Correct (+" + xpReward + " XP)! " + currentQuizItem.exp;
   } else {
     quizStreakCount = 0;
     if (btnEl) btnEl.classList.add("wrong");
@@ -7003,31 +7018,41 @@ function updateCertPreview() {
   if (entered) localStorage.setItem("ccna_sim_learner_name", entered);
   if (nameEl) nameEl.textContent = entered || "NetOps Engineer";
   var raw = localStorage.getItem("ccna_sim_career_v1");
-  var data = raw ? JSON.parse(raw) : { xp: 0, completed: {} };
+  var data = raw ? JSON.parse(raw) : { xp: 0 };
   var xp = data.xp || 0;
-  var completedCount = data.completed ? Object.keys(data.completed).length : 0;
-  var rankName = xp >= 900 ? "Senior CCNA Architect" : (xp >= 500 ? "Network Engineer" : (xp >= 200 ? "Junior NetOps" : "Helpdesk Tier 1"));
-  if (rankEl) rankEl.textContent = rankName;
+  var rawLabs = localStorage.getItem("ccna_completed_labs");
+  var compMap = rawLabs ? JSON.parse(rawLabs) : {};
+  var completedCount = Object.keys(compMap).length;
+  var certTierTitle = "CCNA Boot Camp Trainee";
+  if (completedCount >= 24) {
+    certTierTitle = "Tier 3: Senior NetOps Career Architect (Master)";
+  } else if (completedCount >= 11) {
+    certTierTitle = "Tier 2: CCNA Routing & Switching Specialist";
+  } else if (completedCount >= 5) {
+    certTierTitle = "Tier 1: CCNA Fundamentals Associate";
+  }
+  if (rankEl) rankEl.textContent = certTierTitle;
   if (xpEl) xpEl.textContent = xp + " XP";
-  if (labsEl) labsEl.textContent = completedCount + " / 16";
+  if (labsEl) labsEl.textContent = completedCount + " / 24";
   if (dateEl) dateEl.textContent = new Date().toISOString().slice(0, 10);
 }
 
 function applySavedTheme() {
-  var saved = localStorage.getItem("ccna_sim_theme") || "dark";
-  var btn = document.getElementById("btn-theme-toggle");
+  var saved = localStorage.getItem("ccna_sim_theme") || "noc";
+  var sel = document.getElementById("theme-select");
+  if (sel) sel.value = saved;
+  document.body.classList.remove("theme-daylight", "theme-slate", "theme-matrix");
   if (saved === "daylight") {
     document.body.classList.add("theme-daylight");
-    if (btn) btn.textContent = "NOC Dark";
-  } else {
-    document.body.classList.remove("theme-daylight");
-    if (btn) btn.textContent = "Daylight";
+  } else if (saved === "slate") {
+    document.body.classList.add("theme-slate");
+  } else if (saved === "matrix") {
+    document.body.classList.add("theme-matrix");
   }
 }
 
-function toggleDaylightTheme() {
-  var isDay = document.body.classList.toggle("theme-daylight");
-  localStorage.setItem("ccna_sim_theme", isDay ? "daylight" : "dark");
+function setAppTheme(themeName) {
+  localStorage.setItem("ccna_sim_theme", themeName);
   applySavedTheme();
 }
 
@@ -7050,6 +7075,22 @@ var origEvaluateMissionV73 = evaluateMission;
 evaluateMission = function() {
   origEvaluateMissionV73();
   renderFaceplatePanel();
+  var tasks = getMissionTasks();
+  if (tasks.length > 0) {
+    var completedCount = 0;
+    for (var i = 0; i < tasks.length; i++) {
+      if (tasks[i].done) completedCount++;
+    }
+    if (completedCount === tasks.length) {
+      var raw = localStorage.getItem("ccna_completed_labs");
+      var compMap = raw ? JSON.parse(raw) : {};
+      if (!compMap[currentMission]) {
+        compMap[currentMission] = true;
+        localStorage.setItem("ccna_completed_labs", JSON.stringify(compMap));
+        awardBonusXp(50, "Mission Completed!");
+      }
+    }
+  }
   var banner = document.getElementById("mission-complete-banner");
   if (slaTimerActive && banner && !banner.classList.contains("hidden")) {
     stopSlaTimer();
