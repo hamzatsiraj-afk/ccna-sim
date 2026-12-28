@@ -1660,3 +1660,100 @@ body.theme-daylight .status-hint {
     color: #334155 !important;
   }
 }
+
+/* v102 iPhone Safari Mobile Split & Floating Mission Drawer Fix */
+@media (max-width: 932px) {
+  html, body, .app-container {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .toolbar {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+    max-height: 132px !important;
+    overflow-y: auto !important;
+    flex-shrink: 0 !important;
+  }
+  .toolbar h1 {
+    font-size: 13px !important;
+    margin: 0 !important;
+  }
+  .toolbar .tool-btn,
+  .toolbar select {
+    padding: 3px 6px !important;
+    font-size: 10.5px !important;
+  }
+  .status-hint {
+    display: none !important;
+  }
+  .workspace-body {
+    flex: 0 0 148px !important;
+    height: 148px !important;
+    min-height: 148px !important;
+    max-height: 148px !important;
+    overflow: hidden !important;
+  }
+  .canvas-area {
+    height: 148px !important;
+    min-height: 148px !important;
+  }
+  .device-node {
+    padding: 4px 7px !important;
+    transform: scale(0.84);
+    transform-origin: top left;
+  }
+  #mission-drawer:not(.hidden) {
+    position: fixed !important;
+    top: 6px !important;
+    left: 6px !important;
+    right: 6px !important;
+    width: auto !important;
+    max-height: 46dvh !important;
+    z-index: 950 !important;
+    overflow-y: auto !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
+    border: 1.5px solid #38bdf8 !important;
+  }
+  .terminal-wrapper {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .terminal-header {
+    padding: 4px 6px !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+  .terminal-header .dev-btn,
+  .terminal-header .tool-btn {
+    padding: 3px 6px !important;
+    font-size: 10.5px !important;
+  }
+  .cli-shortcut-bar {
+    padding: 3px 6px !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .terminal-output {
+    flex: 1 1 auto !important;
+    min-height: 48px !important;
+    overflow-y: auto !important;
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+  }
+  .terminal-input-line {
+    flex-shrink: 0 !important;
+    padding: 6px 8px !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  }
+  #cli-input {
+    font-size: 16px !important;
+  }
+}
