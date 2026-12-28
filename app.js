@@ -4184,6 +4184,8 @@ function resetCurrentLab() {
     statusEl.textContent = "Lab reset to clean state (" + currentMission.toUpperCase() + ")";
   }
 }
+var missionBaseDevices = new Array();
+
 function setupTopologyForMission(missionId) {
   links = new Array();
   pendingCable = null;
@@ -4390,6 +4392,7 @@ function setupTopologyForMission(missionId) {
   renderTopologyUI();
   switchDevice(activeDeviceId);
   renderCables();
+  missionBaseDevices = Object.keys(devices);
 }
 function addSandboxDevice(type) {
   var prefix = "PC";
@@ -4952,7 +4955,54 @@ function canReachTarget(srcDevId, targetIp, isPing) {
 
 
 
-function getMissionTasks() {
+function isBaseMissionDevice(devId) {
+  if (!missionBaseDevices || missionBaseDevices.length === 0) {
+    return (devId === "R1" || devId === "SW1" || devId === "PC1" || devId === "PC2");
+  }
+  return missionBaseDevices.indexOf(devId) !== -1;
+}
+
+function appendExtraDeviceTasks(taskList) {
+  if (currentMission === "sandbox") return taskList;
+  var allDevKeys = Object.keys(devices);
+  var extraCount = 0;
+  var allExtraWired = true;
+  var allExtraIps = true;
+  var allExtraUp = true;
+
+  for (var i = 0; i < allDevKeys.length; i++) {
+    var dId = allDevKeys[i];
+    if (isBaseMissionDevice(dId)) continue;
+    extraCount++;
+    var dObj = devices[dId];
+    var hasLink = false;
+    for (var l = 0; l < links.length; l++) {
+      if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
+    }
+    if (!hasLink) allExtraWired = false;
+    if (dObj.type === "pc" || dObj.type === "server") {
+      var nic = dObj.interfaces ? dObj.interfaces["FastEthernet0"] : null;
+      if (!nic || !nic.ip || nic.ip === "0.0.0.0") allExtraIps = false;
+    }
+    if (dObj.type === "router") {
+      var upAny = false;
+      var rIfK = Object.keys(dObj.interfaces || {});
+      for (var rk = 0; rk < rIfK.length; rk++) {
+        if (dObj.interfaces[rIfK[rk]].adminUp) { upAny = true; break; }
+      }
+      if (!upAny) allExtraUp = false;
+    }
+  }
+
+  if (extraCount > 0) {
+    taskList.push({ label: "Bonus: Wire all extra added devices on topology", done: allExtraWired });
+    taskList.push({ label: "Bonus: Assign valid IP addresses to all extra PCs/Servers", done: allExtraIps });
+    taskList.push({ label: "Bonus: Bring up ('no shutdown') at least one interface on extra Routers", done: allExtraUp });
+  }
+  return taskList;
+}
+
+function getMissionTasksCore() {
   if (currentMission === "sandbox") {
     var devIds = Object.keys(devices);
     var devCount = devIds.length;
@@ -5976,38 +6026,6 @@ var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
     { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
   );
 
-  var allDevKeys = Object.keys(devices);
-  if (allDevKeys.length > 4) {
-    var allExtraWired = true;
-    var allExtraIps = true;
-    var allExtraUp = true;
-    for (var i = 0; i < allDevKeys.length; i++) {
-      var dId = allDevKeys[i];
-      if (dId === "R1" || dId === "SW1" || dId === "PC1" || dId === "PC2") continue;
-      var dObj = devices[dId];
-      var hasLink = false;
-      for (var l = 0; l < links.length; l++) {
-        if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
-      }
-      if (!hasLink) allExtraWired = false;
-      if (dObj.type === "pc" || dObj.type === "server") {
-        var nic = dObj.interfaces["FastEthernet0"];
-        if (!nic || !nic.ip || nic.ip === "0.0.0.0") allExtraIps = false;
-      }
-      if (dObj.type === "router") {
-        var upAny = false;
-        var rIfK = Object.keys(dObj.interfaces || {});
-        for (var rk = 0; rk < rIfK.length; rk++) {
-          if (dObj.interfaces[rIfK[rk]].adminUp) { upAny = true; break; }
-        }
-        if (!upAny) allExtraUp = false;
-      }
-    }
-    baseTasks.push({ label: "Bonus: Wire all extra added devices on topology", done: allExtraWired });
-    baseTasks.push({ label: "Bonus: Assign valid IP addresses to all extra PCs/Servers", done: allExtraIps });
-    baseTasks.push({ label: "Bonus: Bring up ('no shutdown') at least one interface on extra Routers", done: allExtraUp });
-  }
-
   return baseTasks;
 
   // Dynamic 7+ task bonus check if extra devices added
@@ -6044,6 +6062,10 @@ var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
   }
 
   return baseTask;
+}
+
+function getMissionTasks() {
+  return appendExtraDeviceTasks(getMissionTasksCore());
 }
 var activeHelperMode = "";
 
@@ -6422,7 +6444,7 @@ var t = nextTask.label.toLowerCase();
     var hostNum = 20;
     for (var ei = 0; ei < exKeys.length; ei++) {
       var exId = exKeys[ei];
-      if (exId === "R1" || exId === "SW1" || exId === "PC1" || exId === "PC2") continue;
+      if (isBaseMissionDevice(exId)) continue;
       var exObj = devices[exId];
       if (exObj && (exObj.type === "pc" || exObj.type === "server")) {
         var nic = exObj.interfaces ? exObj.interfaces["FastEthernet0"] : null;
@@ -6440,7 +6462,7 @@ var t = nextTask.label.toLowerCase();
     var rOctet = 1;
     for (var ri = 0; ri < rKeys.length; ri++) {
       var exRId = rKeys[ri];
-      if (exRId === "R1" || exRId === "SW1" || exRId === "PC1" || exRId === "PC2") continue;
+      if (isBaseMissionDevice(exRId)) continue;
       var exRObj = devices[exRId];
       if (exRObj && exRObj.type === "router") {
         var upFound = false;
