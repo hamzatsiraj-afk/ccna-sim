@@ -980,7 +980,43 @@ function autoWireLab() {
   if (currentMission === "ticket105") {
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/1", devB: "Dist-SW2", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
-
+    links.push({ devA: "Dist-SW2", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+    links.push({ devA: "Access-SW3", portA: "FastEthernet0/1", devB: "Admin-PC", portB: "FastEthernet0", cableType: "straight", validCable: true });
+    links.push({ devA: "Access-SW3", portA: "FastEthernet0/2", devB: "Staff-PC", portB: "FastEthernet0", cableType: "straight", validCable: true });
+    links.push({ devA: "Core-SW1", portA: "FastEthernet0/1", devB: "Web-Srv", portB: "FastEthernet0", cableType: "straight", validCable: true });
+    finishAutoWire("Auto-wired Ticket #105 (6 Devices): STP Triangle + Admin-PC, Staff-PC, Web-Srv");
+    return;
+  }
+  if (currentMission === "ticket101") {
+    links.push({ devA: "Sales-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "HR-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "File-Srv", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
+    links.push({ devA: "Office-SW", portA: "GigabitEthernet0/1", devB: "HQ-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    finishAutoWire("Auto-wired Ticket #101 (5 Devices): Sales-PC, HR-PC, File-Srv -> Office-SW -> HQ-RTR");
+    return;
+  }
+  if (currentMission === "ticket102") {
+    links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-SW", portA: "GigabitEthernet0/1", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Core-RTR", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
+    links.push({ devA: "HQ-Core-RTR", portA: "GigabitEthernet0/0", devB: "App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    finishAutoWire("Auto-wired Ticket #102 (6 Devices): Branch LAN -> Branch-RTR <-> HQ-Core-RTR <-> App-Srv");
+    return;
+  }
+  if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5" || currentMission === "mission6") {
+    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
+    finishAutoWire("Auto-wired Dual-Uplink Lab (4 Straight-Through cables + extra devices)");
+    return;
+  }
+  links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+  links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+  links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+  finishAutoWire("Auto-wired Lab & extra devices!");
+}
 function drawPortBadge(svg, ns, cx, cy, label, isUp) {
   var width = Math.max(32, label.length * 6.5 + 10);
   var height = 16;
