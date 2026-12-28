@@ -574,14 +574,18 @@ function updateNodeHighlights() {
 
 
 function isPortUsed(devId, portName) {
+  var normTarget = String(portName || "").toLowerCase().replace("gigabitethernet", "gi").replace("fastethernet", "fa");
   var i;
   for (i = 0; i < links.length; i++) {
-    var lk = links.at(i);
-    if (lk.devA === devId && lk.portA === portName) return true;
-    if (lk.devB === devId && lk.portB === portName) return true;
+    var lk = links[i];
+    var pA = String(lk.portA || "").toLowerCase().replace("gigabitethernet", "gi").replace("fastethernet", "fa");
+    var pB = String(lk.portB || "").toLowerCase().replace("gigabitethernet", "gi").replace("fastethernet", "fa");
+    if (lk.devA === devId && pA === normTarget) return true;
+    if (lk.devB === devId && pB === normTarget) return true;
   }
   return false;
 }
+
 
 function openPortPicker(devId, onSelect) {
   var dev = devices[devId];
@@ -732,6 +736,29 @@ function handleNodeClick(devId) {
   }
 }
 
+function findFreeDevicePort(devId) {
+  var dev = devices[devId];
+  if (!dev || !dev.interfaces) return "";
+  var ifKeys = Object.keys(dev.interfaces);
+  var i;
+  for (i = 0; i < ifKeys.length; i++) {
+    var ifName = ifKeys[i];
+    if (ifName.indexOf(".") !== -1) continue;
+    if (ifName.toLowerCase().indexOf("vlan") === 0) continue;
+    if (ifName.toLowerCase().indexOf("port-channel") === 0) continue;
+    if (!isPortUsed(devId, ifName)) return ifName;
+  }
+  return "";
+}
+
+function hasAnyLink(devId) {
+  var i;
+  for (i = 0; i < links.length; i++) {
+    if (links[i].devA === devId || links[i].devB === devId) return true;
+  }
+  return false;
+}
+
 function universalAutoWireExtraDevices() {
   var devIds = Object.keys(devices);
   var switches = new Array();
@@ -746,213 +773,125 @@ function universalAutoWireExtraDevices() {
     else if (dObj.type === "pc" || dObj.type === "server") pcs.push(dKey);
   }
 
-  var defaultSw = switches.length > 0 ? switches[0] : null;
-  var defaultRtr = routers.length > 0 ? routers[0] : null;
-
-  // 1. Wire unwired switches to any switch with a free port
   for (var s = 0; s < switches.length; s++) {
     var swId = switches[s];
-    if (swId === defaultSw) continue;
-    var hasLink = false;
-    for (var l = 0; l < links.length; l++) {
-      if (links[l].devA === swId || links[l].devB === swId) { hasLink = true; break; }
-    }
-    if (!hasLink && defaultSw) {
-      var targetUpSw = defaultSw;
-      var freePort = "";
-      for (var su = 0; su < switches.length; su++) {
-        var candSw = switches[su];
-        if (candSw === swId) continue;
-        for (var g = 1; g <= 2; g++) {
-          var gPort = "GigabitEthernet0/" + g;
-          if (!isPortUsed(candSw, gPort)) { targetUpSw = candSw; freePort = gPort; break; }
-        }
-        if (!freePort) {
-          for (var fUp = 24; fUp >= 1; fUp--) {
-            var fPort = "FastEthernet0/" + fUp;
-            if (!isPortUsed(candSw, fPort)) { targetUpSw = candSw; freePort = fPort; break; }
-          }
-        }
-        if (freePort) break;
+    if (hasAnyLink(swId)) continue;
+    var swOwnPort = findFreeDevicePort(swId);
+    if (!swOwnPort) continue;
+    var wiredSw = false;
+    for (var su = 0; su < switches.length; su++) {
+      var candSw = switches[su];
+      if (candSw === swId) continue;
+      var candSwPort = findFreeDevicePort(candSw);
+      if (candSwPort) {
+        links.push({ devA: swId, portA: swOwnPort, devB: candSw, portB: candSwPort, cableType: "crossover", validCable: true });
+        wiredSw = true;
+        break;
       }
-      if (freePort) {
-        links.push({ devA: swId, portA: "GigabitEthernet0/1", devB: targetUpSw, portB: freePort, cableType: "crossover", validCable: true });
+    }
+    if (!wiredSw) {
+      for (var sr = 0; sr < routers.length; sr++) {
+        var candR = routers[sr];
+        var candRPort = findFreeDevicePort(candR);
+        if (candRPort) {
+          links.push({ devA: swId, portA: swOwnPort, devB: candR, portB: candRPort, cableType: "straight", validCable: true });
+          wiredSw = true;
+          break;
+        }
       }
     }
   }
 
-  // 2. Wire unwired routers to any switch (or router) with a free port
   for (var r = 0; r < routers.length; r++) {
     var rId = routers[r];
-    var rHasLink = false;
-    for (var l2 = 0; l2 < links.length; l2++) {
-      if (links[l2].devA === rId || links[l2].devB === rId) { rHasLink = true; break; }
+    if (hasAnyLink(rId)) continue;
+    var rOwnPort = findFreeDevicePort(rId);
+    if (!rOwnPort) continue;
+    var rWired = false;
+    for (var swR = 0; swR < switches.length; swR++) {
+      var candRSw = switches[swR];
+      var swFree = findFreeDevicePort(candRSw);
+      if (swFree) {
+        links.push({ devA: rId, portA: rOwnPort, devB: candRSw, portB: swFree, cableType: "straight", validCable: true });
+        rWired = true;
+        break;
+      }
     }
-    if (!rHasLink) {
-      var rWired = false;
-      for (var swR = 0; swR < switches.length; swR++) {
-        var candRSw = switches[swR];
-        var swFree = "";
-        for (var p2 = 1; p2 <= 2; p2++) {
-          var testGi = "GigabitEthernet0/" + p2;
-          if (!isPortUsed(candRSw, testGi)) { swFree = testGi; break; }
-        }
-        if (!swFree) {
-          for (var fR = 24; fR >= 1; fR--) {
-            var testFa = "FastEthernet0/" + fR;
-            if (!isPortUsed(candRSw, testFa)) { swFree = testFa; break; }
-          }
-        }
-        if (swFree) {
-          links.push({ devA: rId, portA: "GigabitEthernet0/0", devB: candRSw, portB: swFree, cableType: "straight", validCable: true });
+    if (!rWired) {
+      for (var rr = 0; rr < routers.length; rr++) {
+        var peerR = routers[rr];
+        if (peerR === rId) continue;
+        var peerRPort = findFreeDevicePort(peerR);
+        if (peerRPort) {
+          links.push({ devA: rId, portA: rOwnPort, devB: peerR, portB: peerRPort, cableType: "crossover", validCable: true });
           rWired = true;
           break;
         }
       }
-      if (!rWired && defaultRtr && rId !== defaultRtr) {
-        for (var rg = 0; rg <= 2; rg++) {
-          var rPort = "GigabitEthernet0/" + rg;
-          if (!isPortUsed(defaultRtr, rPort)) {
-            links.push({ devA: defaultRtr, portA: rPort, devB: rId, portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
-            break;
-          }
-        }
-      }
     }
   }
 
-  // 3. Wire unwired PCs/Servers to switches (or directly to routers if no switch exists)
   for (var pc = 0; pc < pcs.length; pc++) {
     var pcId = pcs[pc];
-    var pcHasLink = false;
-    for (var l3 = 0; l3 < links.length; l3++) {
-      if (links[l3].devA === pcId || links[l3].devB === pcId) { pcHasLink = true; break; }
-    }
-    if (!pcHasLink) {
-      var targetSw = null;
-      var chosenPort = "";
-      for (var swIdx = 0; swIdx < switches.length; swIdx++) {
-        var candidateSw = switches[swIdx];
-        for (var fa = 1; fa <= 24; fa++) {
-          var faName = "FastEthernet0/" + fa;
-          if (!isPortUsed(candidateSw, faName)) {
-            targetSw = candidateSw;
-            chosenPort = faName;
-            break;
-          }
+    if (hasAnyLink(pcId)) continue;
+    var pcOwnPort = findFreeDevicePort(pcId) || "FastEthernet0";
+    var pcWired = false;
+    for (var swIdx = 0; swIdx < switches.length; swIdx++) {
+      var candidateSw = switches[swIdx];
+      var chosenPort = findFreeDevicePort(candidateSw);
+      if (chosenPort) {
+        links.push({ devA: pcId, portA: pcOwnPort, devB: candidateSw, portB: chosenPort, cableType: "straight", validCable: true });
+        if (devices[candidateSw] && devices[candidateSw].interfaces[chosenPort]) {
+          devices[candidateSw].interfaces[chosenPort].mode = "access";
         }
-        if (chosenPort) break;
+        pcWired = true;
+        break;
       }
-      if (targetSw && chosenPort) {
-        links.push({ devA: pcId, portA: "FastEthernet0", devB: targetSw, portB: chosenPort, cableType: "straight", validCable: true });
-        if (devices[targetSw] && devices[targetSw].interfaces[chosenPort]) {
-          devices[targetSw].interfaces[chosenPort].mode = "access";
-        }
-      } else if (routers.length > 0) {
-        for (var rPc = 0; rPc < routers.length; rPc++) {
-          var candPcRtr = routers[rPc];
-          var freeRPort = "";
-          for (var gPc = 0; gPc <= 2; gPc++) {
-            var gPcName = "GigabitEthernet0/" + gPc;
-            if (!isPortUsed(candPcRtr, gPcName)) { freeRPort = gPcName; break; }
-          }
-          if (freeRPort) {
-            links.push({ devA: pcId, portA: "FastEthernet0", devB: candPcRtr, portB: freeRPort, cableType: "crossover", validCable: true });
-            break;
-          }
+    }
+    if (!pcWired) {
+      for (var rPc = 0; rPc < routers.length; rPc++) {
+        var candPcRtr = routers[rPc];
+        var freeRPort = findFreeDevicePort(candPcRtr);
+        if (freeRPort) {
+          links.push({ devA: pcId, portA: pcOwnPort, devB: candPcRtr, portB: freeRPort, cableType: "crossover", validCable: true });
+          pcWired = true;
+          break;
         }
       }
     }
   }
 }
 
+
+
+function finishAutoWire(statusMsg) {
+  universalAutoWireExtraDevices();
+  setTool("select");
+  renderCables();
+  cablingStatus.textContent = statusMsg;
+  evaluateMission();
+}
+
 function autoWireLab() {
   links = new Array();
   if (currentMission === "boot1") {
     links.push({ devA: "PC1", portA: "FastEthernet0", devB: "PC2", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    universalAutoWireExtraDevices();
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Boot Lab 0.1 & extra devices (Crossover)";
-    evaluateMission();
+    finishAutoWire("Auto-wired Boot Lab 0.1 & extra devices (Crossover)");
     return;
   }
   if (currentMission === "boot2") {
     links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Boot Lab 0.2: PC1->Fa0/1, PC2->Fa0/2 (Straight)";
-    evaluateMission();
+    finishAutoWire("Auto-wired Boot Lab 0.2: PC1->Fa0/1, PC2->Fa0/2 (Straight)");
     return;
   }
   if (currentMission === "boot3") {
     links.push({ devA: "PC1", portA: "FastEthernet0", devB: "R1", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Boot Lab 0.3: PC1 <-> R1 Gi0/0 (Crossover)";
-    evaluateMission();
+    finishAutoWire("Auto-wired Boot Lab 0.3: PC1 <-> R1 Gi0/0 (Crossover)");
     return;
   }
   if (currentMission === "sandbox") {
-    var devIds = Object.keys(devices);
-    var pcList = new Array();
-    var swList = new Array();
-    var rtrList = new Array();
-    var di;
-    for (di = 0; di < devIds.length; di++) {
-      var dKey = devIds[di];
-      var dObj = devices[dKey];
-      if (dObj.type === "pc" || dObj.type === "server") {
-        pcList.push(dKey);
-      } else if (dObj.type === "switch") {
-        swList.push(dKey);
-      } else if (dObj.type === "router") {
-        rtrList.push(dKey);
-      }
-    }
-    var defaultSw = swList.length > 0 ? swList[0] : null;
-    var defaultRtr = rtrList.length > 0 ? rtrList[0] : null;
-    var pi;
-    for (pi = 0; pi < pcList.length; pi++) {
-      var pcName = pcList[pi];
-      if (defaultSw) {
-        var freePort = "";
-        for (var f = 1; f <= 24; f++) {
-          var pTest = "FastEthernet0/" + f;
-          if (!isPortUsed(defaultSw, pTest)) { freePort = pTest; break; }
-        }
-        if (!freePort) freePort = "FastEthernet0/1";
-        links.push({ devA: pcName, portA: "FastEthernet0", devB: defaultSw, portB: freePort, cableType: "straight", validCable: true });
-      }
-    }
-    for (var ri = 0; ri < rtrList.length; ri++) {
-      var rName = rtrList[ri];
-      if (defaultSw) {
-        var rFree = "GigabitEthernet0/0";
-        var sFree = "GigabitEthernet0/1";
-        if (isPortUsed(rName, rFree)) rFree = "GigabitEthernet0/1";
-        for (var g = 1; g <= 2; g++) {
-          var sTest = "GigabitEthernet0/" + g;
-          if (!isPortUsed(defaultSw, sTest)) { sFree = sTest; break; }
-        }
-        links.push({ devA: rName, portA: rFree, devB: defaultSw, portB: sFree, cableType: "straight", validCable: true });
-      }
-    }
-    if (rtrList.length >= 2) {
-      for (var rk = 1; rk < rtrList.length; rk++) {
-        links.push({ devA: rtrList[0], portA: "GigabitEthernet0/2", devB: rtrList[rk], portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
-      }
-    }
-    if (swList.length >= 2) {
-      for (var sk = 1; sk < swList.length; sk++) {
-        links.push({ devA: swList[0], portA: "GigabitEthernet0/2", devB: swList[sk], portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
-      }
-    }
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Sandbox Auto-Wired: Connected PCs, switches, and routers using available ports!";
-    evaluateMission();
+    finishAutoWire("Sandbox Auto-Wired: Connected all routers, switches, PCs, and servers!");
     return;
   }
   if (currentMission === "ticket110") {
@@ -961,10 +900,7 @@ function autoWireLab() {
     links.push({ devA: "DMZ-Web-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Edge-FW-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
     links.push({ devA: "Edge-FW-RTR", portA: "GigabitEthernet0/1", devB: "ISP-Client", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #110: Staff, Guest, DMZ Web -> Core-SW -> Edge-FW-RTR <-> ISP-Client";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #110: Staff, Guest, DMZ Web -> Core-SW -> Edge-FW-RTR <-> ISP-Client");
     return;
   }
   if (currentMission === "ticket111") {
@@ -972,10 +908,7 @@ function autoWireLab() {
     links.push({ devA: "HQ-Border-RTR", portA: "GigabitEthernet0/1", devB: "Branch-Area10-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
     links.push({ devA: "Branch-Area10-RTR", portA: "GigabitEthernet0/1", devB: "Area10-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-User-PC", portA: "FastEthernet0", devB: "Area10-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #111: Cloud <-> HQ-Border <-> Branch-RTR -> Area10-SW -> Branch-User-PC";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #111: Cloud <-> HQ-Border <-> Branch-RTR -> Area10-SW -> Branch-User-PC");
     return;
   }
   if (currentMission === "ticket112") {
@@ -983,20 +916,14 @@ function autoWireLab() {
     links.push({ devA: "HR-PC1", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "HR-PC2", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
     links.push({ devA: "Rogue-PC", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #112: Dist-RTR -> Access-SW -> HR-PC1, HR-PC2, Rogue-PC";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #112: Dist-RTR -> Access-SW -> HR-PC1, HR-PC2, Rogue-PC");
     return;
   }
   if (currentMission === "ticket113") {
     links.push({ devA: "Admin-PC", portA: "FastEthernet0", devB: "Mgmt-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Syslog-NTP-Srv", portA: "FastEthernet0", devB: "Mgmt-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Mgmt-SW", portA: "GigabitEthernet0/1", devB: "Core-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #113: Admin-PC & Syslog-NTP-Srv -> Mgmt-SW -> Core-RTR";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #113: Admin-PC & Syslog-NTP-Srv -> Mgmt-SW -> Core-RTR");
     return;
   }
   if (currentMission === "ticket106") {
@@ -1004,10 +931,7 @@ function autoWireLab() {
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Dist-SW2", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
     links.push({ devA: "Eng-PC1", portA: "FastEthernet0", devB: "Core-SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Eng-PC2", portA: "FastEthernet0", devB: "Dist-SW2", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #106: Dual Crossover Gi0/1-2 (LACP bundle) + Eng-PC1 & Eng-PC2";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #106: Dual Crossover Gi0/1-2 (LACP bundle) + Eng-PC1 & Eng-PC2");
     return;
   }
   if (currentMission === "ticket107") {
@@ -1017,20 +941,14 @@ function autoWireLab() {
     links.push({ devA: "R2-Standby", portA: "GigabitEthernet0/1", devB: "Core-SW", portB: "FastEthernet0/3", cableType: "straight", validCable: true });
     links.push({ devA: "Finance-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Cloud-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #107 (HSRP): R1-Active & R2-Standby -> Core-SW -> Finance-PC & Cloud-Srv";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #107 (HSRP): R1-Active & R2-Standby -> Core-SW -> Finance-PC & Cloud-Srv");
     return;
   }
   if (currentMission === "ticket108") {
     links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/0", devB: "Cloud-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
     links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "Dev-PC1", portB: "FastEthernet0", cableType: "crossover", validCable: true });
     links.push({ devA: "Cloud-RTR", portA: "GigabitEthernet0/1", devB: "Cloud-App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #108 (IPv6 Dual-Stack): Dev-PC1 <-> Branch-RTR <-> Cloud-RTR <-> Cloud-App-Srv";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #108 (IPv6 Dual-Stack): Dev-PC1 <-> Branch-RTR <-> Cloud-RTR <-> Cloud-App-Srv");
     return;
   }
   if (currentMission === "ticket109") {
@@ -1038,10 +956,7 @@ function autoWireLab() {
     links.push({ devA: "User-PC1", portA: "FastEthernet0", devB: "Floor2-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "User-PC2", portA: "FastEthernet0", devB: "Floor2-SW", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
     links.push({ devA: "Print-Srv", portA: "FastEthernet0", devB: "Floor2-SW", portB: "FastEthernet0/3", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #109 (Detective): HQ-RTR <-> Floor2-SW <-> User-PC1, User-PC2, Print-Srv";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #109 (Detective): HQ-RTR <-> Floor2-SW <-> User-PC1, User-PC2, Print-Srv");
     return;
   }
   if (currentMission === "ticket103") {
@@ -1050,82 +965,21 @@ function autoWireLab() {
     links.push({ devA: "EHR-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Edge-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
     links.push({ devA: "Edge-RTR", portA: "GigabitEthernet0/1", devB: "ISP-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #103 (6 Devices): Hospital LAN -> Core-SW -> Edge-RTR <-> ISP-Srv";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #103 (6 Devices): Hospital LAN -> Core-SW -> Edge-RTR <-> ISP-Srv");
     return;
   }
-    if (currentMission === "ticket104") {
+  if (currentMission === "ticket104") {
     links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/0", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
     links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
     links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "Branch-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-SW", portA: "FastEthernet0/1", devB: "Branch-PC1", portB: "FastEthernet0", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-SW", portA: "FastEthernet0/11", devB: "Branch-PC2", portB: "FastEthernet0", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #104 (6 Devices): HQ-Srv <-> HQ-RTR <-> Branch-RTR -> Branch-SW -> PCs";
-    evaluateMission();
+    finishAutoWire("Auto-wired Ticket #104 (6 Devices): HQ-Srv <-> HQ-RTR <-> Branch-RTR -> Branch-SW -> PCs");
     return;
   }
-    if (currentMission === "ticket105") {
+  if (currentMission === "ticket105") {
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/1", devB: "Dist-SW2", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
-    links.push({ devA: "Dist-SW2", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
-    links.push({ devA: "Admin-PC", portA: "FastEthernet0", devB: "Access-SW3", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    links.push({ devA: "Staff-PC", portA: "FastEthernet0", devB: "Access-SW3", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
-    links.push({ devA: "Web-Srv", portA: "FastEthernet0", devB: "Core-SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #105 (6 Devices): 3-Switch STP Triangle + Admin-PC, Staff-PC, Web-Srv";
-    evaluateMission();
-    return;
-  }
-
-
-
-  if (currentMission === "ticket102") {
-    links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-    links.push({ devA: "Branch-SW", portA: "GigabitEthernet0/1", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Core-RTR", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
-    links.push({ devA: "HQ-Core-RTR", portA: "GigabitEthernet0/0", devB: "App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #102 (6 Devices): Branch LAN -> Branch-RTR <-> HQ-Core-RTR -> App-Srv";
-    evaluateMission();
-    return;
-  }
-  if (currentMission === "ticket101") {
-    links.push({ devA: "Sales-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    links.push({ devA: "HR-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-    links.push({ devA: "File-Srv", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
-    links.push({ devA: "Office-SW", portA: "GigabitEthernet0/1", devB: "HQ-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired Ticket #101: Sales-PC->Fa0/1, HR-PC->Fa0/11, File-Srv->Fa0/20, Office-SW Gi0/1->HQ-RTR Gi0/0";
-    evaluateMission();
-    return;
-  }
-
-  links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-  links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-  links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-
-  if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5" || currentMission === "mission6") {
-    links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
-    setTool("select");
-    renderCables();
-    cablingStatus.textContent = "Auto-wired " + currentMission.toUpperCase() + ": PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0, SW1 Gi0/2->R1 Gi0/1";
-    evaluateMission();
-    return;
-  }
-
-  setTool("select");
-  renderCables();
-  cablingStatus.textContent = "Auto-wired CCNA Lab: PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0";
-  evaluateMission();
-}
 
 function drawPortBadge(svg, ns, cx, cy, label, isUp) {
   var width = Math.max(32, label.length * 6.5 + 10);
@@ -6527,6 +6381,52 @@ var t = nextTask.label.toLowerCase();
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
+    if (t.indexOf("bonus: assign valid ip addresses") !== -1) {
+    var exKeys = Object.keys(devices);
+    var hostNum = 20;
+    for (var ei = 0; ei < exKeys.length; ei++) {
+      var exId = exKeys[ei];
+      if (exId === "R1" || exId === "SW1" || exId === "PC1" || exId === "PC2") continue;
+      var exObj = devices[exId];
+      if (exObj && (exObj.type === "pc" || exObj.type === "server")) {
+        var nic = exObj.interfaces ? exObj.interfaces["FastEthernet0"] : null;
+        if (!nic || !nic.ip || nic.ip === "0.0.0.0") {
+          printLine("On " + exId + ": ipconfig 192.168.10." + hostNum + " 255.255.255.0 192.168.10.1", "sys-msg");
+          hostNum++;
+        }
+      }
+    }
+    return;
+  }
+
+  if (t.indexOf("bonus: bring up") !== -1) {
+    var rKeys = Object.keys(devices);
+    var rOctet = 1;
+    for (var ri = 0; ri < rKeys.length; ri++) {
+      var exRId = rKeys[ri];
+      if (exRId === "R1" || exRId === "SW1" || exRId === "PC1" || exRId === "PC2") continue;
+      var exRObj = devices[exRId];
+      if (exRObj && exRObj.type === "router") {
+        var upFound = false;
+        var rIfNames = Object.keys(exRObj.interfaces || {});
+        for (var rk = 0; rk < rIfNames.length; rk++) {
+          if (exRObj.interfaces[rIfNames[rk]].adminUp) { upFound = true; break; }
+        }
+        if (!upFound) {
+          printLine("On " + exRId + ": en", "sys-msg");
+          printLine("On " + exRId + ": conf t", "sys-msg");
+          printLine("On " + exRId + ": int gi0/0", "sys-msg");
+          printLine("On " + exRId + ": ip add 10.200." + rOctet + ".1 255.255.255.0", "sys-msg");
+          printLine("On " + exRId + ": no shut", "sys-msg");
+          printLine("On " + exRId + ": end", "sys-msg");
+          rOctet++;
+        }
+      }
+    }
+    return;
+  }
+
+
     if (currentMission === "ticket105") {
     if (t.indexOf("vlan 10 & vlan 20") !== -1) {
       printLine("   On Core-SW1, Dist-SW2, and Access-SW3:", "sys-msg");
