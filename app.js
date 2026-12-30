@@ -7826,3 +7826,13 @@ function syncMobilePromptPlaceholder() {
   }
 }
 setInterval(function() { syncMobilePromptPlaceholder(); syncLiveMissionStrip(); }, 600);
+function dockMissionDrawerInMobileCard() {
+  var drawer = document.getElementById("mission-drawer");
+  var card = document.getElementById("bottom-card");
+  var termHeader = card ? card.querySelector(".terminal-header") : null;
+  if (drawer && card && termHeader && window.innerWidth <= 932 && drawer.parentNode !== card) {
+    card.insertBefore(drawer, termHeader);
+  }
+}
+setTimeout(dockMissionDrawerInMobileCard, 200);
+window.addEventListener("resize", dockMissionDrawerInMobileCard);

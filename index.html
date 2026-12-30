@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=128" />
+  <link rel="stylesheet" href="style.css?v=129" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
   <style>
@@ -227,17 +227,7 @@
     <!-- BOTTOM: CISCO IOS / PC TERMINAL -->
     <section id="bottom-card" class="terminal-wrapper">
       <div class="bottom-card-handle"></div>
-            <div id="live-mission-strip" class="live-mission-strip">
-        <div class="live-mission-top">
-          <span id="live-step-label" class="live-step-label">Step 1: Loading...</span>
-          <div class="live-step-btns">
-            <button type="button" class="live-mini-btn" onclick="copyLiveMissionCmd()">Copy</button>
-            <button type="button" class="live-mini-btn run-btn" onclick="pasteLiveMissionCmd()">Paste</button>
-          </div>
-        </div>
-        <pre id="live-step-cmd" class="live-step-cmd">enable</pre>
-      </div>
-      <div class="bottom-card-tabs" role="tablist">
+            <div class="bottom-card-tabs" role="tablist">
         <button type="button" id="tab-card-tasks" class="card-tab-btn" onclick="setBottomCardTab('tasks')">Tasks</button>
         <button type="button" id="tab-card-cli" class="card-tab-btn active" onclick="setBottomCardTab('cli')">Cisco IOS CLI</button>
       </div>
@@ -387,7 +377,7 @@
     </div>
   </div>
 
-<script src="app.js?v=128"></script>
+<script src="app.js?v=129"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {

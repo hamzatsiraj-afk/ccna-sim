@@ -1672,8 +1672,9 @@ body.theme-daylight .status-hint {
 
 
 
-/* ================= v128 MOCKUP MOBILE LAYOUT ================= */
-.mobile-only-btn, .bottom-card-handle, .bottom-card-tabs, .cli-send-btn, .live-mission-strip { display: none; }
+
+/* ================= v129 CLEAN EDUCATIONAL MOBILE LAYOUT ================= */
+.mobile-only-btn, .bottom-card-handle, .bottom-card-tabs, .cli-send-btn { display: none; }
 @media (max-width: 932px) {
   html, body { background: #060a13 !important; padding: 0 !important; margin: 0 !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; }
   .app-container { gap: 0 !important; background: #060a13 !important; height: 100dvh !important; max-height: 100dvh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
@@ -1686,31 +1687,26 @@ body.theme-daylight .status-hint {
   #btn-toggle-mission { flex: 0 0 auto !important; background: rgba(16, 185, 129, 0.16) !important; border: 1px solid rgba(52, 211, 153, 0.45) !important; color: #6ee7b7 !important; border-radius: 999px !important; padding: 3px 8px !important; font-size: 0.66rem !important; font-weight: 700 !important; white-space: nowrap !important; }
   #mobile-tools-drawer.toolbar-right { display: none !important; position: absolute !important; top: 44px !important; left: 10px !important; right: 10px !important; z-index: 90 !important; background: rgba(13, 21, 38, 0.98) !important; border: 1px solid #334155 !important; border-radius: 14px !important; padding: 10px !important; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85) !important; }
   #mobile-tools-drawer.toolbar-right.open { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
-  .canvas-area { height: 28dvh !important; flex: 0 0 28dvh !important; background-color: #070d19 !important; background-image: linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px) !important; background-size: 20px 20px !important; border: none !important; border-radius: 0 !important; }
-  #node-R1 { left: 38% !important; top: 6px !important; }
-  #node-SW1 { left: 38% !important; top: 68px !important; }
-  #node-PC1 { left: 8% !important; top: 130px !important; }
-  #node-PC2 { left: 68% !important; top: 130px !important; }
+  .canvas-area { height: 30dvh !important; flex: 0 0 30dvh !important; background-color: #070d19 !important; background-image: linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px) !important; background-size: 20px 20px !important; border: none !important; border-radius: 0 !important; }
+  #node-R1 { left: 38% !important; top: 8px !important; }
+  #node-SW1 { left: 38% !important; top: 74px !important; }
+  #node-PC1 { left: 8% !important; top: 140px !important; }
+  #node-PC2 { left: 68% !important; top: 140px !important; }
   #bottom-card.terminal-wrapper { flex: 1 1 0% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; margin: 0 8px 8px 8px !important; width: calc(100% - 16px) !important; background: #0b1220 !important; border: 1px solid #1e293b !important; border-radius: 20px !important; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55) !important; padding-top: 5px !important; overflow: hidden !important; position: relative !important; z-index: 30 !important; }
   .bottom-card-handle { display: block !important; flex: 0 0 auto !important; width: 36px !important; height: 4px !important; border-radius: 999px !important; background: #334155 !important; margin: 2px auto 6px auto !important; }
-  .live-mission-strip { display: flex !important; flex: 0 0 auto !important; flex-direction: column !important; gap: 4px !important; margin: 0 10px 6px 10px !important; padding: 6px 9px !important; background: #0f172a !important; border: 1px solid #1e3a5f !important; border-radius: 12px !important; }
-  .live-mission-top { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; }
-  .live-step-label { font-size: 0.7rem !important; font-weight: 600 !important; color: #38bdf8 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-  .live-step-btns { display: inline-flex !important; flex: 0 0 auto !important; gap: 4px !important; }
-  .live-mini-btn { background: #1e293b !important; border: 1px solid #334155 !important; color: #e2e8f0 !important; border-radius: 6px !important; padding: 2px 8px !important; font-size: 0.64rem !important; font-weight: 600 !important; cursor: pointer !important; }
-  .live-mini-btn.run-btn { background: #0284c7 !important; border-color: #38bdf8 !important; color: #ffffff !important; }
-  .live-step-cmd { margin: 0 !important; font-family: Consolas, monospace !important; font-size: 0.68rem !important; color: #6ee7b7 !important; white-space: pre-wrap !important; max-height: 44px !important; overflow-y: auto !important; line-height: 1.3 !important; }
   .bottom-card-tabs { display: grid !important; flex: 0 0 auto !important; grid-template-columns: 1fr 1fr !important; gap: 4px !important; margin: 0 10px 6px 10px !important; padding: 3px !important; background: #060a13 !important; border: 1px solid #1e293b !important; border-radius: 10px !important; }
-  .card-tab-btn { border: none !important; background: transparent !important; color: #94a3b8 !important; font-size: 0.74rem !important; font-weight: 600 !important; padding: 4px 8px !important; border-radius: 8px !important; cursor: pointer !important; }
+  .card-tab-btn { border: none !important; background: transparent !important; color: #94a3b8 !important; font-size: 0.76rem !important; font-weight: 600 !important; padding: 5px 8px !important; border-radius: 8px !important; cursor: pointer !important; }
   .card-tab-btn.active { background: #1e293b !important; color: #f8fafc !important; }
   #bottom-card.showing-tasks .terminal-header, #bottom-card.showing-tasks .terminal-output, #bottom-card.showing-tasks .cli-shortcut-bar, #bottom-card.showing-tasks .terminal-input-line, #bottom-card.showing-tasks #faceplate-panel { display: none !important; }
-  #mission-drawer { position: fixed !important; left: 14px !important; right: 14px !important; bottom: 14px !important; top: calc(28dvh + 148px) !important; width: auto !important; max-width: none !important; max-height: none !important; z-index: 40 !important; background: #0b1220 !important; border: none !important; border-radius: 14px !important; padding: 6px 4px !important; overflow-y: auto !important; }
+  #mission-drawer { position: static !important; flex: 1 1 0% !important; min-height: 0 !important; width: 100% !important; max-width: none !important; max-height: none !important; background: #0b1220 !important; border: none !important; border-radius: 0 !important; padding: 6px 12px 12px 12px !important; overflow-y: auto !important; }
+  .mission-helper-box { position: static !important; width: 100% !important; margin: 0 0 8px 0 !important; background: #0f172a !important; border: 1px solid #38bdf8 !important; border-radius: 10px !important; padding: 8px 10px !important; box-shadow: none !important; }
+  .helper-box-body { max-height: 110px !important; overflow-y: auto !important; font-size: 0.74rem !important; line-height: 1.4 !important; }
   .terminal-header { flex: 0 0 auto !important; background: transparent !important; border-bottom: 1px solid #162033 !important; padding: 3px 10px !important; flex-wrap: nowrap !important; overflow-x: auto !important; }
   .terminal-header .header-right .tool-btn { display: none !important; }
-  .terminal-output { flex: 1 1 0% !important; min-height: 36px !important; background: #060a13 !important; margin: 5px 10px !important; width: calc(100% - 20px) !important; border: 1px solid #162033 !important; border-radius: 12px !important; padding: 7px 10px !important; font-size: 0.72rem !important; line-height: 1.4 !important; overflow-y: auto !important; }
-  .cli-shortcut-bar { flex: 0 0 auto !important; background: transparent !important; border: none !important; padding: 2px 10px 5px 10px !important; gap: 5px !important; overflow-x: auto !important; flex-wrap: nowrap !important; }
+  .terminal-output { flex: 1 1 0% !important; min-height: 40px !important; background: #060a13 !important; margin: 6px 10px !important; width: calc(100% - 20px) !important; border: 1px solid #162033 !important; border-radius: 12px !important; padding: 8px 10px !important; font-size: 0.72rem !important; line-height: 1.45 !important; overflow-y: auto !important; }
+  .cli-shortcut-bar { flex: 0 0 auto !important; background: transparent !important; border: none !important; padding: 2px 10px 6px 10px !important; gap: 5px !important; overflow-x: auto !important; flex-wrap: nowrap !important; }
   .cli-chip { background: #111827 !important; border: 1px solid #263244 !important; color: #cbd5e1 !important; border-radius: 8px !important; padding: 4px 8px !important; font-size: 0.68rem !important; white-space: nowrap !important; }
-  .terminal-input-line { flex: 0 0 auto !important; background: transparent !important; border-top: none !important; padding: 0 10px 8px 10px !important; gap: 6px !important; align-items: center !important; }
+  .terminal-input-line { flex: 0 0 auto !important; background: transparent !important; border-top: none !important; padding: 0 10px 10px 10px !important; gap: 6px !important; align-items: center !important; }
   .terminal-input-line .prompt { display: none !important; }
   .cli-input { flex: 1 1 auto !important; min-width: 0 !important; background: #060a13 !important; border: 1px solid #263244 !important; border-radius: 10px !important; padding: 7px 10px !important; font-size: 16px !important; color: #f8fafc !important; }
   .cli-send-btn { display: inline-flex !important; flex: 0 0 auto !important; align-items: center !important; justify-content: center !important; background: #2563eb !important; border: 1px solid #3b82f6 !important; color: #ffffff !important; border-radius: 10px !important; padding: 7px 14px !important; font-size: 0.76rem !important; font-weight: 600 !important; white-space: nowrap !important; }
