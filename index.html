@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=123" />
+  <link rel="stylesheet" href="style.css?v=122" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
   <style>
@@ -67,7 +67,6 @@
            <option value="sandbox">Sandbox Mode: Custom Lab Builder</option>
          </optgroup>
        </select>
-          <button id="mobile-tools-btn" type="button" class="tool-btn mobile-only-btn" onclick="toggleMobileTools()">☰ Tools</button>
 
           <span class="cable-label">Cables:</span>
           <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
@@ -279,14 +278,6 @@
         />
       </div>
     </section>
-
-    <!-- MOBILE BOTTOM VIEW SWITCHER (<= 900px) -->
-    <nav id="mobile-tab-bar" class="mobile-tab-bar" aria-label="Mobile View Switcher">
-      <button type="button" id="mtab-map" class="mobile-tab-btn" onclick="setMobileView('map')">🗺️ Map</button>
-      <button type="button" id="mtab-tasks" class="mobile-tab-btn" onclick="setMobileView('tasks')">📋 Tasks</button>
-      <button type="button" id="mtab-cli" class="mobile-tab-btn" onclick="setMobileView('cli')">💻 CLI</button>
-      <button type="button" id="mtab-split" class="mobile-tab-btn active" onclick="setMobileView('split')">◫ Split</button>
-    </nav>
   </div>
 
   <!-- Subnet & Binary Helper Modal -->
@@ -388,7 +379,7 @@
     </div>
   </div>
 
-<script src="app.js?v=123"></script>
+<script src="app.js?v=122"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
