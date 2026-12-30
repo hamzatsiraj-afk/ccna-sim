@@ -886,8 +886,9 @@ function autoWireLab() {
     return;
   }
   if (currentMission === "boot3") {
-    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "R1", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
-    finishAutoWire("Auto-wired Boot Lab 0.3: PC1 <-> R1 Gi0/0 (Crossover)");
+    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    finishAutoWire("Auto-wired Boot Lab 0.3: PC1 -> SW1 -> R1 Gi0/0 (Straight)");
     return;
   }
   if (currentMission === "sandbox") {
@@ -3999,7 +4000,7 @@ function extractDeviceCommands(rawText) {
   var i;
   for (i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
-    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0) continue;
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
     var pipeParts = line.split("|");
     var p;
     for (p = 0; p < pipeParts.length; p++) {
@@ -6485,19 +6486,37 @@ var t = nextTask.label.toLowerCase();
       printLine("On SW1: enable", "sys-msg");
       printLine("On SW1: configure terminal", "sys-msg");
       printLine("On SW1: hostname Access-SW", "sys-msg");
+      printLine("On SW1: vlan 10", "sys-msg");
+      printLine("On SW1: name Staff", "sys-msg");
       printLine("On SW1: end", "sys-msg");
       return;
     }
-    if (t.indexOf("configure pc1") !== -1) {
+    if (t.indexOf("assign sw1") !== -1) {
+      printLine("On SW1: enable", "sys-msg");
+      printLine("On SW1: configure terminal", "sys-msg");
+      printLine("On SW1: int range fa0/1 - 2", "sys-msg");
+      printLine("On SW1: switchport mode access", "sys-msg");
+      printLine("On SW1: switchport access vlan 10", "sys-msg");
+      printLine("On SW1: end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("pc1 (192.168.1.10)") !== -1) {
       printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg");
       printLine("On PC2: ipconfig 192.168.1.20 255.255.255.0 192.168.1.1", "sys-msg");
       return;
     }
-    if (t.indexOf("ping") !== -1) { printLine("On PC1: ping 192.168.1.20", "sys-msg"); return; }
+    if (t.indexOf("ping 192.168.1.20") !== -1) { printLine("On PC1: ping 192.168.1.20", "sys-msg"); return; }
   }
   if (currentMission === "boot3") {
     if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
-    if (t.indexOf("r1 gi0/0") !== -1) {
+    if (t.indexOf("rename r1") !== -1) {
+      printLine("On R1: enable", "sys-msg");
+      printLine("On R1: configure terminal", "sys-msg");
+      printLine("On R1: hostname Edge-RTR", "sys-msg");
+      printLine("On R1: end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("configure r1 gi0/0") !== -1) {
       printLine("On R1: enable", "sys-msg");
       printLine("On R1: configure terminal", "sys-msg");
       printLine("On R1: interface gi0/0", "sys-msg");
@@ -6506,8 +6525,8 @@ var t = nextTask.label.toLowerCase();
       printLine("On R1: end", "sys-msg");
       return;
     }
-    if (t.indexOf("pc1 ip") !== -1) { printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg"); return; }
-    if (t.indexOf("ping") !== -1) { printLine("On PC1: ping 192.168.1.1", "sys-msg"); return; }
+    if (t.indexOf("set pc1 ip") !== -1) { printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg"); return; }
+    if (t.indexOf("ping default gateway") !== -1) { printLine("On PC1: ping 192.168.1.1", "sys-msg"); return; }
   }
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
