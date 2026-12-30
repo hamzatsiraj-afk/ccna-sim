@@ -6063,44 +6063,7 @@ var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
 
   return baseTask;
 }
-  if (currentMission === "boot1") {
-    var b1Wired = Boolean(links.length >= 1 && links[0].validCable);
-    var b1Pc1Ip = Boolean(devices.PC1 && devices.PC1.ip === "192.168.1.10" && devices.PC1.mask === "255.255.255.0");
-    var b1Pc2Ip = Boolean(devices.PC2 && devices.PC2.ip === "192.168.1.20" && devices.PC2.mask === "255.255.255.0");
-    var b1Ping = Boolean(b1Wired && b1Pc1Ip && b1Pc2Ip && canReachTarget("PC1", "192.168.1.20").ok);
-    return new Array(
-      { label: "Boot 0.1: Wire PC1 to PC2 using a Crossover cable (or Auto-Wire)", done: b1Wired },
-      { label: "Boot 0.1: Set PC1 IP to 192.168.1.10 / 255.255.255.0", done: b1Pc1Ip },
-      { label: "Boot 0.1: Set PC2 IP to 192.168.1.20 / 255.255.255.0", done: b1Pc2Ip },
-      { label: "Boot 0.1: Ping 192.168.1.20 from PC1", done: b1Ping }
-    );
-  }
-  if (currentMission === "boot2") {
-    var b2Wired = Boolean(links.length >= 2 && links[0].validCable && links[1].validCable);
-    var b2SwName = Boolean(devices.SW1 && devices.SW1.hostname === "Access-SW");
-    var b2Pc1Ip = Boolean(devices.PC1 && devices.PC1.ip === "192.168.1.10" && devices.PC1.mask === "255.255.255.0");
-    var b2Pc2Ip = Boolean(devices.PC2 && devices.PC2.ip === "192.168.1.20" && devices.PC2.mask === "255.255.255.0");
-    var b2Ping = Boolean(b2Wired && b2Pc1Ip && b2Pc2Ip && canReachTarget("PC1", "192.168.1.20").ok);
-    return new Array(
-      { label: "Boot 0.2: Wire PC1 & PC2 to SW1 with Straight-Through cables (or Auto-Wire)", done: b2Wired },
-      { label: "Boot 0.2: Rename SW1 hostname to Access-SW", done: b2SwName },
-      { label: "Boot 0.2: Configure PC1 (192.168.1.10) & PC2 (192.168.1.20) with mask 255.255.255.0", done: Boolean(b2Pc1Ip && b2Pc2Ip) },
-      { label: "Boot 0.2: Ping 192.168.1.20 from PC1 through SW1", done: b2Ping }
-    );
-  }
-  if (currentMission === "boot3") {
-    var b3Wired = Boolean(links.length >= 1 && links[0].validCable);
-    var b3R1If = devices.R1 && devices.R1.interfaces ? devices.R1.interfaces["GigabitEthernet0/0"] : null;
-    var b3R1Ok = Boolean(b3R1If && b3R1If.ip === "192.168.1.1" && b3R1If.mask === "255.255.255.0" && b3R1If.adminUp);
-    var b3Pc1Ok = Boolean(devices.PC1 && devices.PC1.ip === "192.168.1.10" && devices.PC1.mask === "255.255.255.0" && devices.PC1.gateway === "192.168.1.1");
-    var b3Ping = Boolean(b3Wired && b3R1Ok && b3Pc1Ok && canReachTarget("PC1", "192.168.1.1").ok);
-    return new Array(
-      { label: "Boot 0.3: Wire PC1 to R1 Gi0/0 with a Crossover cable (or Auto-Wire)", done: b3Wired },
-      { label: "Boot 0.3: Set R1 Gi0/0 IP to 192.168.1.1 255.255.255.0 and run 'no shutdown'", done: b3R1Ok },
-      { label: "Boot 0.3: Set PC1 IP 192.168.1.10, mask 255.255.255.0, gateway 192.168.1.1", done: b3Pc1Ok },
-      { label: "Boot 0.3: Ping default gateway 192.168.1.1 from PC1", done: b3Ping }
-    );
-  }
+
 
 
 function getMissionTasks() {
