@@ -7646,7 +7646,7 @@ function dockHelperBoxAboveCardTabs() {
   var card = document.getElementById("bottom-card");
   var tabs = card ? card.querySelector(".bottom-card-tabs") : null;
   if (helperBox && card && tabs && window.innerWidth <= 1024 && helperBox.parentNode !== card) {
-    card.insertBefore(helperBox, tabs);
+    card.insertBefore(helperBox, tabs.nextSibling);
   }
 }
 setTimeout(dockHelperBoxAboveCardTabs, 180);
