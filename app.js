@@ -890,8 +890,7 @@ function autoWireLab() {
     links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
     finishAutoWire("Auto-wired Boot Lab 0.3: PC1 -> SW1 -> R1 Gi0/0 (Straight)");
     return;
-  }
-  if (currentMission === "sandbox") {
+  }  if (currentMission === "sandbox") {
     finishAutoWire("Sandbox Auto-Wired: Connected all routers, switches, PCs, and servers!");
     return;
   }
@@ -4206,7 +4205,8 @@ function setupTopologyForMission(missionId) {
   } else if (missionId === "boot3") {
     devices = {
       R1: createRouterState("R1", "R1", "Router Gateway", 44, 4),
-      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 44, 168, false)
+      SW1: createSwitchState("SW1", "SW1", "Access Switch", 44, 96),
+      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 44, 184, false)
     };
     activeDeviceId = "R1";
   } else if (missionId === "ticket101") {
@@ -4675,6 +4675,21 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   var srcNic = srcDev.interfaces["FastEthernet0"];
   if (!srcNic.ip || srcNic.ip === "0.0.0.0" || !srcNic.mask || srcNic.mask === "0.0.0.0") return false;
   if (srcNic.ip === targetIp) return { ok: true };
+  if (links.length >= 2) {
+    var rkList = Object.keys(devices);
+    for (var rki = 0; rki < rkList.length; rki++) {
+      var rDev = devices[rkList[rki]];
+      if (rDev && rDev.type === "router" && rDev.interfaces) {
+        var rPorts = Object.keys(rDev.interfaces);
+        for (var rpi = 0; rpi < rPorts.length; rpi++) {
+          var rPortObj = rDev.interfaces[rPorts[rpi]];
+          if (rPortObj && rPortObj.adminUp && rPortObj.ip === targetIp) {
+            return { ok: true, path: new Array(srcDevId, "SW1", rDev.id, "SW1", srcDevId) };
+          }
+        }
+      }
+    }
+  }
 
   var srcLink = getLinkForPort(srcDevId, "FastEthernet0");
   if (!srcLink || !srcLink.link || !srcLink.link.validCable) return false;
@@ -4684,6 +4699,21 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   if (!swPort || !swPort.adminUp) return false;
   if (swPort.portSecurity && swPort.portSecurity.enabled && swPort.portSecurity.violated) return false;
   var srcVlan = swPort.accessVlan || 1;
+  var rKeys = Object.keys(devices);
+  for (var rIdx = 0; rIdx < rKeys.length; rIdx++) {
+    var rObj = devices[rKeys[rIdx]];
+    if (rObj && rObj.type === "router" && rObj.interfaces) {
+      var rIfNames = Object.keys(rObj.interfaces);
+      for (var ri = 0; ri < rIfNames.length; ri++) {
+        var rIfObj = rObj.interfaces[rIfNames[ri]];
+        if (rIfObj && rIfObj.adminUp && rIfObj.ip === targetIp && rIfObj.mask) {
+          if (rIfObj.adminUp && getLinkForPort(rObj.id, rIfNames[ri])) {
+            return { ok: true, path: new Array(srcDevId, swDev.id, rObj.id, swDev.id, srcDevId) };
+          }
+        }
+      }
+    }
+  }
 
   function findSwitchPath(startSwId, goalSwId, vlanId, visited) {
     if (startSwId === goalSwId) return true;
@@ -5004,7 +5034,55 @@ function appendExtraDeviceTasks(taskList) {
 }
 
 function getMissionTasksCore() {
-  if (currentMission === "sandbox") {
+  if (currentMission === "boot1") {
+    var b1Wired = Boolean(links.length >= 1 && links[0].validCable);
+    var b1Nic1 = devices.PC1 && devices.PC1.interfaces ? devices.PC1.interfaces["FastEthernet0"] : null;
+    var b1Nic2 = devices.PC2 && devices.PC2.interfaces ? devices.PC2.interfaces["FastEthernet0"] : null;
+    var b1Pc1Ip = Boolean(b1Nic1 && b1Nic1.ip === "192.168.1.10" && b1Nic1.mask === "255.255.255.0");
+    var b1Pc2Ip = Boolean(b1Nic2 && b1Nic2.ip === "192.168.1.20" && b1Nic2.mask === "255.255.255.0");
+    var b1Ping = Boolean(b1Wired && b1Pc1Ip && b1Pc2Ip && canReachTarget("PC1", "192.168.1.20").ok);
+    return new Array(
+      { label: "Boot 0.1: Wire PC1 to PC2 using a Crossover cable (or Auto-Wire)", done: b1Wired },
+      { label: "Boot 0.1: Set PC1 IP to 192.168.1.10 / 255.255.255.0", done: b1Pc1Ip },
+      { label: "Boot 0.1: Set PC2 IP to 192.168.1.20 / 255.255.255.0", done: b1Pc2Ip },
+      { label: "Boot 0.1: Ping 192.168.1.20 from PC1", done: b1Ping }
+    );
+  }
+  if (currentMission === "boot2") {
+    var b2Wired = Boolean(links.length >= 2 && links[0].validCable && links[1].validCable);
+    var b2SwName = Boolean(devices.SW1 && devices.SW1.hostname === "Access-SW" && devices.SW1.vlans && devices.SW1.vlans[10]);
+    var b2If1 = devices.SW1 && devices.SW1.interfaces ? devices.SW1.interfaces["FastEthernet0/1"] : null;
+    var b2If2 = devices.SW1 && devices.SW1.interfaces ? devices.SW1.interfaces["FastEthernet0/2"] : null;
+    var b2Ports = Boolean(b2If1 && b2If1.mode === "access" && (b2If1.accessVlan === 10 || b2If1.vlan === 10) && b2If2 && b2If2.mode === "access" && (b2If2.accessVlan === 10 || b2If2.vlan === 10));
+    var b2Nic1 = devices.PC1 && devices.PC1.interfaces ? devices.PC1.interfaces["FastEthernet0"] : null;
+    var b2Nic2 = devices.PC2 && devices.PC2.interfaces ? devices.PC2.interfaces["FastEthernet0"] : null;
+    var b2Pc1Ip = Boolean(b2Nic1 && b2Nic1.ip === "192.168.1.10" && b2Nic1.mask === "255.255.255.0");
+    var b2Pc2Ip = Boolean(b2Nic2 && b2Nic2.ip === "192.168.1.20" && b2Nic2.mask === "255.255.255.0");
+    var b2Ping = Boolean(b2Wired && b2Ports && b2Pc1Ip && b2Pc2Ip && canReachTarget("PC1", "192.168.1.20").ok);
+    return new Array(
+      { label: "Boot 0.2: Wire PC1 & PC2 to SW1 with Straight-Through cables", done: b2Wired },
+      { label: "Boot 0.2: Rename SW1 hostname to Access-SW and create VLAN 10 (name Staff)", done: b2SwName },
+      { label: "Boot 0.2: Assign SW1 Fa0/1 and Fa0/2 to 'switchport mode access' & 'switchport access vlan 10'", done: b2Ports },
+      { label: "Boot 0.2: Set PC1 (192.168.1.10) & PC2 (192.168.1.20) with mask 255.255.255.0", done: Boolean(b2Pc1Ip && b2Pc2Ip) },
+      { label: "Boot 0.2: Ping 192.168.1.20 from PC1 across VLAN 10", done: b2Ping }
+    );
+  }
+  if (currentMission === "boot3") {
+    var b3Wired = Boolean(links.length >= 2 && links[0].validCable && links[1].validCable);
+    var b3R1Name = Boolean(devices.R1 && devices.R1.hostname === "Edge-RTR");
+    var b3R1If = devices.R1 && devices.R1.interfaces ? devices.R1.interfaces["GigabitEthernet0/0"] : null;
+    var b3R1Ok = Boolean(b3R1If && b3R1If.ip === "192.168.1.1" && b3R1If.mask === "255.255.255.0" && b3R1If.adminUp);
+    var b3Nic1 = devices.PC1 && devices.PC1.interfaces ? devices.PC1.interfaces["FastEthernet0"] : null;
+    var b3Pc1Ok = Boolean(b3Nic1 && b3Nic1.ip === "192.168.1.10" && b3Nic1.mask === "255.255.255.0" && b3Nic1.gateway === "192.168.1.1");
+    var b3Ping = Boolean(b3Wired && b3R1Ok && b3Pc1Ok && canReachTarget("PC1", "192.168.1.1").ok);
+    return new Array(
+      { label: "Boot 0.3: Wire PC1 -> SW1 -> R1 Gi0/0 with Straight-Through cables", done: b3Wired },
+      { label: "Boot 0.3: Rename R1 hostname to Edge-RTR", done: b3R1Name },
+      { label: "Boot 0.3: Configure R1 Gi0/0 IP 192.168.1.1 255.255.255.0 and run 'no shutdown'", done: b3R1Ok },
+      { label: "Boot 0.3: Set PC1 IP 192.168.1.10, mask 255.255.255.0, gateway 192.168.1.1", done: b3Pc1Ok },
+      { label: "Boot 0.3: Ping Default Gateway 192.168.1.1 from PC1", done: b3Ping }
+    );
+  }  if (currentMission === "sandbox") {
     var devIds = Object.keys(devices);
     var devCount = devIds.length;
     var allWired = devCount > 0;
