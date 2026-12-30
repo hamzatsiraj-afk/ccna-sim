@@ -1330,7 +1330,7 @@ function switchDevice(devId) {
   updateNodeHighlights();
   renderTerminal();
   updatePrompt();
-  cliInput.focus();
+  if (window.innerWidth > 900) { cliInput.focus(); }
 }
 
 
