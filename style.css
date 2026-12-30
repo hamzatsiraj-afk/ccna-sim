@@ -1673,9 +1673,10 @@ body.theme-daylight .status-hint {
 
 
 
-/* ================= v129 CLEAN EDUCATIONAL MOBILE LAYOUT ================= */
+
+/* ================= v130 CLEAN EDUCATIONAL MOBILE LAYOUT ================= */
 .mobile-only-btn, .bottom-card-handle, .bottom-card-tabs, .cli-send-btn { display: none; }
-@media (max-width: 932px) {
+@media (max-width: 1024px) {
   html, body { background: #060a13 !important; padding: 0 !important; margin: 0 !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; }
   .app-container { gap: 0 !important; background: #060a13 !important; height: 100dvh !important; max-height: 100dvh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
   .topology-panel { flex: 0 0 auto !important; display: flex !important; flex-direction: column !important; position: relative !important; }

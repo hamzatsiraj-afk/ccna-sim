@@ -7580,18 +7580,20 @@ updateSlaTimerUI();
 
 
 
-// ================= v128 MOCKUP MOBILE CARD & LIVE MISSION HELPERS =================
-var lastLiveCmdText = "";
+
+// ================= v130 CLEAN EDUCATIONAL MOBILE HELPERS =================
 function toggleMobileTools() {
   var drawer = document.getElementById("mobile-tools-drawer");
   if (!drawer) return;
   drawer.classList.toggle("open");
 }
+
 function setBottomCardTab(tab) {
   var taskBtn = document.getElementById("tab-card-tasks");
   var cliBtn = document.getElementById("tab-card-cli");
   var bottomCard = document.getElementById("bottom-card");
   var missionDrawer = document.getElementById("mission-drawer");
+  dockMissionDrawerInMobileCard();
   if (tab === "tasks") {
     if (taskBtn) taskBtn.classList.add("active");
     if (cliBtn) cliBtn.classList.remove("active");
@@ -7604,6 +7606,7 @@ function setBottomCardTab(tab) {
     if (missionDrawer) missionDrawer.classList.add("hidden");
   }
 }
+
 function submitCliInput() {
   var input = document.getElementById("cli-input");
   if (!input) return;
@@ -7611,228 +7614,28 @@ function submitCliInput() {
   input.value = "";
   if (typeof processCommand === "function") processCommand(cmd);
   if (typeof evaluateMission === "function") evaluateMission();
-  syncLiveMissionStrip();
 }
-function getActiveStepCommandText() {
-  if (typeof getMissionTasks !== "function" || typeof runExactSolutionLogic !== "function") return "";
-  var tasks = getMissionTasks();
-  if (!tasks || !tasks.length) return "";
-  var nextTask = null;
-  for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) { nextTask = tasks[i]; break; }
-  }
-  if (!nextTask) return "All tasks verified at 100%!";
-  var captured = [];
-  var origPrint = window.printLine;
-  window.printLine = function(msg) {
-    if (msg && msg.indexOf("[EXACT COMMANDS]") !== 0) { captured.push(msg.replace(/^\s+/, "")); }
-  };
-  try { runExactSolutionLogic(); } catch (e) {}
-  window.printLine = origPrint;
-  return captured.join("\n");
-}
-function syncLiveMissionStrip() {
-  var labelEl = document.getElementById("live-step-label");
-  var cmdEl = document.getElementById("live-step-cmd");
-  if (!labelEl || !cmdEl || typeof getMissionTasks !== "function") return;
-  var tasks = getMissionTasks();
-  if (!tasks || !tasks.length) {
-    labelEl.textContent = "Sandbox Mode";
-    cmdEl.textContent = "Tap a device node to configure";
-    lastLiveCmdText = "";
-    return;
-  }
-  var stepNum = tasks.length;
-  var nextTask = null;
-  for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) { stepNum = i + 1; nextTask = tasks[i]; break; }
-  }
-  if (!nextTask) {
-    labelEl.textContent = "Completed (" + tasks.length + "/" + tasks.length + ")";
-    cmdEl.textContent = "All lab objectives verified!";
-    lastLiveCmdText = "";
-    return;
-  }
-  labelEl.textContent = "Step " + stepNum + "/" + tasks.length + ": " + nextTask.label;
-  var cmdText = getActiveStepCommandText();
-  lastLiveCmdText = cmdText;
-  cmdEl.textContent = cmdText || nextTask.label;
-}
-function copyLiveMissionCmd() {
-  if (!lastLiveCmdText) return;
-  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(lastLiveCmdText); }
-  var btns = document.getElementsByClassName("live-mini-btn");
-  if (btns && btns[0]) {
-    var orig = btns[0].textContent;
-    btns[0].textContent = "Copied!";
-    setTimeout(function() { btns[0].textContent = orig; }, 1200);
-  }
-}
-function pasteLiveMissionCmd() {
-  if (!lastLiveCmdText) return;
-  if (lastLiveCmdText.indexOf("Auto-Wire") !== -1) {
-    if (typeof autoWireLab === "function") autoWireLab();
-    syncLiveMissionStrip();
-    return;
-  }
-  var lines = lastLiveCmdText.split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var raw = lines[i].trim();
-    if (!raw) continue;
-    var colonIdx = raw.indexOf(":");
-    if (raw.indexOf("On ") === 0 && colonIdx !== -1) {
-      var devName = raw.substring(3, colonIdx).trim();
-      var cmdPart = raw.substring(colonIdx + 1).trim();
-      if (typeof switchDevice === "function") switchDevice(devName);
-      if (typeof processCommand === "function") processCommand(cmdPart);
-    } else {
-      if (typeof processCommand === "function") processCommand(raw);
-    }
-  }
-  if (typeof evaluateMission === "function") evaluateMission();
-  syncLiveMissionStrip();
-}
-function syncMobilePromptPlaceholder() {
-  var promptEl = document.getElementById("prompt");
-  var inputEl = document.getElementById("cli-input");
-  if (!promptEl || !inputEl) return;
-  if (window.innerWidth <= 932) {
-    inputEl.setAttribute("placeholder", (promptEl.textContent || "Router>") + " type command...");
-  } else {
-    inputEl.removeAttribute("placeholder");
-  }
-}
-setInterval(function() { syncMobilePromptPlaceholder(); syncLiveMissionStrip(); }, 600);
-// ================= v128 MOCKUP MOBILE CARD & LIVE MISSION HELPERS =================
-var lastLiveCmdText = "";
-function toggleMobileTools() {
-  var drawer = document.getElementById("mobile-tools-drawer");
-  if (!drawer) return;
-  drawer.classList.toggle("open");
-}
-function setBottomCardTab(tab) {
-  var taskBtn = document.getElementById("tab-card-tasks");
-  var cliBtn = document.getElementById("tab-card-cli");
-  var bottomCard = document.getElementById("bottom-card");
-  var missionDrawer = document.getElementById("mission-drawer");
-  if (tab === "tasks") {
-    if (taskBtn) taskBtn.classList.add("active");
-    if (cliBtn) cliBtn.classList.remove("active");
-    if (bottomCard) bottomCard.classList.add("showing-tasks");
-    if (missionDrawer) missionDrawer.classList.remove("hidden");
-  } else {
-    if (cliBtn) cliBtn.classList.add("active");
-    if (taskBtn) taskBtn.classList.remove("active");
-    if (bottomCard) bottomCard.classList.remove("showing-tasks");
-    if (missionDrawer) missionDrawer.classList.add("hidden");
-  }
-}
-function submitCliInput() {
-  var input = document.getElementById("cli-input");
-  if (!input) return;
-  var cmd = input.value;
-  input.value = "";
-  if (typeof processCommand === "function") processCommand(cmd);
-  if (typeof evaluateMission === "function") evaluateMission();
-  syncLiveMissionStrip();
-}
-function getActiveStepCommandText() {
-  if (typeof getMissionTasks !== "function" || typeof runExactSolutionLogic !== "function") return "";
-  var tasks = getMissionTasks();
-  if (!tasks || !tasks.length) return "";
-  var nextTask = null;
-  for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) { nextTask = tasks[i]; break; }
-  }
-  if (!nextTask) return "All tasks verified at 100%!";
-  var captured = [];
-  var origPrint = window.printLine;
-  window.printLine = function(msg) {
-    if (msg && msg.indexOf("[EXACT COMMANDS]") !== 0) { captured.push(msg.replace(/^\s+/, "")); }
-  };
-  try { runExactSolutionLogic(); } catch (e) {}
-  window.printLine = origPrint;
-  return captured.join("\n");
-}
-function syncLiveMissionStrip() {
-  var labelEl = document.getElementById("live-step-label");
-  var cmdEl = document.getElementById("live-step-cmd");
-  if (!labelEl || !cmdEl || typeof getMissionTasks !== "function") return;
-  var tasks = getMissionTasks();
-  if (!tasks || !tasks.length) {
-    labelEl.textContent = "Sandbox Mode";
-    cmdEl.textContent = "Tap a device node to configure";
-    lastLiveCmdText = "";
-    return;
-  }
-  var stepNum = tasks.length;
-  var nextTask = null;
-  for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) { stepNum = i + 1; nextTask = tasks[i]; break; }
-  }
-  if (!nextTask) {
-    labelEl.textContent = "Completed (" + tasks.length + "/" + tasks.length + ")";
-    cmdEl.textContent = "All lab objectives verified!";
-    lastLiveCmdText = "";
-    return;
-  }
-  labelEl.textContent = "Step " + stepNum + "/" + tasks.length + ": " + nextTask.label;
-  var cmdText = getActiveStepCommandText();
-  lastLiveCmdText = cmdText;
-  cmdEl.textContent = cmdText || nextTask.label;
-}
-function copyLiveMissionCmd() {
-  if (!lastLiveCmdText) return;
-  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(lastLiveCmdText); }
-  var btns = document.getElementsByClassName("live-mini-btn");
-  if (btns && btns[0]) {
-    var orig = btns[0].textContent;
-    btns[0].textContent = "Copied!";
-    setTimeout(function() { btns[0].textContent = orig; }, 1200);
-  }
-}
-function pasteLiveMissionCmd() {
-  if (!lastLiveCmdText) return;
-  if (lastLiveCmdText.indexOf("Auto-Wire") !== -1) {
-    if (typeof autoWireLab === "function") autoWireLab();
-    syncLiveMissionStrip();
-    return;
-  }
-  var lines = lastLiveCmdText.split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var raw = lines[i].trim();
-    if (!raw) continue;
-    var colonIdx = raw.indexOf(":");
-    if (raw.indexOf("On ") === 0 && colonIdx !== -1) {
-      var devName = raw.substring(3, colonIdx).trim();
-      var cmdPart = raw.substring(colonIdx + 1).trim();
-      if (typeof switchDevice === "function") switchDevice(devName);
-      if (typeof processCommand === "function") processCommand(cmdPart);
-    } else {
-      if (typeof processCommand === "function") processCommand(raw);
-    }
-  }
-  if (typeof evaluateMission === "function") evaluateMission();
-  syncLiveMissionStrip();
-}
-function syncMobilePromptPlaceholder() {
-  var promptEl = document.getElementById("prompt");
-  var inputEl = document.getElementById("cli-input");
-  if (!promptEl || !inputEl) return;
-  if (window.innerWidth <= 932) {
-    inputEl.setAttribute("placeholder", (promptEl.textContent || "Router>") + " type command...");
-  } else {
-    inputEl.removeAttribute("placeholder");
-  }
-}
-setInterval(function() { syncMobilePromptPlaceholder(); syncLiveMissionStrip(); }, 600);
+
 function dockMissionDrawerInMobileCard() {
   var drawer = document.getElementById("mission-drawer");
   var card = document.getElementById("bottom-card");
   var termHeader = card ? card.querySelector(".terminal-header") : null;
-  if (drawer && card && termHeader && window.innerWidth <= 932 && drawer.parentNode !== card) {
+  if (drawer && card && termHeader && window.innerWidth <= 1024 && drawer.parentNode !== card) {
     card.insertBefore(drawer, termHeader);
   }
 }
-setTimeout(dockMissionDrawerInMobileCard, 200);
+
+function syncMobilePromptPlaceholder() {
+  var promptEl = document.getElementById("prompt");
+  var inputEl = document.getElementById("cli-input");
+  if (!promptEl || !inputEl) return;
+  if (window.innerWidth <= 1024) {
+    inputEl.setAttribute("placeholder", (promptEl.textContent || "Router>") + " type command...");
+  } else {
+    inputEl.removeAttribute("placeholder");
+  }
+}
+
+setTimeout(dockMissionDrawerInMobileCard, 150);
 window.addEventListener("resize", dockMissionDrawerInMobileCard);
+setInterval(syncMobilePromptPlaceholder, 400);
