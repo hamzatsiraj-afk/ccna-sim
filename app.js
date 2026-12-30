@@ -7581,31 +7581,95 @@ updateSlaTimerUI();
 
 
 
-// ================= v130 CLEAN EDUCATIONAL MOBILE HELPERS =================
+
+// ================= v135 COMPACT MISSION STRIP + LIVE STEP BAR =================
+var liveHelperActiveMode = "";
+
 function toggleMobileTools() {
   var drawer = document.getElementById("mobile-tools-drawer");
-  if (!drawer) return;
-  drawer.classList.toggle("open");
+  if (drawer) drawer.classList.toggle("open");
 }
 
 function setBottomCardTab(tab) {
   var taskBtn = document.getElementById("tab-card-tasks");
   var cliBtn = document.getElementById("tab-card-cli");
-  var bottomCard = document.getElementById("bottom-card");
-  var missionDrawer = document.getElementById("mission-drawer");
-  dockMissionDrawerInMobileCard();
+  var bar = document.getElementById("compact-study-bar");
+  if (!bar) buildCompactStudyBar();
+  bar = document.getElementById("compact-study-bar");
   if (tab === "tasks") {
-    if (taskBtn) taskBtn.classList.add("active");
-    if (cliBtn) cliBtn.classList.remove("active");
-    if (bottomCard) bottomCard.classList.add("showing-tasks");
-    if (missionDrawer) missionDrawer.classList.remove("hidden");
+    if (bar && !bar.classList.contains("hidden")) {
+      bar.classList.add("hidden");
+      if (taskBtn) taskBtn.classList.remove("active");
+      if (cliBtn) cliBtn.classList.add("active");
+    } else {
+      if (bar) bar.classList.remove("hidden");
+      if (taskBtn) taskBtn.classList.add("active");
+      if (cliBtn) cliBtn.classList.remove("active");
+    }
   } else {
+    if (bar) bar.classList.add("hidden");
     if (cliBtn) cliBtn.classList.add("active");
     if (taskBtn) taskBtn.classList.remove("active");
-    if (bottomCard) bottomCard.classList.remove("showing-tasks");
-    if (missionDrawer) missionDrawer.classList.add("hidden");
   }
 }
+
+function buildCompactStudyBar() {
+  if (document.getElementById("compact-study-bar")) return;
+  var card = document.getElementById("bottom-card");
+  var tabs = card ? card.querySelector(".bottom-card-tabs") : null;
+  if (!card || !tabs) return;
+  var bar = document.createElement("div");
+  bar.id = "compact-study-bar";
+  bar.className = "compact-study-bar hidden";
+  bar.innerHTML =
+    '<button type="button" class="study-pill hint" onclick="activateLiveHelper(\'hint\')">Need a Hint?</button>' +
+    '<button type="button" class="study-pill cmd" onclick="activateLiveHelper(\'solution\')">Exact Commands</button>' +
+    '<button type="button" class="study-pill concept" onclick="activateLiveHelper(\'concept\')">Learn Concept</button>' +
+    '<button type="button" class="study-pill break" onclick="breakCurrentLab()">Break My Lab</button>';
+  card.insertBefore(bar, tabs.nextSibling);
+}
+
+function activateLiveHelper(mode) {
+  liveHelperActiveMode = mode;
+  var bar = document.getElementById("compact-study-bar");
+  var taskBtn = document.getElementById("tab-card-tasks");
+  var cliBtn = document.getElementById("tab-card-cli");
+  if (bar) bar.classList.add("hidden");
+  if (cliBtn) cliBtn.classList.add("active");
+  if (taskBtn) taskBtn.classList.remove("active");
+  refreshLiveHelperBox();
+}
+
+function refreshLiveHelperBox() {
+  if (!liveHelperActiveMode) return;
+  var box = document.getElementById("mission-helper-box");
+  var card = document.getElementById("bottom-card");
+  var termHeader = card ? card.querySelector(".terminal-header") : null;
+  if (box && card && termHeader && window.innerWidth <= 1024 && box.parentNode !== card) {
+    card.insertBefore(box, termHeader);
+  }
+  if (liveHelperActiveMode === "hint" && typeof showSmartHint === "function") showSmartHint();
+  else if (liveHelperActiveMode === "solution" && typeof showExactSolution === "function") showExactSolution();
+  else if (liveHelperActiveMode === "concept" && typeof showConceptGuide === "function") showConceptGuide();
+  var titleEl = document.getElementById("helper-box-title");
+  if (titleEl && typeof getMissionTasks === "function") {
+    var tasks = getMissionTasks();
+    if (tasks && tasks.length) {
+      var stepNum = tasks.length;
+      var label = "All Complete!";
+      for (var i = 0; i < tasks.length; i++) {
+        if (!tasks[i].done) { stepNum = i + 1; label = tasks[i].label; break; }
+      }
+      titleEl.textContent = "Step " + stepNum + "/" + tasks.length + ": " + label;
+    }
+  }
+}
+
+var origCloseHelper = window.closeMissionHelper;
+window.closeMissionHelper = function() {
+  liveHelperActiveMode = "";
+  if (typeof origCloseHelper === "function") origCloseHelper();
+};
 
 function submitCliInput() {
   var input = document.getElementById("cli-input");
@@ -7614,15 +7678,7 @@ function submitCliInput() {
   input.value = "";
   if (typeof processCommand === "function") processCommand(cmd);
   if (typeof evaluateMission === "function") evaluateMission();
-}
-
-function dockMissionDrawerInMobileCard() {
-  var drawer = document.getElementById("mission-drawer");
-  var card = document.getElementById("bottom-card");
-  var termHeader = card ? card.querySelector(".terminal-header") : null;
-  if (drawer && card && termHeader && window.innerWidth <= 1024 && drawer.parentNode !== card) {
-    card.insertBefore(drawer, termHeader);
-  }
+  if (liveHelperActiveMode) refreshLiveHelperBox();
 }
 
 function syncMobilePromptPlaceholder() {
@@ -7636,20 +7692,8 @@ function syncMobilePromptPlaceholder() {
   }
 }
 
-setTimeout(dockMissionDrawerInMobileCard, 150);
-window.addEventListener("resize", dockMissionDrawerInMobileCard);
-setInterval(syncMobilePromptPlaceholder, 400);
-
-
-// ================= v134 ON-DEMAND HELPER BAR UNDER TASKS/CLI TABS =================
-function dockHelperBoxUnderCardTabs() {
-  var helperBox = document.getElementById("mission-helper-box");
-  var card = document.getElementById("bottom-card");
-  var tabs = card ? card.querySelector(".bottom-card-tabs") : null;
-  if (helperBox && card && tabs && window.innerWidth <= 1024 && helperBox.parentNode !== card) {
-    card.insertBefore(helperBox, tabs.nextSibling);
-  }
-}
-document.addEventListener("click", dockHelperBoxUnderCardTabs);
-setTimeout(dockHelperBoxUnderCardTabs, 100);
-window.addEventListener("resize", dockHelperBoxUnderCardTabs);
+setTimeout(buildCompactStudyBar, 120);
+setInterval(function() {
+  syncMobilePromptPlaceholder();
+  if (liveHelperActiveMode) refreshLiveHelperBox();
+}, 800);

@@ -1789,7 +1789,33 @@ body.theme-daylight .status-hint {
 }
 
 
-/* ================= v134 ON-DEMAND HELPER BAR STYLING ================= */
+
+/* ================= v135 COMPACT STUDY BAR & LIVE STEP BOX ================= */
+.compact-study-bar {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  margin: 0 10px 6px 10px;
+}
+.compact-study-bar.hidden {
+  display: none !important;
+}
+.study-pill {
+  flex: 1 1 0%;
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #ffffff;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.study-pill.hint { background: #0284c7; border-color: #38bdf8; }
+.study-pill.cmd { background: #059669; border-color: #34d399; }
+.study-pill.concept { background: #7c3aed; border-color: #a855f7; }
+.study-pill.break { background: #d97706; border-color: #f59e0b; }
+
 @media (max-width: 1024px) {
   #bottom-card > #mission-helper-box {
     display: block;
