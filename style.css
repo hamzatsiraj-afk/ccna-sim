@@ -1787,3 +1787,22 @@ body.theme-daylight .status-hint {
     font-size: 0.74rem !important;
   }
 }
+
+/* ================= v132 ON-DEMAND HELPER BAR STYLING ================= */
+@media (max-width: 1024px) {
+  #bottom-card > #mission-helper-box {
+    flex: 0 0 auto !important;
+    width: calc(100% - 20px) !important;
+    margin: 0 10px 6px 10px !important;
+    background: #0f172a !important;
+    border: 1px solid #38bdf8 !important;
+    border-radius: 12px !important;
+    padding: 6px 9px !important;
+  }
+  #bottom-card > #mission-helper-box .helper-box-body {
+    max-height: 54px !important;
+    overflow-y: auto !important;
+    font-size: 0.7rem !important;
+    line-height: 1.35 !important;
+  }
+}

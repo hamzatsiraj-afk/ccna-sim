@@ -7639,3 +7639,15 @@ function syncMobilePromptPlaceholder() {
 setTimeout(dockMissionDrawerInMobileCard, 150);
 window.addEventListener("resize", dockMissionDrawerInMobileCard);
 setInterval(syncMobilePromptPlaceholder, 400);
+
+// ================= v132 ON-DEMAND HELPER BAR OVER TASKS/CLI TABS =================
+function dockHelperBoxAboveCardTabs() {
+  var helperBox = document.getElementById("mission-helper-box");
+  var card = document.getElementById("bottom-card");
+  var tabs = card ? card.querySelector(".bottom-card-tabs") : null;
+  if (helperBox && card && tabs && window.innerWidth <= 1024 && helperBox.parentNode !== card) {
+    card.insertBefore(helperBox, tabs);
+  }
+}
+setTimeout(dockHelperBoxAboveCardTabs, 180);
+window.addEventListener("resize", dockHelperBoxAboveCardTabs);
