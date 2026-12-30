@@ -1788,21 +1788,34 @@ body.theme-daylight .status-hint {
   }
 }
 
-/* ================= v132 ON-DEMAND HELPER BAR STYLING ================= */
+
+/* ================= v134 ON-DEMAND HELPER BAR STYLING ================= */
 @media (max-width: 1024px) {
   #bottom-card > #mission-helper-box {
+    display: block;
     flex: 0 0 auto !important;
     width: calc(100% - 20px) !important;
     margin: 0 10px 6px 10px !important;
     background: #0f172a !important;
-    border: 1px solid #38bdf8 !important;
+    border: 1px solid #1e3a5f !important;
     border-radius: 12px !important;
-    padding: 6px 9px !important;
+    padding: 7px 10px !important;
+  }
+  #bottom-card > #mission-helper-box.hidden {
+    display: none !important;
+  }
+  #bottom-card > #mission-helper-box .helper-box-header {
+    font-size: 0.7rem !important;
+    color: #38bdf8 !important;
+    margin-bottom: 4px !important;
   }
   #bottom-card > #mission-helper-box .helper-box-body {
-    max-height: 54px !important;
+    max-height: 58px !important;
     overflow-y: auto !important;
+    font-family: Consolas, monospace !important;
     font-size: 0.7rem !important;
-    line-height: 1.35 !important;
+    color: #6ee7b7 !important;
+    line-height: 1.38 !important;
+    white-space: pre-wrap !important;
   }
 }
