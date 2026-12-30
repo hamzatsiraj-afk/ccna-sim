@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=122" />
+  <link rel="stylesheet" href="style.css?v=123" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
   <style>
@@ -233,7 +233,12 @@
     </section>
 
     <!-- BOTTOM: CISCO IOS / PC TERMINAL -->
-    <section class="terminal-wrapper">
+    <section id="bottom-card" class="terminal-wrapper">
+      <div class="bottom-card-handle"></div>
+      <div class="bottom-card-tabs" role="tablist">
+        <button type="button" id="tab-card-tasks" class="card-tab-btn" onclick="setBottomCardTab('tasks')">Tasks</button>
+        <button type="button" id="tab-card-cli" class="card-tab-btn active" onclick="setBottomCardTab('cli')">Cisco IOS CLI</button>
+      </div>
       <header class="terminal-header">
         <div class="header-left">
           <div class="device-switcher">
@@ -276,6 +281,7 @@
           autocapitalize="off"
           spellcheck="false"
         />
+        <button type="button" id="cli-send-btn" class="cli-send-btn" onmousedown="event.preventDefault()" onclick="submitCliInput()">Send</button>
       </div>
     </section>
   </div>
@@ -379,7 +385,7 @@
     </div>
   </div>
 
-<script src="app.js?v=122"></script>
+<script src="app.js?v=123"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {

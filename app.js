@@ -7577,3 +7577,45 @@ function updateSubnetCalculation() {
 
 applySavedTheme();
 updateSlaTimerUI();
+
+// ================= v123 MOCKUP MOBILE CARD HELPERS =================
+function toggleMobileTools() {
+  var drawer = document.getElementById("mobile-tools-drawer");
+  if (!drawer) return;
+  drawer.classList.toggle("open");
+}
+
+function setBottomCardTab(tab) {
+  var taskBtn = document.getElementById("tab-card-tasks");
+  var cliBtn = document.getElementById("tab-card-cli");
+  var missionDrawer = document.getElementById("mission-drawer");
+  if (tab === "tasks") {
+    if (taskBtn) taskBtn.classList.add("active");
+    if (cliBtn) cliBtn.classList.remove("active");
+    if (missionDrawer) missionDrawer.classList.remove("hidden");
+  } else {
+    if (cliBtn) cliBtn.classList.add("active");
+    if (taskBtn) taskBtn.classList.remove("active");
+    if (missionDrawer) missionDrawer.classList.add("hidden");
+  }
+}
+
+function submitCliInput() {
+  var input = document.getElementById("cli-input");
+  if (!input) return;
+  var evt = document.createEvent("Event");
+  evt.initEvent("keydown", true, true);
+  evt.key = "Enter";
+  evt.keyCode = 13;
+  evt.which = 13;
+  input.dispatchEvent(evt);
+}
+
+function syncMobilePromptPlaceholder() {
+  var promptEl = document.getElementById("prompt");
+  var inputEl = document.getElementById("cli-input");
+  if (promptEl && inputEl) {
+    inputEl.setAttribute("placeholder", promptEl.textContent || "Router>");
+  }
+}
+setInterval(syncMobilePromptPlaceholder, 400);
