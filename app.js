@@ -6422,6 +6422,15 @@ function runSmartHintLogic() {
 
 var t = nextTask.label.toLowerCase();
   var tip = "Check the objective list in the Mission Drawer and verify your device configs with 'show running-config' or 'ipconfig'.";
+  if (currentMission === "boot1" || currentMission === "boot2" || currentMission === "boot3") {
+    if (t.indexOf("wire") !== -1) tip = "Click 'Auto-Wire Lab' in the top toolbar (PC-to-PC and PC-to-Router use Crossover; PC-to-Switch uses Straight-Through).";
+    else if (t.indexOf("rename sw1") !== -1) tip = "Click SW1, type 'enable', then 'configure terminal', then 'hostname Access-SW'.";
+    else if (t.indexOf("r1 gi0/0") !== -1) tip = "Click R1, enter 'en', 'conf t', 'int gi0/0', 'ip add 192.168.1.1 255.255.255.0', and 'no shut' (routers start with ports shut down!).";
+    else if (t.indexOf("pc1") !== -1 || t.indexOf("pc2") !== -1) tip = "Click the PC tab and run 'ipconfig <ip> <mask> <gateway>' (e.g., ipconfig 192.168.1.10 255.255.255.0 192.168.1.1).";
+    else if (t.indexOf("ping") !== -1) tip = "Click PC1 and run 'ping 192.168.1.20' (or 'ping 192.168.1.1' in Lab 0.3) to test end-to-end connectivity.";
+    printLine("[SMART HINT] " + tip, "sys-msg");
+    return;
+  }
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
     tip = "Select the Straight-Through cable tool (or click Auto-Wire Lab) to connect the required devices.";
