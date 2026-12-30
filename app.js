@@ -6207,7 +6207,35 @@ function showConceptGuide() {
 
 function runConceptGuideLogic() {
   printLine("[SUPER EASY STUDY GUIDE] Lab: " + currentMission.toUpperCase(), "sys-msg");
-  
+    if (currentMission === "boot1") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   Before building giant office networks, you need to connect two computers directly together so they can share files and test communication with ping.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Connect PC1 to PC2 using a Crossover cable (like-to-like devices need transmit/receive pins crossed).", "sys-msg");
+    printLine("   - Step 2: Give both PCs IP addresses in the same 192.168.1.0/24 subnet.", "sys-msg");
+    printLine("   - Step 3: Run 'ping 192.168.1.20' on PC1 to verify two-way communication.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Two PCs wired directly together require a Crossover cable (unless Auto-MDIX is active).", "sys-msg");
+  } else if (currentMission === "boot2") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   A Switch acts like a smart power strip for network cables—letting multiple computers plug in and talk to each other inside the same local network (LAN).", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Connect PC1 and PC2 to SW1 using Straight-Through cables.", "sys-msg");
+    printLine("   - Step 2: Enter 'enable' -> 'configure terminal' -> 'hostname Access-SW' on SW1.", "sys-msg");
+    printLine("   - Step 3: Assign IPs to PC1 & PC2 and ping across the switch.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   PC-to-Switch connections always use a Straight-Through cable, and switch ports are enabled by default!", "sys-msg");
+  } else if (currentMission === "boot3") {
+    printLine("1. In Plain English (Why We Use It):", "sys-msg");
+    printLine("   A Router is the front door (Default Gateway) of your local network—connecting your LAN to outside networks and the internet.", "sys-msg");
+    printLine("2. Step-by-Step (How It Works):", "sys-msg");
+    printLine("   - Step 1: Connect PC1 to R1 Gi0/0 using a Crossover cable.", "sys-msg");
+    printLine("   - Step 2: Assign IP 192.168.1.1 to R1 Gi0/0 and run 'no shutdown' to turn the port on.", "sys-msg");
+    printLine("   - Step 3: Set PC1's Default Gateway to 192.168.1.1 and ping the router.", "sys-msg");
+    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
+    printLine("   Unlike switches, Cisco router interfaces start 'administratively down'—always run 'no shutdown'!", "sys-msg");
+  } else 
+
    else if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
     printLine("1. In Plain English (Why We Use It):", "sys-msg");
     printLine("   Imagine an office building where Sales and Engineering are on the same floor but shouldn't peek at each other's desks. VLANs act like locked walls, and the Router is the front reception door letting them talk safely.", "sys-msg");
