@@ -1669,261 +1669,40 @@ body.theme-daylight .status-hint {
   }
 }
 
-/* ================= v123 MOCKUP MOBILE LAYOUT ================= */
-.mobile-only-btn,
-.bottom-card-handle,
-.bottom-card-tabs,
-.cli-send-btn {
-  display: none;
-}
 
+/* ================= v124 MOCKUP MOBILE LAYOUT ================= */
+.mobile-only-btn, .bottom-card-handle, .bottom-card-tabs, .cli-send-btn { display: none; }
 @media (max-width: 932px) {
-  html, body {
-    background: #060a13 !important;
-    padding: 0 !important;
-  }
-
-  .app-container {
-    gap: 0 !important;
-    background: #060a13 !important;
-  }
-
-  .mobile-only-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin-left: auto !important;
-    background: #111827 !important;
-    border: 1px solid #334155 !important;
-    color: #e2e8f0 !important;
-    border-radius: 999px !important;
-    padding: 4px 10px !important;
-    font-size: 0.7rem !important;
-  }
-
-  .toolbar {
-    background: #070c18 !important;
-    border-bottom: 1px solid #1e293b !important;
-    padding: 8px 10px !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-  }
-
-  .toolbar-left {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 6px !important;
-    width: 100% !important;
-  }
-
-  .brand-title {
-    font-size: 0.78rem !important;
-    color: #60a5fa !important;
-    white-space: nowrap !important;
-  }
-
-  #mission-select {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    max-width: 185px !important;
-    background: transparent !important;
-    border: none !important;
-    color: #f8fafc !important;
-    font-weight: 600 !important;
-    font-size: 0.78rem !important;
-    padding: 2px 4px !important;
-  }
-
-  #btn-toggle-mission {
-    background: rgba(16, 185, 129, 0.16) !important;
-    border: 1px solid rgba(52, 211, 153, 0.45) !important;
-    color: #6ee7b7 !important;
-    border-radius: 999px !important;
-    padding: 3px 9px !important;
-    font-size: 0.68rem !important;
-    font-weight: 700 !important;
-    white-space: nowrap !important;
-  }
-
-  #mobile-tools-drawer.toolbar-right {
-    display: none !important;
-    background: #0d1526 !important;
-    border: 1px solid #1e293b !important;
-    border-radius: 12px !important;
-    padding: 8px !important;
-    margin-top: 2px !important;
-  }
-
-  #mobile-tools-drawer.toolbar-right.open {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 5px !important;
-  }
-
-  .canvas-area {
-    height: 36dvh !important;
-    flex: 0 0 36dvh !important;
-    background-color: #070d19 !important;
-    background-image:
-      linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px) !important;
-    background-size: 20px 20px !important;
-    border: none !important;
-    border-radius: 0 !important;
-  }
-
-  #node-R1 {
-    left: 38% !important;
-    top: 12px !important;
-  }
-
-  #node-SW1 {
-    left: 38% !important;
-    top: 92px !important;
-  }
-
-  #node-PC1 {
-    left: 8% !important;
-    top: 172px !important;
-  }
-
-  #node-PC2 {
-    left: 68% !important;
-    top: 172px !important;
-  }
-
-  #mission-drawer {
-    position: fixed !important;
-    left: 10px !important;
-    right: 10px !important;
-    bottom: 10px !important;
-    top: calc(36dvh + 94px) !important;
-    width: auto !important;
-    max-width: none !important;
-    max-height: none !important;
-    z-index: 45 !important;
-    background: #0b1220 !important;
-    border: 1px solid #1e293b !important;
-    border-top: none !important;
-    border-radius: 0 0 18px 18px !important;
-    padding: 10px 12px !important;
-    overflow-y: auto !important;
-  }
-
-  #bottom-card.terminal-wrapper {
-    margin: 0 10px 10px 10px !important;
-    width: calc(100% - 20px) !important;
-    background: #0b1220 !important;
-    border: 1px solid #1e293b !important;
-    border-radius: 20px !important;
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55) !important;
-    padding-top: 6px !important;
-  }
-
-  .bottom-card-handle {
-    display: block !important;
-    width: 38px !important;
-    height: 4px !important;
-    border-radius: 999px !important;
-    background: #334155 !important;
-    margin: 2px auto 8px auto !important;
-  }
-
-  .bottom-card-tabs {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 4px !important;
-    margin: 0 10px 6px 10px !important;
-    padding: 3px !important;
-    background: #060a13 !important;
-    border: 1px solid #1e293b !important;
-    border-radius: 10px !important;
-  }
-
-  .card-tab-btn {
-    border: none !important;
-    background: transparent !important;
-    color: #94a3b8 !important;
-    font-size: 0.76rem !important;
-    font-weight: 600 !important;
-    padding: 6px 8px !important;
-    border-radius: 8px !important;
-    cursor: pointer !important;
-  }
-
-  .card-tab-btn.active {
-    background: #1e293b !important;
-    color: #f8fafc !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
-  }
-
-  .terminal-header {
-    background: transparent !important;
-    border-bottom: 1px solid #162033 !important;
-    padding: 4px 10px !important;
-  }
-
-  .terminal-output {
-    background: #060a13 !important;
-    margin: 6px 10px !important;
-    width: calc(100% - 20px) !important;
-    border: 1px solid #162033 !important;
-    border-radius: 12px !important;
-    padding: 8px 10px !important;
-    font-size: 0.72rem !important;
-    line-height: 1.45 !important;
-  }
-
-  .cli-shortcut-bar {
-    background: transparent !important;
-    border: none !important;
-    padding: 2px 10px 6px 10px !important;
-    gap: 5px !important;
-  }
-
-  .cli-chip {
-    background: #111827 !important;
-    border: 1px solid #263244 !important;
-    color: #cbd5e1 !important;
-    border-radius: 8px !important;
-    padding: 4px 8px !important;
-    font-size: 0.68rem !important;
-  }
-
-  .terminal-input-line {
-    background: transparent !important;
-    border-top: none !important;
-    padding: 0 10px 10px 10px !important;
-    gap: 6px !important;
-    align-items: center !important;
-  }
-
-  .terminal-input-line .prompt {
-    display: none !important;
-  }
-
-  .cli-input {
-    background: #060a13 !important;
-    border: 1px solid #263244 !important;
-    border-radius: 10px !important;
-    padding: 8px 10px !important;
-    font-size: 16px !important;
-    color: #f8fafc !important;
-  }
-
-  .cli-send-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: #1e293b !important;
-    border: 1px solid #334155 !important;
-    color: #94a3b8 !important;
-    border-radius: 10px !important;
-    padding: 8px 14px !important;
-    font-size: 0.76rem !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-  }
+  html, body { background: #060a13 !important; padding: 0 !important; margin: 0 !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; }
+  .app-container { gap: 0 !important; background: #060a13 !important; height: 100dvh !important; max-height: 100dvh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
+  .topology-panel { flex: 0 0 auto !important; display: flex !important; flex-direction: column !important; }
+  .mobile-only-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; background: #111827 !important; border: 1px solid #334155 !important; color: #e2e8f0 !important; border-radius: 999px !important; padding: 4px 10px !important; font-size: 0.7rem !important; white-space: nowrap !important; }
+  .toolbar { background: #070c18 !important; border-bottom: 1px solid #1e293b !important; padding: 7px 10px !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; }
+  .toolbar-left { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px !important; width: 100% !important; }
+  .brand-title { font-size: 0.78rem !important; color: #60a5fa !important; white-space: nowrap !important; }
+  #mission-select { flex: 1 1 auto !important; min-width: 0 !important; background: transparent !important; border: none !important; color: #f8fafc !important; font-weight: 600 !important; font-size: 0.76rem !important; padding: 2px 4px !important; }
+  #btn-toggle-mission { background: rgba(16, 185, 129, 0.16) !important; border: 1px solid rgba(52, 211, 153, 0.45) !important; color: #6ee7b7 !important; border-radius: 999px !important; padding: 3px 9px !important; font-size: 0.68rem !important; font-weight: 700 !important; white-space: nowrap !important; }
+  #mobile-tools-drawer.toolbar-right { display: none !important; background: #0d1526 !important; border: 1px solid #1e293b !important; border-radius: 12px !important; padding: 8px !important; margin-top: 2px !important; }
+  #mobile-tools-drawer.toolbar-right.open { display: flex !important; flex-wrap: wrap !important; gap: 5px !important; }
+  .canvas-area { height: 31dvh !important; flex: 0 0 31dvh !important; background-color: #070d19 !important; background-image: linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px) !important; background-size: 20px 20px !important; border: none !important; border-radius: 0 !important; }
+  #node-R1 { left: 38% !important; top: 8px !important; }
+  #node-SW1 { left: 38% !important; top: 76px !important; }
+  #node-PC1 { left: 8% !important; top: 144px !important; }
+  #node-PC2 { left: 68% !important; top: 144px !important; }
+  #bottom-card.terminal-wrapper { flex: 1 1 0% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; margin: 0 8px 8px 8px !important; width: calc(100% - 16px) !important; background: #0b1220 !important; border: 1px solid #1e293b !important; border-radius: 20px !important; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55) !important; padding-top: 5px !important; overflow: hidden !important; }
+  .bottom-card-handle { display: block !important; flex: 0 0 auto !important; width: 36px !important; height: 4px !important; border-radius: 999px !important; background: #334155 !important; margin: 2px auto 6px auto !important; }
+  .bottom-card-tabs { display: grid !important; flex: 0 0 auto !important; grid-template-columns: 1fr 1fr !important; gap: 4px !important; margin: 0 10px 6px 10px !important; padding: 3px !important; background: #060a13 !important; border: 1px solid #1e293b !important; border-radius: 10px !important; }
+  .card-tab-btn { border: none !important; background: transparent !important; color: #94a3b8 !important; font-size: 0.76rem !important; font-weight: 600 !important; padding: 5px 8px !important; border-radius: 8px !important; cursor: pointer !important; }
+  .card-tab-btn.active { background: #1e293b !important; color: #f8fafc !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important; }
+  #bottom-card.showing-tasks .terminal-header, #bottom-card.showing-tasks .terminal-output, #bottom-card.showing-tasks .cli-shortcut-bar, #bottom-card.showing-tasks .terminal-input-line, #bottom-card.showing-tasks #faceplate-panel { display: none !important; }
+  #mission-drawer { position: fixed !important; left: 16px !important; right: 16px !important; bottom: 16px !important; top: calc(31dvh + 96px) !important; width: auto !important; max-width: none !important; max-height: none !important; z-index: 45 !important; background: #0b1220 !important; border: none !important; border-radius: 14px !important; padding: 8px 4px !important; overflow-y: auto !important; }
+  .terminal-header { flex: 0 0 auto !important; background: transparent !important; border-bottom: 1px solid #162033 !important; padding: 3px 10px !important; flex-wrap: nowrap !important; overflow-x: auto !important; }
+  .terminal-header .header-right .tool-btn { display: none !important; }
+  .terminal-output { flex: 1 1 0% !important; min-height: 40px !important; background: #060a13 !important; margin: 6px 10px !important; width: calc(100% - 20px) !important; border: 1px solid #162033 !important; border-radius: 12px !important; padding: 8px 10px !important; font-size: 0.72rem !important; line-height: 1.45 !important; overflow-y: auto !important; }
+  .cli-shortcut-bar { flex: 0 0 auto !important; background: transparent !important; border: none !important; padding: 2px 10px 6px 10px !important; gap: 5px !important; overflow-x: auto !important; flex-wrap: nowrap !important; }
+  .cli-chip { background: #111827 !important; border: 1px solid #263244 !important; color: #cbd5e1 !important; border-radius: 8px !important; padding: 4px 8px !important; font-size: 0.68rem !important; white-space: nowrap !important; }
+  .terminal-input-line { flex: 0 0 auto !important; background: transparent !important; border-top: none !important; padding: 0 10px 10px 10px !important; gap: 6px !important; align-items: center !important; }
+  .terminal-input-line .prompt { display: none !important; }
+  .cli-input { flex: 1 1 auto !important; min-width: 0 !important; background: #060a13 !important; border: 1px solid #263244 !important; border-radius: 10px !important; padding: 7px 10px !important; font-size: 16px !important; color: #f8fafc !important; }
+  .cli-send-btn { display: inline-flex !important; flex: 0 0 auto !important; align-items: center !important; justify-content: center !important; background: #2563eb !important; border: 1px solid #3b82f6 !important; color: #ffffff !important; border-radius: 10px !important; padding: 7px 14px !important; font-size: 0.76rem !important; font-weight: 600 !important; white-space: nowrap !important; }
 }

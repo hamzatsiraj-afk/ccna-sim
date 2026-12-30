@@ -7578,7 +7578,8 @@ function updateSubnetCalculation() {
 applySavedTheme();
 updateSlaTimerUI();
 
-// ================= v123 MOCKUP MOBILE CARD HELPERS =================
+
+// ================= v124 MOCKUP MOBILE CARD HELPERS =================
 function toggleMobileTools() {
   var drawer = document.getElementById("mobile-tools-drawer");
   if (!drawer) return;
@@ -7588,34 +7589,41 @@ function toggleMobileTools() {
 function setBottomCardTab(tab) {
   var taskBtn = document.getElementById("tab-card-tasks");
   var cliBtn = document.getElementById("tab-card-cli");
+  var bottomCard = document.getElementById("bottom-card");
   var missionDrawer = document.getElementById("mission-drawer");
   if (tab === "tasks") {
     if (taskBtn) taskBtn.classList.add("active");
     if (cliBtn) cliBtn.classList.remove("active");
+    if (bottomCard) bottomCard.classList.add("showing-tasks");
     if (missionDrawer) missionDrawer.classList.remove("hidden");
   } else {
     if (cliBtn) cliBtn.classList.add("active");
     if (taskBtn) taskBtn.classList.remove("active");
+    if (bottomCard) bottomCard.classList.remove("showing-tasks");
     if (missionDrawer) missionDrawer.classList.add("hidden");
+    var input = document.getElementById("cli-input");
+    if (input) input.focus();
   }
 }
 
 function submitCliInput() {
   var input = document.getElementById("cli-input");
   if (!input) return;
-  var evt = document.createEvent("Event");
-  evt.initEvent("keydown", true, true);
-  evt.key = "Enter";
-  evt.keyCode = 13;
-  evt.which = 13;
-  input.dispatchEvent(evt);
+  var cmd = input.value;
+  input.value = "";
+  if (typeof processCommand === "function") processCommand(cmd);
+  if (typeof evaluateMission === "function") evaluateMission();
+  input.focus();
 }
 
 function syncMobilePromptPlaceholder() {
   var promptEl = document.getElementById("prompt");
   var inputEl = document.getElementById("cli-input");
-  if (promptEl && inputEl) {
-    inputEl.setAttribute("placeholder", promptEl.textContent || "Router>");
+  if (!promptEl || !inputEl) return;
+  if (window.innerWidth <= 932) {
+    inputEl.setAttribute("placeholder", (promptEl.textContent || "Router>") + " type command...");
+  } else {
+    inputEl.removeAttribute("placeholder");
   }
 }
 setInterval(syncMobilePromptPlaceholder, 400);
