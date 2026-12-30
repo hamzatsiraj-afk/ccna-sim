@@ -6482,6 +6482,42 @@ function runExactSolutionLogic() {
 
 var t = nextTask.label.toLowerCase();
   printLine("[EXACT COMMANDS] For: " + nextTask.label, "sys-msg");
+  if (currentMission === "boot1") {
+    if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
+    if (t.indexOf("pc1") !== -1) { printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg"); return; }
+    if (t.indexOf("pc2") !== -1) { printLine("On PC2: ipconfig 192.168.1.20 255.255.255.0 192.168.1.1", "sys-msg"); return; }
+    if (t.indexOf("ping") !== -1) { printLine("On PC1: ping 192.168.1.20", "sys-msg"); return; }
+  }
+  if (currentMission === "boot2") {
+    if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
+    if (t.indexOf("rename sw1") !== -1) {
+      printLine("On SW1: enable", "sys-msg");
+      printLine("On SW1: configure terminal", "sys-msg");
+      printLine("On SW1: hostname Access-SW", "sys-msg");
+      printLine("On SW1: end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("configure pc1") !== -1) {
+      printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg");
+      printLine("On PC2: ipconfig 192.168.1.20 255.255.255.0 192.168.1.1", "sys-msg");
+      return;
+    }
+    if (t.indexOf("ping") !== -1) { printLine("On PC1: ping 192.168.1.20", "sys-msg"); return; }
+  }
+  if (currentMission === "boot3") {
+    if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
+    if (t.indexOf("r1 gi0/0") !== -1) {
+      printLine("On R1: enable", "sys-msg");
+      printLine("On R1: configure terminal", "sys-msg");
+      printLine("On R1: interface gi0/0", "sys-msg");
+      printLine("On R1: ip address 192.168.1.1 255.255.255.0", "sys-msg");
+      printLine("On R1: no shutdown", "sys-msg");
+      printLine("On R1: end", "sys-msg");
+      return;
+    }
+    if (t.indexOf("pc1 ip") !== -1) { printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg"); return; }
+    if (t.indexOf("ping") !== -1) { printLine("On PC1: ping 192.168.1.1", "sys-msg"); return; }
+  }
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
