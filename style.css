@@ -1712,3 +1712,78 @@ body.theme-daylight .status-hint {
   .cli-input { flex: 1 1 auto !important; min-width: 0 !important; background: #060a13 !important; border: 1px solid #263244 !important; border-radius: 10px !important; padding: 7px 10px !important; font-size: 16px !important; color: #f8fafc !important; }
   .cli-send-btn { display: inline-flex !important; flex: 0 0 auto !important; align-items: center !important; justify-content: center !important; background: #2563eb !important; border: 1px solid #3b82f6 !important; color: #ffffff !important; border-radius: 10px !important; padding: 7px 14px !important; font-size: 0.76rem !important; font-weight: 600 !important; white-space: nowrap !important; }
 }
+
+/* ================= v131 PIXEL-POLISH MATCHING MOCKUP ================= */
+@media (max-width: 1024px) {
+  .toolbar-left {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .brand-title {
+    width: 100% !important;
+    font-size: 0.86rem !important;
+    font-weight: 700 !important;
+    color: #38bdf8 !important;
+    margin-bottom: 1px !important;
+  }
+  #mission-select {
+    flex: 1 1 auto !important;
+    background: #0f172a !important;
+    border: 1px solid #1e293b !important;
+    border-radius: 999px !important;
+    padding: 4px 10px !important;
+    font-size: 0.74rem !important;
+  }
+  #mobile-tools-drawer.toolbar-right {
+    top: 72px !important;
+  }
+  .device-node {
+    width: 76px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 6px 4px !important;
+    gap: 3px !important;
+    border-radius: 12px !important;
+  }
+  .node-svg-icon {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 auto !important;
+  }
+  .node-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+  .node-icon {
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+  }
+  .node-name {
+    font-size: 0.56rem !important;
+    line-height: 1.15 !important;
+  }
+  #node-R1 { left: 40% !important; top: 8px !important; }
+  #node-SW1 { left: 40% !important; top: 82px !important; }
+  #node-PC1 { left: 10% !important; top: 146px !important; }
+  #node-PC2 { left: 70% !important; top: 146px !important; }
+  #mission-drawer .mission-story,
+  #mission-drawer .netops-feed {
+    display: none !important;
+  }
+  #mission-drawer .tool-btn {
+    padding: 5px 4px !important;
+    font-size: 0.66rem !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+  }
+  .mission-checklist li {
+    background: #0f172a !important;
+    border: 1px solid #1e293b !important;
+    border-radius: 10px !important;
+    padding: 7px 10px !important;
+    font-size: 0.74rem !important;
+  }
+}
