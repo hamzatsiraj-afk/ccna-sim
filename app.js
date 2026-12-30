@@ -6234,9 +6234,8 @@ function runConceptGuideLogic() {
     printLine("   - Step 3: Set PC1's Default Gateway to 192.168.1.1 and ping the router.", "sys-msg");
     printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
     printLine("   Unlike switches, Cisco router interfaces start 'administratively down'—always run 'no shutdown'!", "sys-msg");
-  } else 
 
-   else if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
+  } else if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
     printLine("1. In Plain English (Why We Use It):", "sys-msg");
     printLine("   Imagine an office building where Sales and Engineering are on the same floor but shouldn't peek at each other's desks. VLANs act like locked walls, and the Router is the front reception door letting them talk safely.", "sys-msg");
     printLine("2. Step-by-Step (How It Works):", "sys-msg");
