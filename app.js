@@ -7744,7 +7744,7 @@ window.closeMissionHelper = function() {
 function submitCliInput() {
   var input = document.getElementById("cli-input");
   if (!input) return;
-  var cmd = (input.value || "").replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
+  var rawVal = (input.value || ""); if (rawVal.indexOf("->") !== -1 || rawVal.indexOf("\n") !== -1) { input.value = ""; runCommandLinesBatch(rawVal); return; } var cmd = rawVal.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
   input.value = "";
   if (typeof processCommand === "function") processCommand(cmd);
   if (typeof evaluateMission === "function") evaluateMission();
@@ -7779,11 +7779,15 @@ function runCommandLinesBatch(rawText) {
     var line = lines[i].trim();
     if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
     line = line.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
-    if (line.length > 0) {
-      if (inp) inp.value = "";
-      if (typeof processCommand === "function") processCommand(line);
-      if (typeof evaluateMission === "function") evaluateMission();
-      ran = true;
+    var subCmds = line.split(/\s*->\s*|\s*\|\s*/);
+    for (var j = 0; j < subCmds.length; j++) {
+      var singleCmd = subCmds[j].trim();
+      if (singleCmd.length > 0) {
+        if (inp) inp.value = "";
+        if (typeof processCommand === "function") processCommand(singleCmd);
+        if (typeof evaluateMission === "function") evaluateMission();
+        ran = true;
+      }
     }
   }
   if (ran && typeof checkAdvanceLiveHelper === "function") checkAdvanceLiveHelper();
