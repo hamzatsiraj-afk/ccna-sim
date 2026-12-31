@@ -7768,10 +7768,24 @@ function runCommandLinesBatch(rawText) {
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
     if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
-    line = line.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
     var subCmds = line.split(/\s*->\s*|\s*\|\s*/);
     for (var j = 0; j < subCmds.length; j++) {
-      var singleCmd = subCmds[j].trim();
+      var singleCmd = subCmds[j].trim().replace(/^then\s+/i, "");
+      var devMatch = singleCmd.match(/^On\s+([A-Za-z0-9_-]+):\s*(.*)$/i);
+      if (devMatch) {
+        var targetName = devMatch[1].trim();
+        singleCmd = devMatch[2].trim();
+        if (typeof devices === "object" && devices) {
+          var dKeys = Object.keys(devices);
+          for (var d = 0; d < dKeys.length; d++) {
+            var k = dKeys[d];
+            if (k.toLowerCase() === targetName.toLowerCase() || (devices[k].hostname && devices[k].hostname.toLowerCase() === targetName.toLowerCase())) {
+              if (typeof switchDevice === "function") switchDevice(k);
+              break;
+            }
+          }
+        }
+      }
       if (singleCmd.length > 0) {
         if (inp) inp.value = "";
         if (typeof processCommand === "function") processCommand(singleCmd);
