@@ -2042,3 +2042,29 @@ body.theme-daylight .status-hint {
     min-height: 135px !important;
   }
 }
+
+/* ================= v160 LOCK MOBILE MISSION DRAWER 100% SOLID ================= */
+@media (max-width: 1024px) {
+  #mission-drawer {
+    position: fixed !important;
+    top: 76px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    touch-action: pan-y !important;
+    overscroll-behavior: none !important;
+    background: #0b1220 !important;
+  }
+  #mission-drawer * {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #mission-drawer .mission-checklist li {
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+}
