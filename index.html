@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=162" />
+  <link rel="stylesheet" href="style.css?v=163" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
   <style>
@@ -71,7 +71,7 @@
           <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="setBottomCardTab('tasks')">
             Lab Mission (0/7)
           </button>
-          <button id="btn-mobile-tools" class="tool-btn mobile-only-btn" onclick="toggleMobileTools()">Tools ?</button>
+          <button id="btn-mobile-tools" class="tool-btn mobile-only-btn" onclick="toggleMobileTools()">Tools &#9662;</button>
         </div>
         <div id="mobile-tools-drawer" class="toolbar-right">
           <span class="cable-label">Cables:</span>
@@ -382,11 +382,11 @@
     </div>
   </div>
 
-<script src="app.js?v=162"></script>
+<script src="app.js?v=163"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
-      navigator.serviceWorker.register("./sw.js?v=162").then(function(r){ r.update(); });
+      navigator.serviceWorker.register("./sw.js?v=163").then(function(r){ r.update(); });
     }
   </script>
 </body>

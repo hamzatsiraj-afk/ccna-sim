@@ -2631,3 +2631,110 @@ body.theme-ptpro #bottom-card.terminal-wrapper {
   display: flex !important;
   flex-direction: column !important;
 }
+
+/* ================= v163 EXACT MOCKUP PROPORTIONS & SLIM SINGLE-ROW HEADER ================= */
+body.theme-ptpro .toolbar {
+  height: 46px !important;
+  min-height: 46px !important;
+  max-height: 46px !important;
+  padding: 0 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  position: relative !important;
+  z-index: 40 !important;
+}
+body.theme-ptpro .toolbar-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+}
+body.theme-ptpro #btn-mobile-tools {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+body.theme-ptpro #mobile-tools-drawer {
+  display: none !important;
+}
+body.theme-ptpro #mobile-tools-drawer.open {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  position: fixed !important;
+  top: 50px !important;
+  right: 12px !important;
+  left: auto !important;
+  width: min(460px, calc(100vw - 24px)) !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18) !important;
+  z-index: 90 !important;
+}
+/* Clean Vertical Vector Device Icons (Matching Approved Mockup) */
+body.theme-ptpro .device-node {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  padding: 4px 8px !important;
+  min-width: 64px !important;
+}
+body.theme-ptpro .device-node .node-svg-icon {
+  width: 42px !important;
+  height: 42px !important;
+  padding: 6px !important;
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%) !important;
+  border: 1.5px solid #475569 !important;
+  border-radius: 10px !important;
+  stroke: #1e3a5f !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+}
+body.theme-ptpro .device-node.router-node .node-svg-icon {
+  border-radius: 50% !important;
+}
+body.theme-ptpro .device-node.active-device .node-svg-icon {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.28), 0 3px 8px rgba(15, 23, 42, 0.18) !important;
+}
+body.theme-ptpro .device-node .node-info {
+  text-align: center !important;
+  margin-top: 3px !important;
+}
+body.theme-ptpro .device-node .node-name {
+  display: none !important;
+}
+/* Full-Span 1U Rack Switch Ports */
+body.theme-ptpro .fp-grid-24 {
+  flex: 1 1 auto !important;
+  max-width: 760px !important;
+}
+/* Bottom Dark CLI Card: Show Tasks|CLI Tabs & Pinned Input */
+body.theme-ptpro #bottom-card.terminal-wrapper {
+  height: 38vh !important;
+  min-height: 230px !important;
+}
+body.theme-ptpro #bottom-card .bottom-card-tabs {
+  display: flex !important;
+  padding: 0 10px !important;
+  height: 32px !important;
+  flex-shrink: 0 !important;
+}
+body.theme-ptpro #bottom-card .terminal-header {
+  padding: 4px 10px !important;
+  flex-shrink: 0 !important;
+}
+body.theme-ptpro #bottom-card .terminal-output {
+  flex: 1 1 auto !important;
+  min-height: 60px !important;
+  padding: 8px 12px !important;
+}
+body.theme-ptpro #bottom-card .terminal-input-line {
+  display: flex !important;
+  align-items: center !important;
+  padding: 6px 10px !important;
+  flex-shrink: 0 !important;
+}
