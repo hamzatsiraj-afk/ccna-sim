@@ -6205,7 +6205,7 @@ function showPinnedHelper(modeTitle, runPrintFn) {
     printLine = origPrint;
   }
   if (titleEl) titleEl.textContent = modeTitle;
-  bodyEl.textContent = captured.join("\n");
+  bodyEl.textContent = captured.join("\n"); if (typeof colorizeHelperDeviceNames === "function") colorizeHelperDeviceNames();
   box.classList.remove("hidden");
 }
 
@@ -7583,9 +7583,10 @@ updateSlaTimerUI();
 
 
 
-// ================= v136 STABLE STEP HELPER + COLOR DEVICE BADGES =================
+
+// ================= v137 LOCKED STEP HELPER + COLOR DEVICE BADGES =================
 var liveHelperActiveMode = "";
-var lastHelperTaskSignature = "";
+var lockedStepIndex = -1;
 
 function toggleMobileTools() {
   var drawer = document.getElementById("mobile-tools-drawer");
@@ -7639,6 +7640,7 @@ function colorizeHelperDeviceNames() {
   var htmlLines = [];
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    line = line.replace(/^(\[EXACT COMMANDS\]\s*For:.*)/i, '<span class="helper-step-sub">$1</span>');
     line = line.replace(/^(On\s+(R\d+|Router\d*):)/i, '<span class="dev-badge-rtr">$1</span>');
     line = line.replace(/^(On\s+(SW\d+|Switch\d*):)/i, '<span class="dev-badge-sw">$1</span>');
     line = line.replace(/^(On\s+(PC\d+|SRV\d*|Server\d*):)/i, '<span class="dev-badge-pc">$1</span>');
@@ -7649,53 +7651,59 @@ function colorizeHelperDeviceNames() {
 
 function activateLiveHelper(mode) {
   liveHelperActiveMode = mode;
-  lastHelperTaskSignature = "";
+  lockedStepIndex = -1;
   var bar = document.getElementById("compact-study-bar");
   var taskBtn = document.getElementById("tab-card-tasks");
   var cliBtn = document.getElementById("tab-card-cli");
   if (bar) bar.classList.add("hidden");
   if (cliBtn) cliBtn.classList.add("active");
   if (taskBtn) taskBtn.classList.remove("active");
-  refreshLiveHelperBox(true);
+  renderLiveHelperNow();
 }
 
-function refreshLiveHelperBox(forceUpdate) {
+function renderLiveHelperNow() {
   if (!liveHelperActiveMode) return;
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
-  var sig = currentMission + "|" + liveHelperActiveMode + "|";
-  var stepNum = tasks.length;
-  var label = "All Complete!";
-  for (var i = 0; i < tasks.length; i++) {
-    sig += (tasks[i].done ? "1" : "0");
-    if (!tasks[i].done && label === "All Complete!") {
-      stepNum = i + 1;
-      label = tasks[i].label;
-    }
-  }
-  if (!forceUpdate && sig === lastHelperTaskSignature) return;
-  lastHelperTaskSignature = sig;
-
   var box = document.getElementById("mission-helper-box");
   var card = document.getElementById("bottom-card");
   var termHeader = card ? card.querySelector(".terminal-header") : null;
   if (box && card && termHeader && window.innerWidth <= 1024 && box.parentNode !== card) {
     card.insertBefore(box, termHeader);
   }
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
+  var firstUndone = -1;
+  for (var i = 0; i < tasks.length; i++) {
+    if (!tasks[i].done) { firstUndone = i; break; }
+  }
+  lockedStepIndex = firstUndone;
+
   if (liveHelperActiveMode === "hint" && typeof showSmartHint === "function") showSmartHint();
   else if (liveHelperActiveMode === "solution" && typeof showExactSolution === "function") showExactSolution();
   else if (liveHelperActiveMode === "concept" && typeof showConceptGuide === "function") showConceptGuide();
 
   var titleEl = document.getElementById("helper-box-title");
   if (titleEl && tasks && tasks.length) {
-    titleEl.textContent = "Step " + stepNum + "/" + tasks.length + ": " + label;
+    if (firstUndone === -1) {
+      titleEl.textContent = "Completed (" + tasks.length + "/" + tasks.length + ")";
+    } else {
+      titleEl.textContent = "Step " + (firstUndone + 1) + "/" + tasks.length + ": " + tasks[firstUndone].label;
+    }
   }
   colorizeHelperDeviceNames();
+}
+
+function checkAdvanceLiveHelper() {
+  if (!liveHelperActiveMode) return;
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
+  if (!tasks || !tasks.length) return;
+  if (lockedStepIndex >= 0 && lockedStepIndex < tasks.length && tasks[lockedStepIndex].done) {
+    renderLiveHelperNow();
+  }
 }
 
 var origCloseHelper = window.closeMissionHelper;
 window.closeMissionHelper = function() {
   liveHelperActiveMode = "";
-  lastHelperTaskSignature = "";
+  lockedStepIndex = -1;
   if (typeof origCloseHelper === "function") origCloseHelper();
 };
 
@@ -7706,7 +7714,7 @@ function submitCliInput() {
   input.value = "";
   if (typeof processCommand === "function") processCommand(cmd);
   if (typeof evaluateMission === "function") evaluateMission();
-  if (liveHelperActiveMode) refreshLiveHelperBox(false);
+  checkAdvanceLiveHelper();
 }
 
 function syncMobilePromptPlaceholder() {
@@ -7723,5 +7731,5 @@ function syncMobilePromptPlaceholder() {
 setTimeout(buildCompactStudyBar, 120);
 setInterval(function() {
   syncMobilePromptPlaceholder();
-  if (liveHelperActiveMode) refreshLiveHelperBox(false);
+  checkAdvanceLiveHelper();
 }, 700);
