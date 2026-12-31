@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=167" />
+  <link rel="stylesheet" href="style.css?v=160" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
   <style>
@@ -71,9 +71,8 @@
           <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="setBottomCardTab('tasks')">
             Lab Mission (0/7)
           </button>
-          <button id="btn-mobile-tools" class="tool-btn mobile-only-btn" onclick="toggleMobileTools()">Tools &#9662;</button>
+          <button id="btn-mobile-tools" class="tool-btn mobile-only-btn" onclick="toggleMobileTools()">Tools ?</button>
         </div>
-        <div class="header-telemetry-right"><span id="header-xp-badge" class="header-xp-pill">Helpdesk Tier 1 &bull; 0 XP</span><span id="header-link-badge" class="header-link-pill">&#9679; Active Lab</span></div>
         <div id="mobile-tools-drawer" class="toolbar-right">
           <span class="cable-label">Cables:</span>
           <button id="tool-select" class="tool-btn active" onclick="setTool('select')">Select Device</button>
@@ -107,7 +106,6 @@
           <button id="btn-exam-quiz" class="tool-btn" onclick="openExamQuizModal()" title="CCNA 200-301 Flash Quiz (+15 XP)">Exam Quiz</button>
           <button id="btn-cert-modal" class="tool-btn" onclick="openCertModal()" title="View NetOps Certificate">Certificate</button>
           <select id="theme-select" class="tool-btn" onchange="setAppTheme(this.value)" title="Choose Study Theme">
-            <option value="ptpro">Packet Tracer Pro</option>
             <option value="noc">NOC Dark</option>
             <option value="daylight">Daylight Study</option>
             <option value="slate">Calm Slate</option>
@@ -226,9 +224,6 @@
       </div>
     </section>
 
-    <!-- 1U HARDWARE RACK FACEPLATE STRIP -->
-    <div id="faceplate-panel" class="faceplate-panel"></div>
-
     <!-- BOTTOM: CISCO IOS / PC TERMINAL -->
     <section id="bottom-card" class="terminal-wrapper">
       <div class="bottom-card-handle"></div>
@@ -255,11 +250,11 @@
           <span id="mode-badge" class="mode-badge">User EXEC</span>
         </div>
       </header>
-            <main id="terminal-output" class="terminal-output"></main>
+      <div id="faceplate-panel" class="faceplate-panel hidden"></div>
+      <main id="terminal-output" class="terminal-output"></main>
 
       <div class="cli-shortcut-bar" aria-label="Quick CLI Shortcuts">
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('__TAB__')">Tab</button>
-        <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('?')">?</button>
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="pasteCopiedHelperCmds()">Paste</button>
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('__UP__')">&uarr;</button>
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('__DOWN__')">&darr;</button>
@@ -383,11 +378,11 @@
     </div>
   </div>
 
-<script src="app.js?v=167"></script>
+<script src="app.js?v=160"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
-      navigator.serviceWorker.register("./sw.js?v=167").then(function(r){ r.update(); });
+      navigator.serviceWorker.register("./sw.js?v=160").then(function(r){ r.update(); });
     }
   </script>
 </body>
