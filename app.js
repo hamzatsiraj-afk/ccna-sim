@@ -6229,6 +6229,11 @@ function showPinnedHelper(modeTitle, runPrintFn) {
   } finally {
     window.printLine = printLine = origPrint;
   }
+  var bCard = document.getElementById("bottom-card");
+  var tHdr = bCard ? bCard.querySelector(".terminal-header") : null;
+  if (bCard && tHdr && box.parentNode !== bCard) {
+    bCard.insertBefore(box, tHdr);
+  }
   if (titleEl) titleEl.textContent = modeTitle;
   var rawText = captured.join("\n");
   bodyEl.setAttribute("data-raw-text", rawText);
@@ -7695,7 +7700,7 @@ function renderLiveHelperNow() {
   var box = document.getElementById("mission-helper-box");
   var card = document.getElementById("bottom-card");
   var termHeader = card ? card.querySelector(".terminal-header") : null;
-  if (box && card && termHeader && window.innerWidth <= 1024 && box.parentNode !== card) {
+  if (box && card && termHeader && box.parentNode !== card) {
     card.insertBefore(box, termHeader);
   }
   var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
@@ -7769,17 +7774,19 @@ function runCommandLinesBatch(rawText) {
   if (!rawText) return false;
   var lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   var ran = false;
+  var inp = document.getElementById("cli-input");
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
     if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
     line = line.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
     if (line.length > 0) {
-      if (cliInput) cliInput.value = "";
-      processCommand(line);
-      evaluateMission();
+      if (inp) inp.value = "";
+      if (typeof processCommand === "function") processCommand(line);
+      if (typeof evaluateMission === "function") evaluateMission();
       ran = true;
     }
   }
+  if (ran && typeof checkAdvanceLiveHelper === "function") checkAdvanceLiveHelper();
   return ran;
 }
 

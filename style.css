@@ -1890,3 +1890,27 @@ body.theme-daylight .status-hint {
     max-height: 76px !important;
   }
 }
+
+
+/* ================= v150 DESKTOP & MOBILE HELPER BOX INSIDE TERMINAL CARD ================= */
+#bottom-card > #mission-helper-box {
+  display: block;
+  flex: 0 0 auto !important;
+  width: calc(100% - 20px) !important;
+  margin: 6px 10px !important;
+  background: #0f172a !important;
+  border: 1px solid #1e3a5f !important;
+  border-radius: 10px !important;
+  padding: 7px 10px !important;
+}
+#bottom-card > #mission-helper-box.hidden {
+  display: none !important;
+}
+#bottom-card > #mission-helper-box .helper-box-body {
+  max-height: 92px !important;
+  overflow-y: auto !important;
+  font-family: Consolas, monospace !important;
+  font-size: 0.74rem !important;
+  line-height: 1.4 !important;
+  white-space: pre-wrap !important;
+}
