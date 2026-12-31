@@ -4033,7 +4033,6 @@ cliInput.addEventListener("paste", function(e) {
   if (!clip) return;
   var text = clip.getData("text");
   if (!text) return;
-  if (text.indexOf("\n") === -1 && text.indexOf("\r") === -1 && text.indexOf("On ") !== 0) return;
   e.preventDefault();
   var lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   for (var i = 0; i < lines.length; i++) {
@@ -7643,15 +7642,16 @@ function buildCompactStudyBar() {
 function colorizeHelperDeviceNames() {
   var bodyEl = document.getElementById("helper-box-body");
   if (!bodyEl) return;
-  var rawText = bodyEl.textContent || ""; bodyEl.setAttribute("data-raw-text", rawText);
+  var rawText = bodyEl.textContent || "";
+  bodyEl.setAttribute("data-raw-text", rawText);
   var lines = rawText.split("\n");
-  var htmlLines = [];
+  var htmlLines = new Array();
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     line = line.replace(/^(\[EXACT COMMANDS\]\s*For:.*)/i, '<span class="helper-step-sub">$1</span>');
-    line = line.replace(/^(On\s+(R\d+|Router\d*):)/i, '<span class="dev-badge-rtr">$1</span>');
-    line = line.replace(/^(On\s+(SW\d+|Switch\d*):)/i, '<span class="dev-badge-sw">$1</span>');
-    line = line.replace(/^(On\s+(PC\d+|SRV\d*|Server\d*):)/i, '<span class="dev-badge-pc">$1</span>');
+    line = line.replace(/^(On\s+((?:R\d+|Router\d*)):)(.*)$/i, '<span class="dev-badge-rtr">$1</span><span class="cmd-text-rtr">$3</span>');
+    line = line.replace(/^(On\s+((?:SW\d+|Switch\d*)):)(.*)$/i, '<span class="dev-badge-sw">$1</span><span class="cmd-text-sw">$3</span>');
+    line = line.replace(/^(On\s+((?:PC\d+|SRV\d*|Server\d*)):)(.*)$/i, '<span class="dev-badge-pc">$1</span><span class="cmd-text-pc">$3</span>');
     htmlLines.push(line);
   }
   bodyEl.innerHTML = htmlLines.join("<br>");
