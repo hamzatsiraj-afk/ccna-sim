@@ -4040,9 +4040,9 @@ cliInput.addEventListener("paste", function(e) {
   for (var i = 0; i < cmds.length; i++) {
     var line = cmds[i].trim();
     if (line.length > 0) {
-      cliInput.value = line;
-      var enterEvt = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true });
-      cliInput.dispatchEvent(enterEvt);
+      cliInput.value = "";
+      processCommand(line);
+      evaluateMission();
     }
   }
 });
@@ -6160,8 +6160,14 @@ function copyMissionHelperText() {
   var btnEl = document.getElementById("helper-copy-btn");
   if (!bodyEl) return;
   var raw = bodyEl.getAttribute("data-raw-text") || bodyEl.innerText || bodyEl.textContent || "";
-  var cleanLines = extractDeviceCommands(raw);
-  var text = cleanLines.length > 0 ? cleanLines.join("\n") : raw;
+  var rawArr = raw.replace(/\r\n/g, "\n").split("\n");
+  var kept = new Array();
+  for (var k = 0; k < rawArr.length; k++) {
+    var ln = rawArr[k].trim();
+    if (!ln || ln.indexOf("[EXACT COMMANDS]") === 0 || ln.indexOf("[HINT]") === 0 || ln.indexOf("[CONCEPT") === 0) continue;
+    kept.push(ln);
+  }
+  var text = kept.length > 0 ? kept.join("\n") : raw;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function() {
       if (btnEl) {
