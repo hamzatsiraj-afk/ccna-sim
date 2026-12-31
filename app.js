@@ -7694,23 +7694,26 @@ function renderLiveHelperNow() {
   if (box && card && termHeader && window.innerWidth <= 1024 && box.parentNode !== card) {
     card.insertBefore(box, termHeader);
   }
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : new Array();
   var firstUndone = -1;
   for (var i = 0; i < tasks.length; i++) {
     if (!tasks[i].done) { firstUndone = i; break; }
   }
-  lockedStepIndex = firstUndone;
+  if (lockedStepIndex === -1 || lockedStepIndex >= tasks.length || (tasks[lockedStepIndex] && tasks[lockedStepIndex].done)) {
+    lockedStepIndex = firstUndone;
+  }
 
   if (liveHelperActiveMode === "hint" && typeof showSmartHint === "function") showSmartHint();
   else if (liveHelperActiveMode === "solution" && typeof showExactSolution === "function") showExactSolution();
   else if (liveHelperActiveMode === "concept" && typeof showConceptGuide === "function") showConceptGuide();
 
   var titleEl = document.getElementById("helper-box-title");
+  var activeStep = (lockedStepIndex >= 0 && lockedStepIndex < tasks.length) ? lockedStepIndex : firstUndone;
   if (titleEl && tasks && tasks.length) {
-    if (firstUndone === -1) {
+    if (activeStep === -1 || (tasks[activeStep] && tasks[activeStep].done)) {
       titleEl.textContent = "Completed (" + tasks.length + "/" + tasks.length + ")";
     } else {
-      titleEl.textContent = "Step " + (firstUndone + 1) + "/" + tasks.length + ": " + tasks[firstUndone].label;
+      titleEl.textContent = "Step " + (activeStep + 1) + "/" + tasks.length + ": " + tasks[activeStep].label;
     }
   }
   colorizeHelperDeviceNames();
@@ -7718,7 +7721,7 @@ function renderLiveHelperNow() {
 
 function checkAdvanceLiveHelper() {
   if (!liveHelperActiveMode) return;
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : new Array();
   if (!tasks || !tasks.length) return;
   if (lockedStepIndex >= 0 && lockedStepIndex < tasks.length && tasks[lockedStepIndex].done) {
     renderLiveHelperNow();
