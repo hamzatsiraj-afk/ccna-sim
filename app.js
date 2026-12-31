@@ -4033,12 +4033,13 @@ cliInput.addEventListener("paste", function(e) {
   if (!clip) return;
   var text = clip.getData("text");
   if (!text) return;
-  var isHelperOrMulti = text.indexOf("\n") !== -1 || text.indexOf("\r") !== -1 || text.indexOf("->") !== -1 || text.indexOf("[EXACT COMMANDS]") !== -1;
-  if (!isHelperOrMulti) return;
+  if (text.indexOf("\n") === -1 && text.indexOf("\r") === -1 && text.indexOf("On ") !== 0) return;
   e.preventDefault();
-  var cmds = extractDeviceCommands(text);
-  for (var i = 0; i < cmds.length; i++) {
-    var line = cmds[i].trim();
+  var lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
+    line = line.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
     if (line.length > 0) {
       cliInput.value = "";
       processCommand(line);
@@ -6169,18 +6170,20 @@ function copyMissionHelperText() {
     if (ln) kept.push(ln);
   }
   var text = kept.length > 0 ? kept.join("\n") : raw;
+  var copiedOk = false;
   var ta = document.createElement("textarea");
   ta.value = text;
-  ta.setAttribute("readonly", "");
   ta.style.position = "fixed";
-  ta.style.opacity = "0";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
   document.body.appendChild(ta);
+  ta.focus();
   ta.select();
   ta.setSelectionRange(0, 99999);
-  try { document.execCommand("copy"); } catch (e) {}
+  try { copiedOk = document.execCommand("copy"); } catch (e) {}
   document.body.removeChild(ta);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try { navigator.clipboard.writeText(text); } catch (e2) {}
+  if (!copiedOk && navigator.clipboard && navigator.clipboard.writeText) {
+    try { navigator.clipboard.writeText(text).catch(function(){}); } catch (e2) {}
   }
   if (btnEl) {
     btnEl.textContent = "Copied!";
