@@ -2464,3 +2464,170 @@ body.theme-daylight .node-name {
   border-radius: 6px !important;
   font-weight: 700 !important;
 }
+
+/* ================= v162 FULL-PAGE PACKET TRACER PRO + 1U RACK LAYOUT ================= */
+body.theme-ptpro, body.theme-ptpro .app-container {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
+  background: #eef2f6 !important;
+  color: #0f172a !important;
+}
+body.theme-ptpro .topology-panel {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-right: none !important;
+}
+body.theme-ptpro .toolbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  padding: 6px 12px !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+body.theme-ptpro .brand-title {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+}
+body.theme-ptpro .toolbar .tool-btn {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  padding: 5px 10px !important;
+}
+body.theme-ptpro .toolbar .mission-btn {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+body.theme-ptpro .workspace-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  position: relative !important;
+}
+body.theme-ptpro .canvas-area {
+  width: 100% !important;
+  height: 100% !important;
+  background-color: #eef2f6 !important;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.25) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.25) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px) !important;
+  background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px !important;
+}
+body.theme-ptpro .device-node {
+  background: linear-gradient(180deg, #ffffff 0%, #dbe4ee 100%) !important;
+  border: 1.5px solid #64748b !important;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
+}
+body.theme-ptpro .device-node.active-device {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.28) !important;
+}
+body.theme-ptpro .node-svg-icon { stroke: #1e3a5f !important; }
+body.theme-ptpro .node-icon { color: #0f172a !important; font-weight: 800 !important; }
+body.theme-ptpro .node-name { color: #475569 !important; }
+
+/* Full-Width 24-Port Brushed-Steel 1U Rack Strip */
+body.theme-ptpro #faceplate-panel {
+  width: 100% !important;
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 50%, #94a3b8 100%) !important;
+  border-top: 2px solid #94a3b8 !important;
+  border-bottom: 2px solid #334155 !important;
+  padding: 5px 12px !important;
+  flex-shrink: 0 !important;
+}
+body.theme-ptpro .fp-rack-24 {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 55%, #b0bccb 100%) !important;
+  border: 1.5px solid #64748b !important;
+  border-radius: 4px !important;
+  padding: 4px 10px !important;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(0,0,0,0.2) !important;
+  overflow-x: auto !important;
+}
+body.theme-ptpro .fp-ear {
+  width: 14px !important;
+  height: 36px !important;
+  background: #94a3b8 !important;
+  border: 1px solid #475569 !important;
+  border-radius: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 4px 0 !important;
+  flex-shrink: 0 !important;
+}
+body.theme-ptpro .fp-screw {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: #334155 !important;
+}
+body.theme-ptpro .fp-grid-24 {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(22px, 1fr)) !important;
+  gap: 3px !important;
+  background: #1e293b !important;
+  padding: 4px 6px !important;
+  border-radius: 3px !important;
+  border: 1px solid #0f172a !important;
+}
+body.theme-ptpro .fp-rj45 {
+  height: 15px !important;
+  background: #0b1220 !important;
+  border: 1px solid #475569 !important;
+  border-radius: 2px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 3px !important;
+  font-size: 8px !important;
+  font-family: Consolas, monospace !important;
+  color: #cbd5e1 !important;
+  cursor: pointer !important;
+}
+body.theme-ptpro .fp-rj45 .led {
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: #475569 !important;
+}
+body.theme-ptpro .fp-rj45.up .led {
+  background: #22c55e !important;
+  box-shadow: 0 0 6px #22c55e !important;
+}
+body.theme-ptpro .fp-rj45.blk .led {
+  background: #f59e0b !important;
+  box-shadow: 0 0 6px #f59e0b !important;
+}
+
+/* Full-Width Bottom Dark Cisco IOS CLI Card */
+body.theme-ptpro #bottom-card.terminal-wrapper {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 36vh !important;
+  min-height: 220px !important;
+  flex-shrink: 0 !important;
+  background: #0b1220 !important;
+  border-top: 1px solid #1e293b !important;
+  display: flex !important;
+  flex-direction: column !important;
+}

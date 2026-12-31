@@ -7851,3 +7851,41 @@ function pasteCopiedHelperCmds() {
   }, true);
 })();
 if (typeof renderFaceplatePanel === 'function') { renderFaceplatePanel(); }
+
+
+/* === v162 PACKET TRACER PRO + FULL-WIDTH 24-PORT 1U RACK === */
+if (!localStorage.getItem("ccna_v162_migrated")) {
+  localStorage.setItem("ccna_sim_theme", "ptpro");
+  localStorage.setItem("ccna_v162_migrated", "1");
+}
+applySavedTheme = function() {
+  var saved = localStorage.getItem("ccna_sim_theme") || "ptpro";
+  var sel = document.getElementById("theme-select");
+  if (sel) sel.value = saved;
+  document.body.classList.remove("theme-ptpro", "theme-daylight", "theme-slate", "theme-matrix");
+  if (saved === "ptpro") document.body.classList.add("theme-ptpro");
+  else if (saved === "daylight") document.body.classList.add("theme-daylight");
+  else if (saved === "slate") document.body.classList.add("theme-slate");
+  else if (saved === "matrix") document.body.classList.add("theme-matrix");
+};
+renderFaceplatePanel = function() {
+  var panel = document.getElementById("faceplate-panel");
+  if (!panel) return;
+  if (!faceplateVisible) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  var dev = devices[activeDeviceId] || devices["SW1"] || devices["R1"];
+  var devLabel = dev ? (dev.hostname || activeDeviceId) : "SW1";
+  var ifKeys = (dev && dev.interfaces) ? Object.keys(dev.interfaces) : new Array();
+  var portsHtml = "";
+  for (var i = 1; i <= 24; i++) {
+    var ifName = ifKeys[i - 1] || ("Fa0/" + i);
+    var iface = (dev && dev.interfaces && dev.interfaces[ifName]) ? dev.interfaces[ifName] : null;
+    var st = "down";
+    if (iface && (iface.status === "up" || iface.connectedTo)) st = "up";
+    if (iface && iface.stpState === "BLK") st = "blk";
+    portsHtml += "<div class=\"fp-rj45 " + st + "\" title=\"" + devLabel + " " + ifName + "\"><span>" + i + "</span><span class=\"led\"></span></div>";
+  }
+  panel.innerHTML = "<div class=\"fp-rack-24\"><div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div><div class=\"faceplate-badge\">CISCO &bull; " + devLabel + "</div><div class=\"fp-grid-24\">" + portsHtml + "</div><div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div></div>";
+};
+applySavedTheme();
+renderFaceplatePanel();
