@@ -7656,6 +7656,31 @@ function buildCompactStudyBar() {
   card.insertBefore(bar, tabs.nextSibling);
 }
 
+function resolveHelperDevId(token) {
+  if (!token) return null;
+  var clean = token.trim();
+  if (devices[clean]) return clean;
+  var keys = Object.keys(devices);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var dev = devices[k];
+    if (dev && dev.hostname && dev.hostname.toLowerCase() === clean.toLowerCase()) {
+      return k;
+    }
+  }
+  return clean;
+}
+
+function handleHelperBadgeClick(devName) {
+  var targetId = resolveHelperDevId(devName);
+  if (targetId && devices[targetId]) {
+    switchDevice(targetId);
+    if (window.innerWidth > 900 && cliInput) {
+      cliInput.focus();
+    }
+  }
+}
+
 function colorizeHelperDeviceNames() {
   var bodyEl = document.getElementById("helper-box-body");
   if (!bodyEl) return;
@@ -7666,9 +7691,13 @@ function colorizeHelperDeviceNames() {
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     line = line.replace(/^(\[EXACT COMMANDS\]\s*For:.*)/i, '<span class="helper-step-sub">$1</span>');
-    line = line.replace(/^(On\s+((?:R\d+|Router\d*)):)(.*)$/i, '<span class="dev-badge-rtr">$1</span><span class="cmd-text-rtr">$3</span>');
-    line = line.replace(/^(On\s+((?:SW\d+|Switch\d*)):)(.*)$/i, '<span class="dev-badge-sw">$1</span><span class="cmd-text-sw">$3</span>');
-    line = line.replace(/^(On\s+((?:PC\d+|SRV\d*|Server\d*)):)(.*)$/i, '<span class="dev-badge-pc">$1</span><span class="cmd-text-pc">$3</span>');
+    line = line.replace(/^(On\s+([A-Za-z0-9_-]+):)(.*)$/i, function(match, p1, p2, p3) {
+      var badgeCls = "dev-badge-pc";
+      var up2 = p2.toUpperCase();
+      if (up2.indexOf("R") === 0 || up2.indexOf("ROUTER") !== -1 || up2.indexOf("FW") !== -1) badgeCls = "dev-badge-rtr";
+      else if (up2.indexOf("SW") === 0 || up2.indexOf("SWITCH") !== -1) badgeCls = "dev-badge-sw";
+      return '<span class="' + badgeCls + '" style="cursor:pointer;" onclick="handleHelperBadgeClick(\'' + p2 + '\')" title="Click to switch CLI to ' + p2 + '">' + p1 + '</span><span class="cmd-text-rtr">' + p3 + '</span>';
+    });
     htmlLines.push(line);
   }
   bodyEl.innerHTML = htmlLines.join("<br>");
