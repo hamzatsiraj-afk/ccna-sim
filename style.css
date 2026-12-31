@@ -1857,6 +1857,7 @@ body.theme-daylight .status-hint {
   font-weight: 700;
   margin-right: 4px;
 }
+.cmd-text-rtr { color: #bae6fd; font-family: Consolas, monospace; }
 .dev-badge-sw {
   display: inline-block;
   background: rgba(52, 211, 153, 0.22);
@@ -1867,6 +1868,7 @@ body.theme-daylight .status-hint {
   font-weight: 700;
   margin-right: 4px;
 }
+.cmd-text-sw { color: #a7f3d0; font-family: Consolas, monospace; }
 .dev-badge-pc {
   display: inline-block;
   background: rgba(251, 191, 36, 0.22);
@@ -1877,6 +1879,7 @@ body.theme-daylight .status-hint {
   font-weight: 700;
   margin-right: 4px;
 }
+.cmd-text-pc { color: #fde68a; font-family: Consolas, monospace; }
 
 @media (max-width: 1024px) {
   #mobile-tools-drawer.toolbar-right {
