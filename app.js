@@ -7914,3 +7914,60 @@ renderFaceplatePanel = function() {
   panel.innerHTML = "<div class=\"fp-rack-24\"><div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div>" + logoHtml + "<div class=\"faceplate-badge\">" + devLabel + "</div><div class=\"fp-grid-24\">" + portsHtml + "</div>" + sfpHtml + "<div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div></div>";
 };
 renderFaceplatePanel();
+
+
+/* === v167 LIVE HEADER TELEMETRY, SPLIT-PANE DRAWER & INTERACTIVE PORT TELEMETRY === */
+function updateHeaderTelemetryV167() {
+  var rankEl = document.getElementById("career-rank");
+  var xpEl = document.getElementById("career-xp");
+  var hdrXp = document.getElementById("header-xp-badge");
+  if (hdrXp && rankEl && xpEl) {
+    hdrXp.textContent = rankEl.textContent + " \u2022 " + xpEl.textContent;
+  }
+  var hdrLink = document.getElementById("header-link-badge");
+  if (hdrLink && typeof cables !== "undefined") {
+    hdrLink.textContent = "\u25CF Links: " + cables.length + " Active";
+  }
+}
+function inspectRackPort(devLabel, ifName, st, ipText, peerText) {
+  var tel = document.getElementById("fp-port-telemetry");
+  if (!tel) return;
+  var stateWord = (st === "up") ? "UP (1000Mbps Full)" : ((st === "blk") ? "STP BLK" : "DOWN");
+  tel.textContent = devLabel + " " + ifName + " | " + stateWord + ipText + peerText;
+}
+renderFaceplatePanel = function() {
+  var panel = document.getElementById("faceplate-panel");
+  if (!panel) return;
+  if (!faceplateVisible) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  var dev = devices[activeDeviceId] || devices["SW1"] || devices["R1"];
+  var devLabel = dev ? (dev.hostname || activeDeviceId) : "SW1";
+  var ifKeys = (dev && dev.interfaces) ? Object.keys(dev.interfaces) : new Array();
+  var portsHtml = "";
+  for (var i = 1; i <= 24; i++) {
+    var ifName = ifKeys[i - 1] || ("Fa0/" + i);
+    var iface = (dev && dev.interfaces && dev.interfaces[ifName]) ? dev.interfaces[ifName] : null;
+    var st = "down";
+    if (iface && (iface.status === "up" || iface.connectedTo)) st = "up";
+    if (iface && iface.stpState === "BLK") st = "blk";
+    var ipText = (iface && iface.ip) ? (" | IP: " + iface.ip) : ((iface && iface.vlan) ? (" | VLAN " + iface.vlan) : "");
+    var peerText = (iface && iface.connectedTo) ? (" -> " + iface.connectedTo) : "";
+    var evArgs = "'" + devLabel + "','" + ifName + "','" + st + "','" + ipText + "','" + peerText + "'";
+    portsHtml += "<div class=\"fp-rj45 " + st + "\" onmouseenter=\"inspectRackPort(" + evArgs + ")\" onclick=\"inspectRackPort(" + evArgs + ")\" title=\"" + devLabel + " " + ifName + ipText + peerText + "\"><span>" + i + "</span><span class=\"led\"></span></div>";
+  }
+  var logoHtml = "<div class=\"fp-cisco-logo\"><div class=\"fp-cisco-bars\"><span style=\"height:4px\"></span><span style=\"height:7px\"></span><span style=\"height:10px\"></span><span style=\"height:6px\"></span><span style=\"height:10px\"></span><span style=\"height:7px\"></span><span style=\"height:4px\"></span></div><div>CISCO</div></div>";
+  var telHtml = "<div id=\"fp-port-telemetry\" class=\"fp-port-telemetry\">Hover/tap any port for VLAN &amp; link status</div>";
+  var sfpHtml = "<div class=\"fp-sfp-bank\"><div class=\"fp-sfp\">G1</div><div class=\"fp-sfp\">G2</div><div class=\"fp-sfp\">G3</div><div class=\"fp-sfp\">G4</div></div>";
+  panel.innerHTML = "<div class=\"fp-rack-24\"><div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div>" + logoHtml + "<div class=\"faceplate-badge\">" + devLabel + "</div><div class=\"fp-grid-24\">" + portsHtml + "</div>" + telHtml + sfpHtml + "<div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div></div>";
+  updateHeaderTelemetryV167();
+};
+if (typeof setBottomCardTab === "function") {
+  var origSetTabV167 = setBottomCardTab;
+  setBottomCardTab = function(tabName) {
+    origSetTabV167(tabName);
+    if (tabName === "tasks") document.body.classList.add("drawer-open");
+    else document.body.classList.remove("drawer-open");
+  };
+}
+renderFaceplatePanel();
+updateHeaderTelemetryV167();
