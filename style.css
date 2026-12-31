@@ -2001,3 +2001,44 @@ body.theme-daylight .status-hint {
     min-height: 135px !important;
   }
 }
+
+/* ================= v159 SOLID LOCKED MISSION DRAWER + SPACIOUS DESKTOP CLI ================= */
+#mission-drawer {
+  background: #0b1220 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  transform: none !important;
+}
+
+@media (min-width: 1025px) {
+  #mission-drawer {
+    max-height: 29vh !important;
+    padding: 8px 10px !important;
+  }
+  #mission-drawer .mission-story {
+    display: none !important;
+  }
+  #mission-drawer .tool-btn {
+    padding: 5px 6px !important;
+    font-size: 0.69rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #bottom-card > #mission-helper-box {
+    margin: 4px 10px !important;
+    padding: 5px 8px !important;
+  }
+  #bottom-card > #mission-helper-box .helper-box-body {
+    max-height: 52px !important;
+    font-size: 0.72rem !important;
+  }
+  .terminal-wrapper {
+    min-height: 280px !important;
+  }
+  .terminal-output {
+    min-height: 135px !important;
+  }
+}
