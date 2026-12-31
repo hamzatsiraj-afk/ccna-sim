@@ -4,9 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=170" />
+  <meta name="description" content="Practice Cisco IOS commands and build network topologies in your browser with guided CCNA labs, career tickets, and a sandbox." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="style.css?v=171" />
+  <link rel="stylesheet" href="redesign.css?v=172" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#010409" />
+  <meta name="theme-color" content="#f5f7fb" />
   <style>
     .subnet-body { padding: 16px; color: #e2e8f0; font-family: system-ui, sans-serif; }
     .subnet-desc { font-size: 13px; color: #94a3b8; margin-bottom: 14px; line-height: 1.5; }
@@ -21,16 +26,27 @@
     .subnet-res-box strong { font-size: 16px; color: #38bdf8; font-family: Consolas, monospace; }
     .subnet-presets { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
     .subnet-easy-exp { background: rgba(14, 165, 233, 0.1); border-left: 3px solid #0284c7; padding: 10px 12px; font-size: 13px; border-radius: 0 6px 6px 0; line-height: 1.5; color: #bae6fd; margin-top: 12px; }
+    .subnet-howto { margin-top: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; font-size: 12px; line-height: 1.4; color: #94a3b8; }
+    .subnet-howto > strong:first-child { color: #38bdf8; display: block; margin-bottom: 4px; }
   </style>
 </head>
-<body>
+<body class="theme-studio">
   <div class="app-container">
     <!-- TOP: VISUAL TOPOLOGY & CABLING WORKSPACE -->
     <section class="topology-panel">
       <div class="toolbar">
-        <div class="toolbar-left">
-          <span class="brand-title">CCNA Lab Sim</span>
-                 <select id="mission-select" class="tool-btn" onchange="switchMission(this.value)">
+        <div class="toolbar-row toolbar-primary">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="16" y="16" width="6" height="6" rx="1"></rect><path d="M12 8v4M5 16v-4h14v4"></path></svg>
+            </span>
+            <h1 class="brand-text">
+              <span class="brand-title">CCNA Lab Sim</span>
+              <span class="brand-sub">Network simulator</span>
+            </h1>
+          </div>
+          <label for="mission-select" class="sr-only">Choose a lab</label>
+                 <select id="mission-select" class="tool-btn mission-select" onchange="switchMission(this.value)">
          <optgroup label="Level 0: Beginner Boot Camp">
            <option value="boot1">Lab 0.1: Your First Cable &amp; IP</option>
            <option value="boot2">Lab 0.2: Meet the Switch</option>
@@ -68,58 +84,64 @@
          </optgroup>
        </select>
 
-          <span class="cable-label">Cables:</span>
-          <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
-            Select Device
-          </button>
-          <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">
-            Straight-Through (-----)
-          </button>
-          <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">
-            Crossover (- - -)
-          </button>
-          <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">
-            Delete Cable
-          </button>
+          <div class="toolbar-actions">
+            <div id="career-pill" class="career-pill" title="NetOps Career Rank &amp; XP">
+              <span id="career-rank" class="career-rank-badge">Helpdesk Tier 1</span>
+              <span class="career-xp-wrap">
+                <span id="career-xp" class="career-xp-text">0 XP</span>
+                <span class="career-xp-bar"><span id="career-xp-fill" class="career-xp-fill"></span></span>
+              </span>
+            </div>
+            <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="toggleMissionPanel()">
+              Lab Mission (0/7)
+            </button>
+            <button id="subnet-btn" class="tool-btn" onclick="openSubnetHelper()" title="Visual Subnet &amp; Binary Calculator">Subnet Helper</button>
+            <button id="btn-exam-quiz" class="tool-btn" onclick="openExamQuizModal()" title="CCNA 200-301 Flash Quiz (+15 XP)">Exam Quiz</button>
+            <button id="btn-cert-modal" class="tool-btn" onclick="openCertModal()" title="View NetOps Certificate">Certificate</button>
+            <label for="theme-select" class="sr-only">Theme</label>
+            <select id="theme-select" class="tool-btn theme-select" onchange="setAppTheme(this.value)" title="Choose Study Theme">
+              <option value="studio">Studio Light</option>
+              <option value="noc">NOC Dark</option>
+              <option value="daylight">Daylight Study</option>
+              <option value="slate">Calm Slate</option>
+              <option value="matrix">Classic Terminal</option>
+            </select>
+          </div>
         </div>
-        <div class="toolbar-right">
-          <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
-                    <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
-                              <span id="sandbox-controls" class="sandbox-controls">
+
+        <div class="toolbar-row toolbar-tools">
+          <div class="tool-scroller">
+          <div class="tool-group" role="group" aria-label="Cable tools">
+            <span class="cable-label">Cables</span>
+            <button id="tool-select" class="tool-btn active" onclick="setTool('select')">Select</button>
+            <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">Straight-Through</button>
+            <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">Crossover</button>
+            <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">Delete Cable</button>
+          </div>
+
+          <div class="tool-group" role="group" aria-label="Lab controls">
+            <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
+            <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
+          </div>
+
+          <span id="sandbox-controls" class="sandbox-controls tool-group" role="group" aria-label="Sandbox devices">
             <button class="tool-btn" onclick="addSandboxDevice('router')">+ Router</button>
             <button class="tool-btn" onclick="addSandboxDevice('switch')">+ Switch</button>
             <button class="tool-btn" onclick="addSandboxDevice('pc')">+ PC</button>
             <button class="tool-btn" onclick="addSandboxDevice('server')">+ Server</button>
-                        <button class="tool-btn" onclick="renameSelectedDevice()">Rename</button>
+            <button class="tool-btn" onclick="renameSelectedDevice()">Rename</button>
             <button class="tool-btn danger" onclick="deleteSelectedDevice()">- Del Device</button>
-                        <select id="sandbox-template-select" class="tool-btn" onchange="loadSandboxTemplate(this.value)">
+            <label for="sandbox-template-select" class="sr-only">Starter templates</label>
+            <select id="sandbox-template-select" class="tool-btn" onchange="loadSandboxTemplate(this.value)">
               <option value="">Starter Templates...</option>
               <option value="ospf_wan">Template: 2-Router OSPF WAN</option>
               <option value="campus_3sw">Template: 3-Switch Campus</option>
               <option value="dmz_ent">Template: Enterprise DMZ</option>
             </select>
           </span>
-
-          <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="toggleMissionPanel()">
-            Lab Mission (0/7)
-          </button>
-          <div id="career-pill" class="career-pill" title="NetOps Career Rank &amp; XP">
-            <span id="career-rank" class="career-rank-badge">Helpdesk Tier 1</span>
-            <span class="career-xp-wrap">
-              <span id="career-xp" class="career-xp-text">0 XP</span>
-              <span class="career-xp-bar"><span id="career-xp-fill" class="career-xp-fill"></span></span>
-            </span>
           </div>
-          <button id="subnet-btn" class="tool-btn" onclick="openSubnetHelper()" title="Visual Subnet &amp; Binary Calculator">Subnet Helper</button>
-          <button id="btn-exam-quiz" class="tool-btn" onclick="openExamQuizModal()" title="CCNA 200-301 Flash Quiz (+15 XP)">Exam Quiz</button>
-          <button id="btn-cert-modal" class="tool-btn" onclick="openCertModal()" title="View NetOps Certificate">Certificate</button>
-          <select id="theme-select" class="tool-btn" onchange="setAppTheme(this.value)" title="Choose Study Theme">
-            <option value="noc">NOC Dark</option>
-            <option value="daylight">Daylight Study</option>
-            <option value="slate">Calm Slate</option>
-            <option value="matrix">Classic Terminal</option>
-          </select>
-          <span id="cabling-status" class="status-hint">Click a device to open its CLI</span>
+
+          <span id="cabling-status" class="status-hint" role="status" aria-live="polite">Click a device to open its CLI</span>
         </div>
       </div>
 
@@ -188,7 +210,7 @@
               <span class="mission-tag">MISSION 01</span>
               <strong id="mission-title">Operation: Router-on-a-Stick</strong>
             </div>
-                        <div style="display:flex;align-items:center;gap:6px;">
+            <div class="mission-header-actions">
               <button id="sla-timer-btn" class="sla-timer-pill hidden" onclick="toggleSlaTimer()" title="Toggle P1 Outage SLA Countdown (+50 XP)">SLA: 08:00</button>
               <button class="picker-cancel" onclick="toggleMissionPanel()">Close</button>
             </div>
@@ -196,11 +218,11 @@
           <p id="mission-story" class="mission-story">
             Sales (VLAN 10) and Engineering (VLAN 20) are isolated on SW1. Wire the network, configure VLANs &amp; 802.1Q trunking, and establish inter-VLAN routing on R1.
           </p>
-          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-            <button id="hint-btn" class="tool-btn" style="flex: 1; background: #0284c7; color: #ffffff; border-color: #38bdf8;" onclick="showSmartHint()">Need a Hint?</button>
-            <button id="solution-btn" class="tool-btn" style="flex: 1; background: #059669; color: #ffffff; border-color: #34d399;" onclick="showExactSolution()">Exact Commands</button>
-            <button id="concept-btn" class="tool-btn" style="flex: 1; background: #8b5cf6; color: #ffffff; border-color: #a855f7;" onclick="showConceptGuide()">Learn Concept</button>
-            <button id="break-lab-btn" class="tool-btn" style="flex: 1; background: #d97706; color: #ffffff; border-color: #f59e0b;" onclick="breakCurrentLab()">Break My Lab</button>
+          <div class="mission-actions">
+            <button id="hint-btn" class="tool-btn" onclick="showSmartHint()">Need a Hint?</button>
+            <button id="solution-btn" class="tool-btn" onclick="showExactSolution()">Exact Commands</button>
+            <button id="concept-btn" class="tool-btn" onclick="showConceptGuide()">Learn Concept</button>
+            <button id="break-lab-btn" class="tool-btn" onclick="breakCurrentLab()">Break My Lab</button>
           </div>
                     <div id="mission-helper-box" class="mission-helper-box hidden">
             <div class="helper-box-header">
@@ -311,8 +333,8 @@
         <div id="subnet-easy-explanation" class="subnet-easy-exp">
           <strong>Easy English:</strong> A /24 subnet mask means 24 bits are locked for the network name, leaving 8 bits (256 IPs, 254 usable hosts) for computers in the room.
         </div>
-        <div style="margin-top:12px; background:#0f172a; border:1px solid #334155; border-radius:6px; padding:10px; font-size:12px; line-height:1.4; color:#94a3b8;">
-          <strong style="color:#38bdf8; display:block; margin-bottom:4px;">How It Works (For Beginners):</strong>
+        <div class="subnet-howto">
+          <strong>How It Works (For Beginners):</strong>
           1. <strong>Street Name &amp; House Number:</strong> A subnet mask splits an IP address into the Network (Street Name) and Host (House Number).<br/>
           2. <strong>Adding Bits:</strong> Each active bit adds its weight (128, 64, 32, 16, 8, 4, 2, 1). When fully turned on, they equal 255.<br/>
           3. <strong>Why /24 vs /30?</strong> A /24 gives 254 usable host desks for office LANs, whereas a /30 gives exactly 2 usable host IPs, perfect for point-to-point router WAN links.
@@ -379,7 +401,7 @@
     </div>
   </div>
 
-<script src="app.js?v=170"></script>
+<script src="app.js?v=171"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
