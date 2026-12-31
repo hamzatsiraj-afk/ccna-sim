@@ -7698,12 +7698,15 @@ function renderLiveHelperNow() {
   if (box && card && termHeader && window.innerWidth <= 1024 && box.parentNode !== card) {
     card.insertBefore(box, termHeader);
   }
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
-  var firstUndone = -1;
-  for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) { firstUndone = i; break; }
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : new Array();
+  
+  if (lockedStepIndex === -1) {
+    var firstUndone = -1;
+    for (var i = 0; i < tasks.length; i++) {
+      if (!tasks[i].done) { firstUndone = i; break; }
+    }
+    lockedStepIndex = firstUndone;
   }
-  lockedStepIndex = firstUndone;
 
   if (liveHelperActiveMode === "hint" && typeof showSmartHint === "function") showSmartHint();
   else if (liveHelperActiveMode === "solution" && typeof showExactSolution === "function") showExactSolution();
@@ -7711,10 +7714,11 @@ function renderLiveHelperNow() {
 
   var titleEl = document.getElementById("helper-box-title");
   if (titleEl && tasks && tasks.length) {
-    if (firstUndone === -1) {
+    var activeIdx = lockedStepIndex >= 0 ? lockedStepIndex : 0;
+    if (activeIdx >= tasks.length || (lockedStepIndex === -1 && firstUndone === -1)) {
       titleEl.textContent = "Completed (" + tasks.length + "/" + tasks.length + ")";
     } else {
-      titleEl.textContent = "Step " + (firstUndone + 1) + "/" + tasks.length + ": " + tasks[firstUndone].label;
+      titleEl.textContent = "Step " + (activeIdx + 1) + "/" + tasks.length + ": " + tasks[activeIdx].label;
     }
   }
   colorizeHelperDeviceNames();
@@ -7722,10 +7726,22 @@ function renderLiveHelperNow() {
 
 function checkAdvanceLiveHelper() {
   if (!liveHelperActiveMode) return;
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : new Array();
   if (!tasks || !tasks.length) return;
-  if (lockedStepIndex >= 0 && lockedStepIndex < tasks.length && tasks[lockedStepIndex].done) {
-    renderLiveHelperNow();
+  if (lockedStepIndex >= 0 && lockedStepIndex < tasks.length) {
+    if (tasks[lockedStepIndex].done) {
+      lockedStepIndex = -1;
+      renderLiveHelperNow();
+    }
+  } else {
+    var firstUndone = -1;
+    for (var i = 0; i < tasks.length; i++) {
+      if (!tasks[i].done) { firstUndone = i; break; }
+    }
+    if (firstUndone !== lockedStepIndex) {
+      lockedStepIndex = firstUndone;
+      renderLiveHelperNow();
+    }
   }
 }
 
