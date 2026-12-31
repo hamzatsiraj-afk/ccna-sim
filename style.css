@@ -2738,3 +2738,124 @@ body.theme-ptpro #bottom-card .terminal-input-line {
   padding: 6px 10px !important;
   flex-shrink: 0 !important;
 }
+
+/* ================= v164 EXACT MOCKUP MATCH: NO DEVICE BOXES, ALL 4 NODES VISIBLE, SEND BTN ================= */
+body.theme-ptpro #canvas-area .device-node {
+  background: none !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 2px 4px !important;
+}
+body.theme-ptpro #node-R1 { top: 6px !important; }
+body.theme-ptpro #node-SW1 { top: 72px !important; }
+body.theme-ptpro #node-PC1,
+body.theme-ptpro #node-PC2 { top: 136px !important; }
+
+body.theme-ptpro #canvas-area .device-node .node-svg-icon {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 6px !important;
+  background: linear-gradient(180deg, #dbe4ee 0%, #b8c7d9 100%) !important;
+  border: 1.5px solid #334155 !important;
+  stroke: #0f2942 !important;
+}
+body.theme-ptpro #canvas-area .device-node .node-icon {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  background: rgba(238, 242, 246, 0.85) !important;
+  padding: 0 4px !important;
+  border-radius: 3px !important;
+}
+
+/* Realistic 1U Brushed-Steel Switch Faceplate with Grouped RJ45 & SFP Ports */
+body.theme-ptpro .fp-rack-24 {
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 45%, #94a3b8 100%) !important;
+  border: 1.5px solid #475569 !important;
+  padding: 5px 10px !important;
+}
+body.theme-ptpro .fp-cisco-logo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 8px !important;
+  border-right: 1px solid #94a3b8 !important;
+  color: #1e293b !important;
+  font-family: Arial, sans-serif !important;
+  font-weight: 900 !important;
+  font-size: 10px !important;
+  letter-spacing: 1.2px !important;
+  flex-shrink: 0 !important;
+}
+body.theme-ptpro .fp-cisco-bars {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 2px !important;
+  height: 10px !important;
+  margin-bottom: 2px !important;
+}
+body.theme-ptpro .fp-cisco-bars span {
+  width: 2px !important;
+  background: #0284c7 !important;
+  border-radius: 1px !important;
+}
+body.theme-ptpro .fp-sfp-bank {
+  display: grid !important;
+  grid-template-columns: repeat(2, 22px) !important;
+  gap: 3px !important;
+  background: #0f172a !important;
+  padding: 4px !important;
+  border-radius: 3px !important;
+  border: 1px solid #334155 !important;
+  flex-shrink: 0 !important;
+}
+body.theme-ptpro .fp-sfp {
+  height: 15px !important;
+  background: #1e293b !important;
+  border: 1px solid #64748b !important;
+  border-radius: 2px !important;
+  font-size: 7px !important;
+  color: #94a3b8 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Dark Tabs + Always-Visible Blue Send Button */
+body.theme-ptpro #bottom-card .bottom-card-tabs {
+  background: #0f172a !important;
+  gap: 4px !important;
+  align-items: center !important;
+}
+body.theme-ptpro #bottom-card .card-tab-btn {
+  background: transparent !important;
+  color: #94a3b8 !important;
+  border: none !important;
+  border-radius: 5px 5px 0 0 !important;
+  padding: 5px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+body.theme-ptpro #bottom-card .card-tab-btn.active {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-bottom: 2px solid #38bdf8 !important;
+}
+body.theme-ptpro #bottom-card #cli-send-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #3b82f6 !important;
+  padding: 5px 14px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  margin-left: 6px !important;
+  cursor: pointer !important;
+}

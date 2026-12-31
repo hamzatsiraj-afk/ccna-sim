@@ -7889,3 +7889,28 @@ renderFaceplatePanel = function() {
 };
 applySavedTheme();
 renderFaceplatePanel();
+
+
+/* === v164 REALISTIC CISCO 1U RACK FACEPLATE WITH 24 RJ45 + 4 SFP PORTS === */
+renderFaceplatePanel = function() {
+  var panel = document.getElementById("faceplate-panel");
+  if (!panel) return;
+  if (!faceplateVisible) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  var dev = devices[activeDeviceId] || devices["SW1"] || devices["R1"];
+  var devLabel = dev ? (dev.hostname || activeDeviceId) : "SW1";
+  var ifKeys = (dev && dev.interfaces) ? Object.keys(dev.interfaces) : new Array();
+  var portsHtml = "";
+  for (var i = 1; i <= 24; i++) {
+    var ifName = ifKeys[i - 1] || ("Fa0/" + i);
+    var iface = (dev && dev.interfaces && dev.interfaces[ifName]) ? dev.interfaces[ifName] : null;
+    var st = "down";
+    if (iface && (iface.status === "up" || iface.connectedTo)) st = "up";
+    if (iface && iface.stpState === "BLK") st = "blk";
+    portsHtml += "<div class=\"fp-rj45 " + st + "\" title=\"" + devLabel + " " + ifName + "\"><span>" + i + "</span><span class=\"led\"></span></div>";
+  }
+  var logoHtml = "<div class=\"fp-cisco-logo\"><div class=\"fp-cisco-bars\"><span style=\"height:4px\"></span><span style=\"height:7px\"></span><span style=\"height:10px\"></span><span style=\"height:6px\"></span><span style=\"height:10px\"></span><span style=\"height:7px\"></span><span style=\"height:4px\"></span></div><div>CISCO</div></div>";
+  var sfpHtml = "<div class=\"fp-sfp-bank\"><div class=\"fp-sfp\">G1</div><div class=\"fp-sfp\">G2</div><div class=\"fp-sfp\">G3</div><div class=\"fp-sfp\">G4</div></div>";
+  panel.innerHTML = "<div class=\"fp-rack-24\"><div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div>" + logoHtml + "<div class=\"faceplate-badge\">" + devLabel + "</div><div class=\"fp-grid-24\">" + portsHtml + "</div>" + sfpHtml + "<div class=\"fp-ear\"><span class=\"fp-screw\"></span><span class=\"fp-screw\"></span></div></div>";
+};
+renderFaceplatePanel();
