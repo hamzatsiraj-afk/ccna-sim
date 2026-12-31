@@ -6190,8 +6190,8 @@ function copyMissionHelperText() {
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";
-  ta.style.left = "0";
-  ta.style.top = "0";
+  ta.style.left = "0px";
+  ta.style.top = "0px";
   ta.style.width = "1px";
   ta.style.height = "1px";
   ta.style.opacity = "0.01";
@@ -6223,13 +6223,17 @@ function showPinnedHelper(modeTitle, runPrintFn) {
   window.printLine = printLine = function(txt) {
     captured.push(txt);
   };
+  var origPrintGlobal = printLine;
   try {
     runPrintFn();
   } finally {
     window.printLine = printLine = origPrint;
   }
   if (titleEl) titleEl.textContent = modeTitle;
-  bodyEl.textContent = captured.join("\n"); if (typeof colorizeHelperDeviceNames === "function") colorizeHelperDeviceNames();
+  var rawText = captured.join("\n");
+  bodyEl.setAttribute("data-raw-text", rawText);
+  bodyEl.textContent = rawText;
+  if (typeof colorizeHelperDeviceNames === "function") colorizeHelperDeviceNames();
   box.classList.remove("hidden");
 }
 
@@ -7659,16 +7663,16 @@ function buildCompactStudyBar() {
 function colorizeHelperDeviceNames() {
   var bodyEl = document.getElementById("helper-box-body");
   if (!bodyEl) return;
-  var rawText = bodyEl.textContent || "";
+  var rawText = bodyEl.getAttribute("data-raw-text") || bodyEl.textContent || "";
   bodyEl.setAttribute("data-raw-text", rawText);
-  var lines = rawText.split("\n");
+  var lines = rawText.replace(/\r\n/g, "\n").split("\n");
   var htmlLines = new Array();
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    line = line.replace(/^(\[EXACT COMMANDS\]\s*For:.*)/i, '<span class="helper-step-sub">$1</span>');
-    line = line.replace(/^(On\s+((?:R\d+|Router\d*)):)(.*)$/i, '<span class="dev-badge-rtr">$1</span><span class="cmd-text-rtr">$3</span>');
-    line = line.replace(/^(On\s+((?:SW\d+|Switch\d*)):)(.*)$/i, '<span class="dev-badge-sw">$1</span><span class="cmd-text-sw">$3</span>');
-    line = line.replace(/^(On\s+((?:PC\d+|SRV\d*|Server\d*)):)(.*)$/i, '<span class="dev-badge-pc">$1</span><span class="cmd-text-pc">$3</span>');
+    line = line.replace(/^(\[EXACT COMMANDS\]\s*For:.*)/i, '<span class="helper-step-sub" style="color:#f59e0b;font-weight:700;">$1</span>');
+    line = line.replace(/^(On\s+((?:R\d+|Router\d*|Edge-FW-RTR|HQ-Border-RTR|Branch-Area10-RTR|Core-RTR|Core-SW1|Dist-SW2|Access-SW3|Edge-RTR|HQ-RTR|Branch-RTR|Cloud-RTR|Access-SW|Core-SW|Office-SW|HQ-Core-RTR|Floor2-SW|Mgmt-SW)):)(.*)$/i, '<span style="background:rgba(56,189,248,0.2);color:#38bdf8;padding:2px 6px;border-radius:4px;font-weight:700;margin-right:4px;">$1</span><span style="color:#bae6fd;font-family:Consolas,monospace;">$3</span>');
+    line = line.replace(/^(On\s+((?:SW\d+|Switch\d*|Office-SW|Core-SW|Dist-SW|Access-SW|Mgmt-SW)):)(.*)$/i, '<span style="background:rgba(52,211,153,0.2);color:#34d399;padding:2px 6px;border-radius:4px;font-weight:700;margin-right:4px;">$1</span><span style="color:#a7f3d0;font-family:Consolas,monospace;">$3</span>');
+    line = line.replace(/^(On\s+((?:PC\d+|SRV\d*|Server\d*|Sales-PC|HR-PC|File-Srv|App-Srv|Nurse-PC|Guest-PC|EHR-Srv|ISP-Srv|HQ-Srv|Branch-PC1|Branch-PC2|Admin-PC|Syslog-NTP-Srv|Staff-PC|DMZ-Web-Srv|ISP-Client|Branch-User-PC|Rogue-PC|User-PC1|User-PC2|Print-Srv|Dev-PC1|Cloud-App-Srv|Cloud-ISP-Srv)):)(.*)$/i, '<span style="background:rgba(251,191,36,0.2);color:#fbbf24;padding:2px 6px;border-radius:4px;font-weight:700;margin-right:4px;">$1</span><span style="color:#fde68a;font-family:Consolas,monospace;">$3</span>');
     htmlLines.push(line);
   }
   bodyEl.innerHTML = htmlLines.join("<br>");
@@ -7781,11 +7785,14 @@ function runCommandLinesBatch(rawText) {
 
 function pasteCopiedHelperCmds() {
   if (window.lastCopiedHelperCmds && runCommandLinesBatch(window.lastCopiedHelperCmds)) {
+    if (cliInput) cliInput.focus();
     return;
   }
   if (navigator.clipboard && navigator.clipboard.readText) {
     navigator.clipboard.readText().then(function(txt) {
-      if (txt) runCommandLinesBatch(txt);
+      if (txt && runCommandLinesBatch(txt)) {
+        if (cliInput) cliInput.focus();
+      }
     }).catch(function() {});
   }
 }
