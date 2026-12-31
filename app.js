@@ -3999,7 +3999,7 @@ function extractDeviceCommands(rawText) {
   var i;
   for (i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
-    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0 || line.indexOf("[SOLUTION]") === 0) continue;
     var pipeParts = line.split("|");
     var p;
     for (p = 0; p < pipeParts.length; p++) {
@@ -7767,7 +7767,7 @@ function runCommandLinesBatch(rawText) {
   var inp = document.getElementById("cli-input");
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
-    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0 || line.indexOf("[SOLUTION]") === 0) continue;
     var subCmds = line.split(/\s*->\s*|\s*\|\s*/);
     for (var j = 0; j < subCmds.length; j++) {
       var singleCmd = subCmds[j].trim().replace(/^then\s+/i, "");
