@@ -4034,22 +4034,12 @@ cliInput.addEventListener("paste", function(e) {
   var text = clip.getData("text");
   if (!text) return;
   e.preventDefault();
-  var lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].trim();
-    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
-    line = line.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
-    if (line.length > 0) {
-      cliInput.value = "";
-      processCommand(line);
-      evaluateMission();
-    }
-  }
+  runCommandLinesBatch(text);
 });
 
 cliInput.addEventListener("input", function() {
   var val = cliInput.value || "";
-  if (val.indexOf("\n") === -1 && val.indexOf("\r") === -1) return;
+  if (val.indexOf("\n") === -1 && val.indexOf("\r") === -1 && val.indexOf("->") === -1) return; cliInput.value = ""; runCommandLinesBatch(val); return;
   cliInput.value = "";
   var lines = val.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   for (var i = 0; i < lines.length; i++) {
