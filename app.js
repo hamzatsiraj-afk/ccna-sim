@@ -6219,14 +6219,14 @@ function showPinnedHelper(modeTitle, runPrintFn) {
     return;
   }
   var captured = new Array();
-  var origPrint = printLine;
-  printLine = function(txt) {
+  var origPrint = window.printLine || printLine;
+  window.printLine = printLine = function(txt) {
     captured.push(txt);
   };
   try {
     runPrintFn();
   } finally {
-    printLine = origPrint;
+    window.printLine = printLine = origPrint;
   }
   if (titleEl) titleEl.textContent = modeTitle;
   bodyEl.textContent = captured.join("\n"); if (typeof colorizeHelperDeviceNames === "function") colorizeHelperDeviceNames();
@@ -6502,8 +6502,8 @@ function runSmartHintLogic() {
   var tasks = getMissionTasks();
   var nextTask = null;
   for (var i = 0; i < tasks.length; i++) {
-    if (!tasks.at(i).done) {
-      nextTask = tasks.at(i);
+    if (!tasks[i].done) {
+      nextTask = tasks[i];
       break;
     }
   }
@@ -6563,8 +6563,8 @@ function runExactSolutionLogic() {
   var tasks = getMissionTasks();
   var nextTask = null;
   for (var i = 0; i < tasks.length; i++) {
-    if (!tasks.at(i).done) {
-      nextTask = tasks.at(i);
+    if (!tasks[i].done) {
+      nextTask = tasks[i];
       break;
     }
   }
@@ -7075,7 +7075,7 @@ function evaluateMission() {
   var completed = 0;
   var i;
   for (i = 0; i < tasks.length; i++) {
-    var t = tasks.at(i);
+    var t = tasks[i];
     if (t.done) completed++;
     var li = document.createElement("li");
     li.className = t.done ? "task-done" : "";
