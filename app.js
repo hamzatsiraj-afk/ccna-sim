@@ -7213,7 +7213,7 @@ evaluateMission();
 var slaTimerInterval = null;
 var slaSecondsLeft = 480;
 var slaTimerActive = false;
-var faceplateVisible = false;
+var faceplateVisible = true;
 var quizAskedCount = 0;
 var quizCorrectCount = 0;
 var quizStreakCount = 0;
@@ -7850,3 +7850,4 @@ function pasteCopiedHelperCmds() {
     setBottomCardTab("cli");
   }, true);
 })();
+if (typeof renderFaceplatePanel === 'function') { renderFaceplatePanel(); }

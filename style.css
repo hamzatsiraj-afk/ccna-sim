@@ -2068,3 +2068,399 @@ body.theme-daylight .status-hint {
     word-break: break-word !important;
   }
 }
+
+/* ================= v161 HYBRID PACKET TRACER PRO + 1U HARDWARE LAB ================= */
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix),
+body.theme-daylight {
+  background: #eef2f6 !important;
+  color: #0f172a !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .toolbar,
+body.theme-daylight .toolbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .brand-title,
+body.theme-daylight .brand-title {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .toolbar .tool-btn,
+body.theme-daylight .toolbar .tool-btn {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 7px !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .toolbar .mission-btn,
+body.theme-daylight .toolbar .mission-btn {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .canvas-area,
+body.theme-daylight .canvas-area {
+  background-color: #eef2f6 !important;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.1) 1px, transparent 1px) !important;
+  background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .device-node,
+body.theme-daylight .device-node {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  border: 1.5px solid #64748b !important;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .device-node.active-device,
+body.theme-daylight .device-node.active-device {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25), 0 4px 10px rgba(15, 23, 42, 0.15) !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .node-svg-icon,
+body.theme-daylight .node-svg-icon {
+  stroke: #1e3a5f !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .node-icon,
+body.theme-daylight .node-icon {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .node-name,
+body.theme-daylight .node-name {
+  color: #475569 !important;
+}
+/* 1U Brushed-Steel Hardware Rack Faceplate Strip */
+#faceplate-panel.faceplate-panel {
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 48%, #94a3b8 100%) !important;
+  border-top: 2px solid #94a3b8 !important;
+  border-bottom: 2px solid #475569 !important;
+  padding: 5px 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 -2px 6px rgba(15,23,42,0.08) !important;
+  position: relative !important;
+  z-index: 15 !important;
+}
+.faceplate-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #1e293b !important;
+  letter-spacing: 0.4px !important;
+  margin-bottom: 4px !important;
+  text-transform: uppercase !important;
+}
+.faceplate-chassis {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 55%, #b0bccb 100%) !important;
+  border: 1.5px solid #64748b !important;
+  border-radius: 4px !important;
+  padding: 4px 8px !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.9), 0 1px 3px rgba(0,0,0,0.25) !important;
+  overflow-x: auto !important;
+}
+.faceplate-badge {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  font-family: Consolas, monospace !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  padding: 4px 7px !important;
+  border-radius: 3px !important;
+  border: 1px solid #475569 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.faceplate-ports {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  background: #1e293b !important;
+  padding: 3px 6px !important;
+  border-radius: 3px !important;
+  border: 1px solid #0f172a !important;
+}
+.fp-port {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 28px !important;
+  padding: 2px 3px !important;
+  background: #0f172a !important;
+  border: 1px solid #334155 !important;
+  border-radius: 2px !important;
+  cursor: pointer !important;
+}
+.fp-led {
+  width: 7px !important;
+  height: 4px !important;
+  border-radius: 1px !important;
+  background: #475569 !important;
+  margin-bottom: 2px !important;
+}
+.fp-port.up .fp-led, .fp-port.port-up .fp-led {
+  background: #22c55e !important;
+  box-shadow: 0 0 6px #22c55e !important;
+}
+.fp-port.blk .fp-led, .fp-port.port-blk .fp-led {
+  background: #f59e0b !important;
+  box-shadow: 0 0 6px #f59e0b !important;
+}
+.fp-label {
+  font-size: 8px !important;
+  font-family: Consolas, monospace !important;
+  color: #cbd5e1 !important;
+  line-height: 1 !important;
+}
+/* High-Contrast Dark IOS CLI Bottom Card */
+#bottom-card.terminal-wrapper {
+  background: #0b1220 !important;
+  border-top: 1px solid #1e293b !important;
+  color: #e2e8f0 !important;
+}
+#bottom-card .bottom-card-tabs {
+  background: #0f172a !important;
+  border-bottom: 1px solid #1e293b !important;
+}
+#bottom-card .card-tab-btn {
+  color: #94a3b8 !important;
+}
+#bottom-card .card-tab-btn.active {
+  color: #ffffff !important;
+  border-bottom: 2px solid #3b82f6 !important;
+  background: #1e293b !important;
+}
+#bottom-card .terminal-header {
+  background: #0f172a !important;
+  border-bottom: 1px solid #1e293b !important;
+}
+#bottom-card .terminal-output {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+#bottom-card .cli-shortcut-bar {
+  background: #0f172a !important;
+  border-top: 1px solid #1e293b !important;
+}
+#bottom-card .cli-chip {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+  border: 1px solid #334155 !important;
+}
+#bottom-card .terminal-input-line {
+  background: #0f172a !important;
+  border-top: 1px solid #1e293b !important;
+}
+#bottom-card #cli-send-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+}
+
+/* ================= v161 HYBRID PACKET TRACER PRO + 1U HARDWARE LAB ================= */
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix),
+body.theme-daylight {
+  background: #eef2f6 !important;
+  color: #0f172a !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .toolbar,
+body.theme-daylight .toolbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .brand-title,
+body.theme-daylight .brand-title {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .toolbar .tool-btn,
+body.theme-daylight .toolbar .tool-btn {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 7px !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .toolbar .mission-btn,
+body.theme-daylight .toolbar .mission-btn {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border-color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .canvas-area,
+body.theme-daylight .canvas-area {
+  background-color: #eef2f6 !important;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.1) 1px, transparent 1px) !important;
+  background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .device-node,
+body.theme-daylight .device-node {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  border: 1.5px solid #64748b !important;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .device-node.active-device,
+body.theme-daylight .device-node.active-device {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25), 0 4px 10px rgba(15, 23, 42, 0.15) !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .node-svg-icon,
+body.theme-daylight .node-svg-icon {
+  stroke: #1e3a5f !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .node-icon,
+body.theme-daylight .node-icon {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+body:not(.theme-noc):not(.theme-slate):not(.theme-matrix) .node-name,
+body.theme-daylight .node-name {
+  color: #475569 !important;
+}
+/* 1U Brushed-Steel Hardware Rack Faceplate Strip */
+#faceplate-panel.faceplate-panel {
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 48%, #94a3b8 100%) !important;
+  border-top: 2px solid #94a3b8 !important;
+  border-bottom: 2px solid #475569 !important;
+  padding: 5px 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 -2px 6px rgba(15,23,42,0.08) !important;
+  position: relative !important;
+  z-index: 15 !important;
+}
+.faceplate-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #1e293b !important;
+  letter-spacing: 0.4px !important;
+  margin-bottom: 4px !important;
+  text-transform: uppercase !important;
+}
+.faceplate-chassis {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 55%, #b0bccb 100%) !important;
+  border: 1.5px solid #64748b !important;
+  border-radius: 4px !important;
+  padding: 4px 8px !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.9), 0 1px 3px rgba(0,0,0,0.25) !important;
+  overflow-x: auto !important;
+}
+.faceplate-badge {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  font-family: Consolas, monospace !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  padding: 4px 7px !important;
+  border-radius: 3px !important;
+  border: 1px solid #475569 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.faceplate-ports {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  background: #1e293b !important;
+  padding: 3px 6px !important;
+  border-radius: 3px !important;
+  border: 1px solid #0f172a !important;
+}
+.fp-port {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 28px !important;
+  padding: 2px 3px !important;
+  background: #0f172a !important;
+  border: 1px solid #334155 !important;
+  border-radius: 2px !important;
+  cursor: pointer !important;
+}
+.fp-led {
+  width: 7px !important;
+  height: 4px !important;
+  border-radius: 1px !important;
+  background: #475569 !important;
+  margin-bottom: 2px !important;
+}
+.fp-port.up .fp-led, .fp-port.port-up .fp-led {
+  background: #22c55e !important;
+  box-shadow: 0 0 6px #22c55e !important;
+}
+.fp-port.blk .fp-led, .fp-port.port-blk .fp-led {
+  background: #f59e0b !important;
+  box-shadow: 0 0 6px #f59e0b !important;
+}
+.fp-label {
+  font-size: 8px !important;
+  font-family: Consolas, monospace !important;
+  color: #cbd5e1 !important;
+  line-height: 1 !important;
+}
+/* High-Contrast Dark IOS CLI Bottom Card */
+#bottom-card.terminal-wrapper {
+  background: #0b1220 !important;
+  border-top: 1px solid #1e293b !important;
+  color: #e2e8f0 !important;
+}
+#bottom-card .bottom-card-tabs {
+  background: #0f172a !important;
+  border-bottom: 1px solid #1e293b !important;
+}
+#bottom-card .card-tab-btn {
+  color: #94a3b8 !important;
+}
+#bottom-card .card-tab-btn.active {
+  color: #ffffff !important;
+  border-bottom: 2px solid #3b82f6 !important;
+  background: #1e293b !important;
+}
+#bottom-card .terminal-header {
+  background: #0f172a !important;
+  border-bottom: 1px solid #1e293b !important;
+}
+#bottom-card .terminal-output {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+#bottom-card .cli-shortcut-bar {
+  background: #0f172a !important;
+  border-top: 1px solid #1e293b !important;
+}
+#bottom-card .cli-chip {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+  border: 1px solid #334155 !important;
+}
+#bottom-card .terminal-input-line {
+  background: #0f172a !important;
+  border-top: 1px solid #1e293b !important;
+}
+#bottom-card #cli-send-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+}
