@@ -1914,3 +1914,20 @@ body.theme-daylight .status-hint {
   line-height: 1.4 !important;
   white-space: pre-wrap !important;
 }
+
+/* ================= v156 MOBILE TOOLS AUTO-CLOSE POLISH ================= */
+@media (max-width: 1024px) {
+  #mobile-tools-drawer.toolbar-right {
+    background: rgba(11, 18, 32, 0.96) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    border: 1px solid #38bdf8 !important;
+    padding: 8px !important;
+    gap: 5px !important;
+  }
+  #mobile-tools-drawer .tool-btn {
+    padding: 5px 8px !important;
+    font-size: 0.68rem !important;
+    border-radius: 8px !important;
+  }
+}

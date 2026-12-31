@@ -7811,3 +7811,23 @@ function pasteCopiedHelperCmds() {
     }).catch(function() {});
   }
 }
+
+
+// ================= v156 AUTO-CLOSE MOBILE TOOLS MENU ON TAP =================
+(function setupMobileToolsAutoClose() {
+  document.addEventListener("click", function(e) {
+    var drawer = document.getElementById("mobile-tools-drawer");
+    var toggleBtn = document.getElementById("btn-mobile-tools");
+    if (!drawer || !drawer.classList.contains("open")) return;
+    var target = e.target;
+    if (toggleBtn && (target === toggleBtn || toggleBtn.contains(target))) return;
+    if (drawer.contains(target)) {
+      if (target.tagName === "SELECT" || target.tagName === "OPTION") return;
+      if (target.closest && target.closest("button")) {
+        setTimeout(function() { drawer.classList.remove("open"); }, 60);
+      }
+      return;
+    }
+    drawer.classList.remove("open");
+  }, true);
+})();
