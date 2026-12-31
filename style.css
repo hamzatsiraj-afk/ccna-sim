@@ -1845,3 +1845,45 @@ body.theme-daylight .status-hint {
     white-space: pre-wrap !important;
   }
 }
+
+/* ================= v136 TOOLS BELOW HEADER + COLOR DEVICE BADGES ================= */
+.dev-badge-rtr {
+  display: inline-block;
+  background: rgba(56, 189, 248, 0.22);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 5px;
+  padding: 0 5px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.dev-badge-sw {
+  display: inline-block;
+  background: rgba(52, 211, 153, 0.22);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  border-radius: 5px;
+  padding: 0 5px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.dev-badge-pc {
+  display: inline-block;
+  background: rgba(251, 191, 36, 0.22);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  border-radius: 5px;
+  padding: 0 5px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+@media (max-width: 1024px) {
+  #mobile-tools-drawer.toolbar-right {
+    top: 100% !important;
+    margin-top: 4px !important;
+  }
+  #bottom-card > #mission-helper-box .helper-box-body {
+    max-height: 76px !important;
+  }
+}

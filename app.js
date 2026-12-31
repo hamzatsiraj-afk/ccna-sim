@@ -7582,8 +7582,10 @@ updateSlaTimerUI();
 
 
 
-// ================= v135 COMPACT MISSION STRIP + LIVE STEP BAR =================
+
+// ================= v136 STABLE STEP HELPER + COLOR DEVICE BADGES =================
 var liveHelperActiveMode = "";
+var lastHelperTaskSignature = "";
 
 function toggleMobileTools() {
   var drawer = document.getElementById("mobile-tools-drawer");
@@ -7629,19 +7631,50 @@ function buildCompactStudyBar() {
   card.insertBefore(bar, tabs.nextSibling);
 }
 
+function colorizeHelperDeviceNames() {
+  var bodyEl = document.getElementById("helper-box-body");
+  if (!bodyEl) return;
+  var rawText = bodyEl.textContent || "";
+  var lines = rawText.split("\n");
+  var htmlLines = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    line = line.replace(/^(On\s+(R\d+|Router\d*):)/i, '<span class="dev-badge-rtr">$1</span>');
+    line = line.replace(/^(On\s+(SW\d+|Switch\d*):)/i, '<span class="dev-badge-sw">$1</span>');
+    line = line.replace(/^(On\s+(PC\d+|SRV\d*|Server\d*):)/i, '<span class="dev-badge-pc">$1</span>');
+    htmlLines.push(line);
+  }
+  bodyEl.innerHTML = htmlLines.join("<br>");
+}
+
 function activateLiveHelper(mode) {
   liveHelperActiveMode = mode;
+  lastHelperTaskSignature = "";
   var bar = document.getElementById("compact-study-bar");
   var taskBtn = document.getElementById("tab-card-tasks");
   var cliBtn = document.getElementById("tab-card-cli");
   if (bar) bar.classList.add("hidden");
   if (cliBtn) cliBtn.classList.add("active");
   if (taskBtn) taskBtn.classList.remove("active");
-  refreshLiveHelperBox();
+  refreshLiveHelperBox(true);
 }
 
-function refreshLiveHelperBox() {
+function refreshLiveHelperBox(forceUpdate) {
   if (!liveHelperActiveMode) return;
+  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
+  var sig = currentMission + "|" + liveHelperActiveMode + "|";
+  var stepNum = tasks.length;
+  var label = "All Complete!";
+  for (var i = 0; i < tasks.length; i++) {
+    sig += (tasks[i].done ? "1" : "0");
+    if (!tasks[i].done && label === "All Complete!") {
+      stepNum = i + 1;
+      label = tasks[i].label;
+    }
+  }
+  if (!forceUpdate && sig === lastHelperTaskSignature) return;
+  lastHelperTaskSignature = sig;
+
   var box = document.getElementById("mission-helper-box");
   var card = document.getElementById("bottom-card");
   var termHeader = card ? card.querySelector(".terminal-header") : null;
@@ -7651,23 +7684,18 @@ function refreshLiveHelperBox() {
   if (liveHelperActiveMode === "hint" && typeof showSmartHint === "function") showSmartHint();
   else if (liveHelperActiveMode === "solution" && typeof showExactSolution === "function") showExactSolution();
   else if (liveHelperActiveMode === "concept" && typeof showConceptGuide === "function") showConceptGuide();
+
   var titleEl = document.getElementById("helper-box-title");
-  if (titleEl && typeof getMissionTasks === "function") {
-    var tasks = getMissionTasks();
-    if (tasks && tasks.length) {
-      var stepNum = tasks.length;
-      var label = "All Complete!";
-      for (var i = 0; i < tasks.length; i++) {
-        if (!tasks[i].done) { stepNum = i + 1; label = tasks[i].label; break; }
-      }
-      titleEl.textContent = "Step " + stepNum + "/" + tasks.length + ": " + label;
-    }
+  if (titleEl && tasks && tasks.length) {
+    titleEl.textContent = "Step " + stepNum + "/" + tasks.length + ": " + label;
   }
+  colorizeHelperDeviceNames();
 }
 
 var origCloseHelper = window.closeMissionHelper;
 window.closeMissionHelper = function() {
   liveHelperActiveMode = "";
+  lastHelperTaskSignature = "";
   if (typeof origCloseHelper === "function") origCloseHelper();
 };
 
@@ -7678,7 +7706,7 @@ function submitCliInput() {
   input.value = "";
   if (typeof processCommand === "function") processCommand(cmd);
   if (typeof evaluateMission === "function") evaluateMission();
-  if (liveHelperActiveMode) refreshLiveHelperBox();
+  if (liveHelperActiveMode) refreshLiveHelperBox(false);
 }
 
 function syncMobilePromptPlaceholder() {
@@ -7695,5 +7723,5 @@ function syncMobilePromptPlaceholder() {
 setTimeout(buildCompactStudyBar, 120);
 setInterval(function() {
   syncMobilePromptPlaceholder();
-  if (liveHelperActiveMode) refreshLiveHelperBox();
-}, 800);
+  if (liveHelperActiveMode) refreshLiveHelperBox(false);
+}, 700);
