@@ -6159,7 +6159,7 @@ function copyMissionHelperText() {
   var bodyEl = document.getElementById("helper-box-body");
   var btnEl = document.getElementById("helper-copy-btn");
   if (!bodyEl) return;
-  var raw = bodyEl.textContent || "";
+  var raw = bodyEl.getAttribute("data-raw-text") || bodyEl.innerText || bodyEl.textContent || "";
   var cleanLines = extractDeviceCommands(raw);
   var text = cleanLines.length > 0 ? cleanLines.join("\n") : raw;
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -7635,7 +7635,7 @@ function buildCompactStudyBar() {
 function colorizeHelperDeviceNames() {
   var bodyEl = document.getElementById("helper-box-body");
   if (!bodyEl) return;
-  var rawText = bodyEl.textContent || "";
+  var rawText = bodyEl.textContent || ""; bodyEl.setAttribute("data-raw-text", rawText);
   var lines = rawText.split("\n");
   var htmlLines = [];
   for (var i = 0; i < lines.length; i++) {
