@@ -7758,3 +7758,34 @@ setInterval(function() {
   syncMobilePromptPlaceholder();
   checkAdvanceLiveHelper();
 }, 700);
+
+
+// ================= v145 DIRECT IN-APP PASTE CHIP =================
+function runCommandLinesBatch(rawText) {
+  if (!rawText) return false;
+  var lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  var ran = false;
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0) continue;
+    line = line.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
+    if (line.length > 0) {
+      if (cliInput) cliInput.value = "";
+      processCommand(line);
+      evaluateMission();
+      ran = true;
+    }
+  }
+  return ran;
+}
+
+function pasteCopiedHelperCmds() {
+  if (window.lastCopiedHelperCmds && runCommandLinesBatch(window.lastCopiedHelperCmds)) {
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(function(txt) {
+      if (txt) runCommandLinesBatch(txt);
+    }).catch(function() {});
+  }
+}
