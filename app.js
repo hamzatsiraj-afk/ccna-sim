@@ -6165,27 +6165,26 @@ function copyMissionHelperText() {
   for (var k = 0; k < rawArr.length; k++) {
     var ln = rawArr[k].trim();
     if (!ln || ln.indexOf("[EXACT COMMANDS]") === 0 || ln.indexOf("[HINT]") === 0 || ln.indexOf("[CONCEPT") === 0) continue;
-    kept.push(ln);
+    ln = ln.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
+    if (ln) kept.push(ln);
   }
   var text = kept.length > 0 ? kept.join("\n") : raw;
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function() {
-      if (btnEl) {
-        btnEl.textContent = "Copied!";
-        setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
-      }
-    });
-  } else {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    document.body.removeChild(ta);
-    if (btnEl) {
-      btnEl.textContent = "Copied!";
-      setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
-    }
+    try { navigator.clipboard.writeText(text); } catch (e2) {}
+  }
+  if (btnEl) {
+    btnEl.textContent = "Copied!";
+    setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
   }
 }
 
@@ -7716,7 +7715,7 @@ window.closeMissionHelper = function() {
 function submitCliInput() {
   var input = document.getElementById("cli-input");
   if (!input) return;
-  var cmd = input.value;
+  var cmd = (input.value || "").replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
   input.value = "";
   if (typeof processCommand === "function") processCommand(cmd);
   if (typeof evaluateMission === "function") evaluateMission();
