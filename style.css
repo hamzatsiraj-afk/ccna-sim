@@ -1939,3 +1939,33 @@ body.theme-daylight .status-hint {
   opacity: 0.65 !important;
   color: #6ee7b7 !important;
 }
+
+/* ================= v158 MOBILE MISSION CHECKLIST POPOVER WITH STRIKETHROUGH ================= */
+@media (max-width: 1024px) {
+  #mission-drawer {
+    position: fixed !important;
+    top: 76px !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    max-height: 56dvh !important;
+    width: auto !important;
+    z-index: 88 !important;
+    background: rgba(11, 18, 32, 0.97) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    border: 1px solid #34d399 !important;
+    border-radius: 14px !important;
+    padding: 10px 12px !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85) !important;
+    overflow-y: auto !important;
+  }
+  #mission-drawer.hidden {
+    display: none !important;
+  }
+  #mission-drawer .mission-checklist li.task-done {
+    text-decoration: line-through !important;
+    opacity: 0.62 !important;
+    color: #6ee7b7 !important;
+  }
+}

@@ -7619,21 +7619,20 @@ function toggleMobileTools() {
 function setBottomCardTab(tab) {
   var taskBtn = document.getElementById("tab-card-tasks");
   var cliBtn = document.getElementById("tab-card-cli");
-  var bar = document.getElementById("compact-study-bar");
-  if (!bar) buildCompactStudyBar();
-  bar = document.getElementById("compact-study-bar");
+  var drawer = document.getElementById("mission-drawer");
+  if (typeof evaluateMission === "function") evaluateMission();
   if (tab === "tasks") {
-    if (bar && !bar.classList.contains("hidden")) {
-      bar.classList.add("hidden");
+    if (drawer && !drawer.classList.contains("hidden")) {
+      drawer.classList.add("hidden");
       if (taskBtn) taskBtn.classList.remove("active");
       if (cliBtn) cliBtn.classList.add("active");
     } else {
-      if (bar) bar.classList.remove("hidden");
+      if (drawer) drawer.classList.remove("hidden");
       if (taskBtn) taskBtn.classList.add("active");
       if (cliBtn) cliBtn.classList.remove("active");
     }
   } else {
-    if (bar) bar.classList.add("hidden");
+    if (drawer) drawer.classList.add("hidden");
     if (cliBtn) cliBtn.classList.add("active");
     if (taskBtn) taskBtn.classList.remove("active");
   }
@@ -7829,5 +7828,25 @@ function pasteCopiedHelperCmds() {
       return;
     }
     drawer.classList.remove("open");
+  }, true);
+})();
+
+// ================= v158 AUTO-CLOSE MISSION POPOVER ON ACTION OR OUTSIDE TAP =================
+(function setupMissionDrawerAutoClose() {
+  document.addEventListener("click", function(e) {
+    if (window.innerWidth > 1024) return;
+    var drawer = document.getElementById("mission-drawer");
+    var topBtn = document.getElementById("btn-toggle-mission");
+    var tabBtn = document.getElementById("tab-card-tasks");
+    if (!drawer || drawer.classList.contains("hidden")) return;
+    var target = e.target;
+    if ((topBtn && (target === topBtn || topBtn.contains(target))) || (tabBtn && (target === tabBtn || tabBtn.contains(target)))) return;
+    if (drawer.contains(target)) {
+      if (target.closest && target.closest("button")) {
+        setTimeout(function() { setBottomCardTab("cli"); }, 60);
+      }
+      return;
+    }
+    setBottomCardTab("cli");
   }, true);
 })();
