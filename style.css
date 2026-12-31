@@ -1931,3 +1931,11 @@ body.theme-daylight .status-hint {
     border-radius: 8px !important;
   }
 }
+
+/* ================= v157 STRIKETHROUGH COMPLETED TASKS ================= */
+.mission-checklist li.done,
+.mission-checklist li.task-done {
+  text-decoration: line-through !important;
+  opacity: 0.65 !important;
+  color: #6ee7b7 !important;
+}
