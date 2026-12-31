@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
-  <link rel="stylesheet" href="style.css?v=168" />
+  <link rel="stylesheet" href="style.css?v=169" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#010409" />
   <style>
@@ -68,33 +68,41 @@
          </optgroup>
        </select>
 
-          <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="setBottomCardTab('tasks')">
-            Lab Mission (0/7)
-          </button>
-          <button id="btn-mobile-tools" class="tool-btn mobile-only-btn" onclick="toggleMobileTools()">Tools ?</button>
-        </div>
-        <div id="mobile-tools-drawer" class="toolbar-right">
           <span class="cable-label">Cables:</span>
-          <button id="tool-select" class="tool-btn active" onclick="setTool('select')">Select Device</button>
-          <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">Straight-Through (-----)</button>
-          <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">Crossover (- - -)</button>
-          <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">Delete Cable</button>
+          <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
+            Select Device
+          </button>
+          <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">
+            Straight-Through (-----)
+          </button>
+          <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">
+            Crossover (- - -)
+          </button>
+          <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">
+            Delete Cable
+          </button>
+        </div>
+        <div class="toolbar-right">
           <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
-          <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
-          <span id="sandbox-controls" class="sandbox-controls">
+                    <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
+                              <span id="sandbox-controls" class="sandbox-controls">
             <button class="tool-btn" onclick="addSandboxDevice('router')">+ Router</button>
             <button class="tool-btn" onclick="addSandboxDevice('switch')">+ Switch</button>
             <button class="tool-btn" onclick="addSandboxDevice('pc')">+ PC</button>
             <button class="tool-btn" onclick="addSandboxDevice('server')">+ Server</button>
-            <button class="tool-btn" onclick="renameSelectedDevice()">Rename</button>
+                        <button class="tool-btn" onclick="renameSelectedDevice()">Rename</button>
             <button class="tool-btn danger" onclick="deleteSelectedDevice()">- Del Device</button>
-            <select id="sandbox-template-select" class="tool-btn" onchange="loadSandboxTemplate(this.value)">
+                        <select id="sandbox-template-select" class="tool-btn" onchange="loadSandboxTemplate(this.value)">
               <option value="">Starter Templates...</option>
               <option value="ospf_wan">Template: 2-Router OSPF WAN</option>
               <option value="campus_3sw">Template: 3-Switch Campus</option>
               <option value="dmz_ent">Template: Enterprise DMZ</option>
             </select>
           </span>
+
+          <button id="btn-toggle-mission" class="tool-btn mission-btn" onclick="toggleMissionPanel()">
+            Lab Mission (0/7)
+          </button>
           <div id="career-pill" class="career-pill" title="NetOps Career Rank &amp; XP">
             <span id="career-rank" class="career-rank-badge">Helpdesk Tier 1</span>
             <span class="career-xp-wrap">
@@ -182,7 +190,7 @@
             </div>
                         <div style="display:flex;align-items:center;gap:6px;">
               <button id="sla-timer-btn" class="sla-timer-pill hidden" onclick="toggleSlaTimer()" title="Toggle P1 Outage SLA Countdown (+50 XP)">SLA: 08:00</button>
-              <button class="picker-cancel" onclick="setBottomCardTab('cli')">Close</button>
+              <button class="picker-cancel" onclick="toggleMissionPanel()">Close</button>
             </div>
           </div>
           <p id="mission-story" class="mission-story">
@@ -225,12 +233,7 @@
     </section>
 
     <!-- BOTTOM: CISCO IOS / PC TERMINAL -->
-    <section id="bottom-card" class="terminal-wrapper">
-      <div class="bottom-card-handle"></div>
-            <div class="bottom-card-tabs" role="tablist">
-        <button type="button" id="tab-card-tasks" class="card-tab-btn" onclick="setBottomCardTab('tasks')">Tasks</button>
-        <button type="button" id="tab-card-cli" class="card-tab-btn active" onclick="setBottomCardTab('cli')">Cisco IOS CLI</button>
-      </div>
+    <section class="terminal-wrapper">
       <header class="terminal-header">
         <div class="header-left">
           <div class="device-switcher">
@@ -255,7 +258,6 @@
 
       <div class="cli-shortcut-bar" aria-label="Quick CLI Shortcuts">
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('__TAB__')">Tab</button>
-        <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="pasteCopiedHelperCmds()">Paste</button>
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('__UP__')">&uarr;</button>
         <button type="button" class="cli-chip key-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('__DOWN__')">&darr;</button>
         <button type="button" class="cli-chip" onmousedown="event.preventDefault()" onclick="runCliShortcut('sh ip int br')">sh ip int br</button>
@@ -274,7 +276,6 @@
           autocapitalize="off"
           spellcheck="false"
         />
-        <button type="button" id="cli-send-btn" class="cli-send-btn" onmousedown="event.preventDefault()" onclick="submitCliInput()">Send</button>
       </div>
     </section>
   </div>
@@ -378,11 +379,11 @@
     </div>
   </div>
 
-<script src="app.js?v=168"></script>
+<script src="app.js?v=169"></script>
 
   <script>
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {
-      navigator.serviceWorker.register("./sw.js?v=168").then(function(r){ r.update(); });
+      navigator.serviceWorker.register("./sw.js");
     }
   </script>
 </body>

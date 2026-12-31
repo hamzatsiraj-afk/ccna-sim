@@ -574,18 +574,14 @@ function updateNodeHighlights() {
 
 
 function isPortUsed(devId, portName) {
-  var normTarget = String(portName || "").toLowerCase().replace("gigabitethernet", "gi").replace("fastethernet", "fa");
   var i;
   for (i = 0; i < links.length; i++) {
-    var lk = links[i];
-    var pA = String(lk.portA || "").toLowerCase().replace("gigabitethernet", "gi").replace("fastethernet", "fa");
-    var pB = String(lk.portB || "").toLowerCase().replace("gigabitethernet", "gi").replace("fastethernet", "fa");
-    if (lk.devA === devId && pA === normTarget) return true;
-    if (lk.devB === devId && pB === normTarget) return true;
+    var lk = links.at(i);
+    if (lk.devA === devId && lk.portA === portName) return true;
+    if (lk.devB === devId && lk.portB === portName) return true;
   }
   return false;
 }
-
 
 function openPortPicker(devId, onSelect) {
   var dev = devices[devId];
@@ -736,29 +732,6 @@ function handleNodeClick(devId) {
   }
 }
 
-function findFreeDevicePort(devId) {
-  var dev = devices[devId];
-  if (!dev || !dev.interfaces) return "";
-  var ifKeys = Object.keys(dev.interfaces);
-  var i;
-  for (i = 0; i < ifKeys.length; i++) {
-    var ifName = ifKeys[i];
-    if (ifName.indexOf(".") !== -1) continue;
-    if (ifName.toLowerCase().indexOf("vlan") === 0) continue;
-    if (ifName.toLowerCase().indexOf("port-channel") === 0) continue;
-    if (!isPortUsed(devId, ifName)) return ifName;
-  }
-  return "";
-}
-
-function hasAnyLink(devId) {
-  var i;
-  for (i = 0; i < links.length; i++) {
-    if (links[i].devA === devId || links[i].devB === devId) return true;
-  }
-  return false;
-}
-
 function universalAutoWireExtraDevices() {
   var devIds = Object.keys(devices);
   var switches = new Array();
@@ -773,125 +746,172 @@ function universalAutoWireExtraDevices() {
     else if (dObj.type === "pc" || dObj.type === "server") pcs.push(dKey);
   }
 
+  var defaultSw = switches.length > 0 ? switches[0] : null;
+  var defaultRtr = routers.length > 0 ? routers[0] : null;
+
+  // 1. Wire unwired switches to default switch or daisy chain
   for (var s = 0; s < switches.length; s++) {
     var swId = switches[s];
-    if (hasAnyLink(swId)) continue;
-    var swOwnPort = findFreeDevicePort(swId);
-    if (!swOwnPort) continue;
-    var wiredSw = false;
-    for (var su = 0; su < switches.length; su++) {
-      var candSw = switches[su];
-      if (candSw === swId) continue;
-      var candSwPort = findFreeDevicePort(candSw);
-      if (candSwPort) {
-        links.push({ devA: swId, portA: swOwnPort, devB: candSw, portB: candSwPort, cableType: "crossover", validCable: true });
-        wiredSw = true;
-        break;
-      }
+    if (swId === defaultSw) continue;
+    // Check if swId has any link
+    var hasLink = false;
+    for (var l = 0; l < links.length; l++) {
+      if (links[l].devA === swId || links[l].devB === swId) { hasLink = true; break; }
     }
-    if (!wiredSw) {
-      for (var sr = 0; sr < routers.length; sr++) {
-        var candR = routers[sr];
-        var candRPort = findFreeDevicePort(candR);
-        if (candRPort) {
-          links.push({ devA: swId, portA: swOwnPort, devB: candR, portB: candRPort, cableType: "straight", validCable: true });
-          wiredSw = true;
-          break;
-        }
+    if (!hasLink && defaultSw) {
+      var freePort = "";
+      for (var p = 1; p <= 24; p++) {
+        var tPort = "GigabitEthernet0/" + (p <= 2 ? p : 1);
+        if (!isPortUsed(defaultSw, tPort)) { freePort = tPort; break; }
       }
+      if (!freePort) freePort = "GigabitEthernet0/1";
+      links.push({ devA: swId, portA: "GigabitEthernet0/1", devB: defaultSw, portB: freePort, cableType: "crossover", validCable: true });
     }
   }
 
+  // 2. Wire unwired routers
   for (var r = 0; r < routers.length; r++) {
     var rId = routers[r];
-    if (hasAnyLink(rId)) continue;
-    var rOwnPort = findFreeDevicePort(rId);
-    if (!rOwnPort) continue;
-    var rWired = false;
-    for (var swR = 0; swR < switches.length; swR++) {
-      var candRSw = switches[swR];
-      var swFree = findFreeDevicePort(candRSw);
-      if (swFree) {
-        links.push({ devA: rId, portA: rOwnPort, devB: candRSw, portB: swFree, cableType: "straight", validCable: true });
-        rWired = true;
-        break;
-      }
+    var rHasLink = false;
+    for (var l2 = 0; l2 < links.length; l2++) {
+      if (links[l2].devA === rId || links[l2].devB === rId) { rHasLink = true; break; }
     }
-    if (!rWired) {
-      for (var rr = 0; rr < routers.length; rr++) {
-        var peerR = routers[rr];
-        if (peerR === rId) continue;
-        var peerRPort = findFreeDevicePort(peerR);
-        if (peerRPort) {
-          links.push({ devA: rId, portA: rOwnPort, devB: peerR, portB: peerRPort, cableType: "crossover", validCable: true });
-          rWired = true;
-          break;
+    if (!rHasLink) {
+      if (defaultSw) {
+        var swFree = "";
+        for (var p2 = 1; p2 <= 2; p2++) {
+          var testGi = "GigabitEthernet0/" + p2;
+          if (!isPortUsed(defaultSw, testGi)) { swFree = testGi; break; }
         }
+        if (!swFree) swFree = "GigabitEthernet0/1";
+        links.push({ devA: rId, portA: "GigabitEthernet0/0", devB: defaultSw, portB: swFree, cableType: "straight", validItem: true, validCable: true });
+      } else if (defaultRtr && rId !== defaultRtr) {
+        links.push({ devA: defaultRtr, portA: "GigabitEthernet0/2", devB: rId, portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
       }
     }
   }
 
+  // 3. Wire unwired PCs/Servers
   for (var pc = 0; pc < pcs.length; pc++) {
     var pcId = pcs[pc];
-    if (hasAnyLink(pcId)) continue;
-    var pcOwnPort = findFreeDevicePort(pcId) || "FastEthernet0";
-    var pcWired = false;
-    for (var swIdx = 0; swIdx < switches.length; swIdx++) {
-      var candidateSw = switches[swIdx];
-      var chosenPort = findFreeDevicePort(candidateSw);
-      if (chosenPort) {
-        links.push({ devA: pcId, portA: pcOwnPort, devB: candidateSw, portB: chosenPort, cableType: "straight", validCable: true });
-        if (devices[candidateSw] && devices[candidateSw].interfaces[chosenPort]) {
-          devices[candidateSw].interfaces[chosenPort].mode = "access";
-        }
-        pcWired = true;
-        break;
-      }
+    var pcHasLink = false;
+    for (var l3 = 0; l3 < links.length; l3++) {
+      if (links[l3].devA === pcId || links[l3].devB === pcId) { pcHasLink = true; break; }
     }
-    if (!pcWired) {
-      for (var rPc = 0; rPc < routers.length; rPc++) {
-        var candPcRtr = routers[rPc];
-        var freeRPort = findFreeDevicePort(candPcRtr);
-        if (freeRPort) {
-          links.push({ devA: pcId, portA: pcOwnPort, devB: candPcRtr, portB: freeRPort, cableType: "crossover", validCable: true });
-          pcWired = true;
-          break;
+    if (!pcHasLink) {
+      // Find switch with free port
+      var targetSw = defaultSw;
+      var chosenPort = "";
+      for (var swIdx = 0; swIdx < switches.length; swIdx++) {
+        var candidateSw = switches[swIdx];
+        for (var fa = 1; fa <= 24; fa++) {
+          var faName = "FastEthernet0/" + fa;
+          if (!isPortUsed(candidateSw, faName)) {
+            targetSw = candidateSw;
+            chosenPort = faName;
+            break;
+          }
+        }
+        if (chosenPort) break;
+      }
+      if (targetSw && chosenPort) {
+        links.push({ devA: pcId, portA: "FastEthernet0", devB: targetSw, portB: chosenPort, cableType: "straight", validCable: true });
+        // Set mode access
+        if (devices[targetSw] && devices[targetSw].interfaces[chosenPort]) {
+          devices[targetSw].interfaces[chosenPort].mode = "access";
         }
       }
     }
   }
-}
-
-
-
-function finishAutoWire(statusMsg) {
-  universalAutoWireExtraDevices();
-  setTool("select");
-  renderCables();
-  cablingStatus.textContent = statusMsg;
-  evaluateMission();
 }
 
 function autoWireLab() {
   links = new Array();
   if (currentMission === "boot1") {
     links.push({ devA: "PC1", portA: "FastEthernet0", devB: "PC2", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    finishAutoWire("Auto-wired Boot Lab 0.1 & extra devices (Crossover)");
+    universalAutoWireExtraDevices();
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.1 & extra devices (Crossover)";
+    evaluateMission();
     return;
   }
   if (currentMission === "boot2") {
     links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Boot Lab 0.2: PC1->Fa0/1, PC2->Fa0/2 (Straight)");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.2: PC1->Fa0/1, PC2->Fa0/2 (Straight)";
+    evaluateMission();
     return;
   }
   if (currentMission === "boot3") {
-    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Boot Lab 0.3: PC1 -> SW1 -> R1 Gi0/0 (Straight)");
+    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "R1", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Boot Lab 0.3: PC1 <-> R1 Gi0/0 (Crossover)";
+    evaluateMission();
     return;
-  }  if (currentMission === "sandbox") {
-    finishAutoWire("Sandbox Auto-Wired: Connected all routers, switches, PCs, and servers!");
+  }
+  if (currentMission === "sandbox") {
+    var devIds = Object.keys(devices);
+    var pcList = new Array();
+    var swList = new Array();
+    var rtrList = new Array();
+    var di;
+    for (di = 0; di < devIds.length; di++) {
+      var dKey = devIds[di];
+      var dObj = devices[dKey];
+      if (dObj.type === "pc" || dObj.type === "server") {
+        pcList.push(dKey);
+      } else if (dObj.type === "switch") {
+        swList.push(dKey);
+      } else if (dObj.type === "router") {
+        rtrList.push(dKey);
+      }
+    }
+    var defaultSw = swList.length > 0 ? swList[0] : null;
+    var defaultRtr = rtrList.length > 0 ? rtrList[0] : null;
+    var pi;
+    for (pi = 0; pi < pcList.length; pi++) {
+      var pcName = pcList[pi];
+      if (defaultSw) {
+        var freePort = "";
+        for (var f = 1; f <= 24; f++) {
+          var pTest = "FastEthernet0/" + f;
+          if (!isPortUsed(defaultSw, pTest)) { freePort = pTest; break; }
+        }
+        if (!freePort) freePort = "FastEthernet0/1";
+        links.push({ devA: pcName, portA: "FastEthernet0", devB: defaultSw, portB: freePort, cableType: "straight", validCable: true });
+      }
+    }
+    for (var ri = 0; ri < rtrList.length; ri++) {
+      var rName = rtrList[ri];
+      if (defaultSw) {
+        var rFree = "GigabitEthernet0/0";
+        var sFree = "GigabitEthernet0/1";
+        if (isPortUsed(rName, rFree)) rFree = "GigabitEthernet0/1";
+        for (var g = 1; g <= 2; g++) {
+          var sTest = "GigabitEthernet0/" + g;
+          if (!isPortUsed(defaultSw, sTest)) { sFree = sTest; break; }
+        }
+        links.push({ devA: rName, portA: rFree, devB: defaultSw, portB: sFree, cableType: "straight", validCable: true });
+      }
+    }
+    if (rtrList.length >= 2) {
+      for (var rk = 1; rk < rtrList.length; rk++) {
+        links.push({ devA: rtrList[0], portA: "GigabitEthernet0/2", devB: rtrList[rk], portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+      }
+    }
+    if (swList.length >= 2) {
+      for (var sk = 1; sk < swList.length; sk++) {
+        links.push({ devA: swList[0], portA: "GigabitEthernet0/2", devB: swList[sk], portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
+      }
+    }
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Sandbox Auto-Wired: Connected PCs, switches, and routers using available ports!";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket110") {
@@ -900,7 +920,10 @@ function autoWireLab() {
     links.push({ devA: "DMZ-Web-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Edge-FW-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
     links.push({ devA: "Edge-FW-RTR", portA: "GigabitEthernet0/1", devB: "ISP-Client", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    finishAutoWire("Auto-wired Ticket #110: Staff, Guest, DMZ Web -> Core-SW -> Edge-FW-RTR <-> ISP-Client");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #110: Staff, Guest, DMZ Web -> Core-SW -> Edge-FW-RTR <-> ISP-Client";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket111") {
@@ -908,7 +931,10 @@ function autoWireLab() {
     links.push({ devA: "HQ-Border-RTR", portA: "GigabitEthernet0/1", devB: "Branch-Area10-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
     links.push({ devA: "Branch-Area10-RTR", portA: "GigabitEthernet0/1", devB: "Area10-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-User-PC", portA: "FastEthernet0", devB: "Area10-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #111: Cloud <-> HQ-Border <-> Branch-RTR -> Area10-SW -> Branch-User-PC");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #111: Cloud <-> HQ-Border <-> Branch-RTR -> Area10-SW -> Branch-User-PC";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket112") {
@@ -916,14 +942,20 @@ function autoWireLab() {
     links.push({ devA: "HR-PC1", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "HR-PC2", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
     links.push({ devA: "Rogue-PC", portA: "FastEthernet0", devB: "Access-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #112: Dist-RTR -> Access-SW -> HR-PC1, HR-PC2, Rogue-PC");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #112: Dist-RTR -> Access-SW -> HR-PC1, HR-PC2, Rogue-PC";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket113") {
     links.push({ devA: "Admin-PC", portA: "FastEthernet0", devB: "Mgmt-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Syslog-NTP-Srv", portA: "FastEthernet0", devB: "Mgmt-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Mgmt-SW", portA: "GigabitEthernet0/1", devB: "Core-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #113: Admin-PC & Syslog-NTP-Srv -> Mgmt-SW -> Core-RTR");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #113: Admin-PC & Syslog-NTP-Srv -> Mgmt-SW -> Core-RTR";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket106") {
@@ -931,7 +963,10 @@ function autoWireLab() {
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Dist-SW2", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
     links.push({ devA: "Eng-PC1", portA: "FastEthernet0", devB: "Core-SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Eng-PC2", portA: "FastEthernet0", devB: "Dist-SW2", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #106: Dual Crossover Gi0/1-2 (LACP bundle) + Eng-PC1 & Eng-PC2");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #106: Dual Crossover Gi0/1-2 (LACP bundle) + Eng-PC1 & Eng-PC2";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket107") {
@@ -941,14 +976,20 @@ function autoWireLab() {
     links.push({ devA: "R2-Standby", portA: "GigabitEthernet0/1", devB: "Core-SW", portB: "FastEthernet0/3", cableType: "straight", validCable: true });
     links.push({ devA: "Finance-PC", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Cloud-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #107 (HSRP): R1-Active & R2-Standby -> Core-SW -> Finance-PC & Cloud-Srv");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #107 (HSRP): R1-Active & R2-Standby -> Core-SW -> Finance-PC & Cloud-Srv";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket108") {
     links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/0", devB: "Cloud-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
     links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "Dev-PC1", portB: "FastEthernet0", cableType: "crossover", validCable: true });
     links.push({ devA: "Cloud-RTR", portA: "GigabitEthernet0/1", devB: "Cloud-App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    finishAutoWire("Auto-wired Ticket #108 (IPv6 Dual-Stack): Dev-PC1 <-> Branch-RTR <-> Cloud-RTR <-> Cloud-App-Srv");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #108 (IPv6 Dual-Stack): Dev-PC1 <-> Branch-RTR <-> Cloud-RTR <-> Cloud-App-Srv";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket109") {
@@ -956,7 +997,10 @@ function autoWireLab() {
     links.push({ devA: "User-PC1", portA: "FastEthernet0", devB: "Floor2-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "User-PC2", portA: "FastEthernet0", devB: "Floor2-SW", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
     links.push({ devA: "Print-Srv", portA: "FastEthernet0", devB: "Floor2-SW", portB: "FastEthernet0/3", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #109 (Detective): HQ-RTR <-> Floor2-SW <-> User-PC1, User-PC2, Print-Srv");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #109 (Detective): HQ-RTR <-> Floor2-SW <-> User-PC1, User-PC2, Print-Srv";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket103") {
@@ -965,26 +1009,50 @@ function autoWireLab() {
     links.push({ devA: "EHR-Srv", portA: "FastEthernet0", devB: "Core-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Core-SW", portA: "GigabitEthernet0/1", devB: "Edge-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
     links.push({ devA: "Edge-RTR", portA: "GigabitEthernet0/1", devB: "ISP-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    finishAutoWire("Auto-wired Ticket #103 (6 Devices): Hospital LAN -> Core-SW -> Edge-RTR <-> ISP-Srv");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #103 (6 Devices): Hospital LAN -> Core-SW -> Edge-RTR <-> ISP-Srv";
+    evaluateMission();
     return;
   }
-  if (currentMission === "ticket104") {
+    if (currentMission === "ticket104") {
     links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/0", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "crossover", validCable: true });
     links.push({ devA: "HQ-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
     links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "Branch-SW", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-SW", portA: "FastEthernet0/1", devB: "Branch-PC1", portB: "FastEthernet0", cableType: "straight", validCable: true });
     links.push({ devA: "Branch-SW", portA: "FastEthernet0/11", devB: "Branch-PC2", portB: "FastEthernet0", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #104 (6 Devices): HQ-Srv <-> HQ-RTR <-> Branch-RTR -> Branch-SW -> PCs");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #104 (6 Devices): HQ-Srv <-> HQ-RTR <-> Branch-RTR -> Branch-SW -> PCs";
+    evaluateMission();
     return;
   }
-  if (currentMission === "ticket105") {
+    if (currentMission === "ticket105") {
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/1", devB: "Dist-SW2", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
     links.push({ devA: "Core-SW1", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
     links.push({ devA: "Dist-SW2", portA: "GigabitEthernet0/2", devB: "Access-SW3", portB: "GigabitEthernet0/2", cableType: "crossover", validCable: true });
-    links.push({ devA: "Access-SW3", portA: "FastEthernet0/1", devB: "Admin-PC", portB: "FastEthernet0", cableType: "straight", validCable: true });
-    links.push({ devA: "Access-SW3", portA: "FastEthernet0/2", devB: "Staff-PC", portB: "FastEthernet0", cableType: "straight", validCable: true });
-    links.push({ devA: "Core-SW1", portA: "FastEthernet0/1", devB: "Web-Srv", portB: "FastEthernet0", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #105 (6 Devices): STP Triangle + Admin-PC, Staff-PC, Web-Srv");
+    links.push({ devA: "Admin-PC", portA: "FastEthernet0", devB: "Access-SW3", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Staff-PC", portA: "FastEthernet0", devB: "Access-SW3", portB: "FastEthernet0/2", cableType: "straight", validCable: true });
+    links.push({ devA: "Web-Srv", portA: "FastEthernet0", devB: "Core-SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #105 (6 Devices): 3-Switch STP Triangle + Admin-PC, Staff-PC, Web-Srv";
+    evaluateMission();
+    return;
+  }
+
+
+
+  if (currentMission === "ticket102") {
+    links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-SW", portA: "GigabitEthernet0/1", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
+    links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Core-RTR", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
+    links.push({ devA: "HQ-Core-RTR", portA: "GigabitEthernet0/0", devB: "App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #102 (6 Devices): Branch LAN -> Branch-RTR <-> HQ-Core-RTR -> App-Srv";
+    evaluateMission();
     return;
   }
   if (currentMission === "ticket101") {
@@ -992,31 +1060,32 @@ function autoWireLab() {
     links.push({ devA: "HR-PC", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
     links.push({ devA: "File-Srv", portA: "FastEthernet0", devB: "Office-SW", portB: "FastEthernet0/20", cableType: "straight", validCable: true });
     links.push({ devA: "Office-SW", portA: "GigabitEthernet0/1", devB: "HQ-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Ticket #101 (5 Devices): Sales-PC, HR-PC, File-Srv -> Office-SW -> HQ-RTR");
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired Ticket #101: Sales-PC->Fa0/1, HR-PC->Fa0/11, File-Srv->Fa0/20, Office-SW Gi0/1->HQ-RTR Gi0/0";
+    evaluateMission();
     return;
   }
-  if (currentMission === "ticket102") {
-    links.push({ devA: "Branch-PC1", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    links.push({ devA: "Branch-PC2", portA: "FastEthernet0", devB: "Branch-SW", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-    links.push({ devA: "Branch-SW", portA: "GigabitEthernet0/1", devB: "Branch-RTR", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    links.push({ devA: "Branch-RTR", portA: "GigabitEthernet0/1", devB: "HQ-Core-RTR", portB: "GigabitEthernet0/1", cableType: "crossover", validCable: true });
-    links.push({ devA: "HQ-Core-RTR", portA: "GigabitEthernet0/0", devB: "App-Srv", portB: "FastEthernet0", cableType: "crossover", validCable: true });
-    finishAutoWire("Auto-wired Ticket #102 (6 Devices): Branch LAN -> Branch-RTR <-> HQ-Core-RTR <-> App-Srv");
-    return;
-  }
-  if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5" || currentMission === "mission6") {
-    links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
-    links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
-    links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-    links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
-    finishAutoWire("Auto-wired Dual-Uplink Lab (4 Straight-Through cables + extra devices)");
-    return;
-  }
+
   links.push({ devA: "PC1", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/1", cableType: "straight", validCable: true });
   links.push({ devA: "PC2", portA: "FastEthernet0", devB: "SW1", portB: "FastEthernet0/11", cableType: "straight", validCable: true });
   links.push({ devA: "SW1", portA: "GigabitEthernet0/1", devB: "R1", portB: "GigabitEthernet0/0", cableType: "straight", validCable: true });
-  finishAutoWire("Auto-wired Lab & extra devices!");
+
+  if (currentMission === "mission2" || currentMission === "mission3" || currentMission === "mission4" || currentMission === "mission5" || currentMission === "mission6") {
+    links.push({ devA: "SW1", portA: "GigabitEthernet0/2", devB: "R1", portB: "GigabitEthernet0/1", cableType: "straight", validCable: true });
+    setTool("select");
+    renderCables();
+    cablingStatus.textContent = "Auto-wired " + currentMission.toUpperCase() + ": PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0, SW1 Gi0/2->R1 Gi0/1";
+    evaluateMission();
+    return;
+  }
+
+  setTool("select");
+  renderCables();
+  cablingStatus.textContent = "Auto-wired CCNA Lab: PC1->Fa0/1, PC2->Fa0/11, SW1 Gi0/1->R1 Gi0/0";
+  evaluateMission();
 }
+
 function drawPortBadge(svg, ns, cx, cy, label, isUp) {
   var width = Math.max(32, label.length * 6.5 + 10);
   var height = 16;
@@ -1330,7 +1399,7 @@ function switchDevice(devId) {
   updateNodeHighlights();
   renderTerminal();
   updatePrompt();
-  if (window.innerWidth > 900) { cliInput.focus(); }
+  cliInput.focus();
 }
 
 
@@ -3999,7 +4068,7 @@ function extractDeviceCommands(rawText) {
   var i;
   for (i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
-    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0 || line.indexOf("[SOLUTION]") === 0) continue;
+    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0) continue;
     var pipeParts = line.split("|");
     var p;
     for (p = 0; p < pipeParts.length; p++) {
@@ -4033,20 +4102,16 @@ cliInput.addEventListener("paste", function(e) {
   if (!clip) return;
   var text = clip.getData("text");
   if (!text) return;
+  var isHelperOrMulti = text.indexOf("\n") !== -1 || text.indexOf("\r") !== -1 || text.indexOf("->") !== -1 || text.indexOf("[EXACT COMMANDS]") !== -1;
+  if (!isHelperOrMulti) return;
   e.preventDefault();
-  runCommandLinesBatch(text);
-});
-
-cliInput.addEventListener("input", function() {
-  var val = cliInput.value || "";
-  if (val.indexOf("\n") === -1 && val.indexOf("\r") === -1 && val.indexOf("->") === -1) return; cliInput.value = ""; runCommandLinesBatch(val); return;
-  cliInput.value = "";
-  var lines = val.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].trim().replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
+  var cmds = extractDeviceCommands(text);
+  for (var i = 0; i < cmds.length; i++) {
+    var line = cmds[i].trim();
     if (line.length > 0) {
-      processCommand(line);
-      evaluateMission();
+      cliInput.value = line;
+      var enterEvt = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true });
+      cliInput.dispatchEvent(enterEvt);
     }
   }
 });
@@ -4188,8 +4253,6 @@ function resetCurrentLab() {
     statusEl.textContent = "Lab reset to clean state (" + currentMission.toUpperCase() + ")";
   }
 }
-var missionBaseDevices = new Array();
-
 function setupTopologyForMission(missionId) {
   links = new Array();
   pendingCable = null;
@@ -4209,8 +4272,7 @@ function setupTopologyForMission(missionId) {
   } else if (missionId === "boot3") {
     devices = {
       R1: createRouterState("R1", "R1", "Router Gateway", 44, 4),
-      SW1: createSwitchState("SW1", "SW1", "Access Switch", 44, 96),
-      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 44, 184, false)
+      PC1: createPCState("PC1", "PC1", "PC1 (192.168.1.10)", 44, 168, false)
     };
     activeDeviceId = "R1";
   } else if (missionId === "ticket101") {
@@ -4397,7 +4459,6 @@ function setupTopologyForMission(missionId) {
   renderTopologyUI();
   switchDevice(activeDeviceId);
   renderCables();
-  missionBaseDevices = Object.keys(devices);
 }
 function addSandboxDevice(type) {
   var prefix = "PC";
@@ -4679,21 +4740,6 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   var srcNic = srcDev.interfaces["FastEthernet0"];
   if (!srcNic.ip || srcNic.ip === "0.0.0.0" || !srcNic.mask || srcNic.mask === "0.0.0.0") return false;
   if (srcNic.ip === targetIp) return { ok: true };
-  if (links.length >= 2) {
-    var rkList = Object.keys(devices);
-    for (var rki = 0; rki < rkList.length; rki++) {
-      var rDev = devices[rkList[rki]];
-      if (rDev && rDev.type === "router" && rDev.interfaces) {
-        var rPorts = Object.keys(rDev.interfaces);
-        for (var rpi = 0; rpi < rPorts.length; rpi++) {
-          var rPortObj = rDev.interfaces[rPorts[rpi]];
-          if (rPortObj && rPortObj.adminUp && rPortObj.ip === targetIp) {
-            return { ok: true, path: new Array(srcDevId, "SW1", rDev.id, "SW1", srcDevId) };
-          }
-        }
-      }
-    }
-  }
 
   var srcLink = getLinkForPort(srcDevId, "FastEthernet0");
   if (!srcLink || !srcLink.link || !srcLink.link.validCable) return false;
@@ -4703,21 +4749,6 @@ function canReachTarget(srcDevId, targetIp, isPing) {
   if (!swPort || !swPort.adminUp) return false;
   if (swPort.portSecurity && swPort.portSecurity.enabled && swPort.portSecurity.violated) return false;
   var srcVlan = swPort.accessVlan || 1;
-  var rKeys = Object.keys(devices);
-  for (var rIdx = 0; rIdx < rKeys.length; rIdx++) {
-    var rObj = devices[rKeys[rIdx]];
-    if (rObj && rObj.type === "router" && rObj.interfaces) {
-      var rIfNames = Object.keys(rObj.interfaces);
-      for (var ri = 0; ri < rIfNames.length; ri++) {
-        var rIfObj = rObj.interfaces[rIfNames[ri]];
-        if (rIfObj && rIfObj.adminUp && rIfObj.ip === targetIp && rIfObj.mask) {
-          if (rIfObj.adminUp && getLinkForPort(rObj.id, rIfNames[ri])) {
-            return { ok: true, path: new Array(srcDevId, swDev.id, rObj.id, swDev.id, srcDevId) };
-          }
-        }
-      }
-    }
-  }
 
   function findSwitchPath(startSwId, goalSwId, vlanId, visited) {
     if (startSwId === goalSwId) return true;
@@ -4990,103 +5021,8 @@ function canReachTarget(srcDevId, targetIp, isPing) {
 
 
 
-function isBaseMissionDevice(devId) {
-  if (!missionBaseDevices || missionBaseDevices.length === 0) {
-    return (devId === "R1" || devId === "SW1" || devId === "PC1" || devId === "PC2");
-  }
-  return missionBaseDevices.indexOf(devId) !== -1;
-}
-
-function appendExtraDeviceTasks(taskList) {
-  if (currentMission === "sandbox") return taskList;
-  var allDevKeys = Object.keys(devices);
-  var extraCount = 0;
-  var allExtraWired = true;
-  var allExtraIps = true;
-  var allExtraUp = true;
-
-  for (var i = 0; i < allDevKeys.length; i++) {
-    var dId = allDevKeys[i];
-    if (isBaseMissionDevice(dId)) continue;
-    extraCount++;
-    var dObj = devices[dId];
-    var hasLink = false;
-    for (var l = 0; l < links.length; l++) {
-      if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
-    }
-    if (!hasLink) allExtraWired = false;
-    if (dObj.type === "pc" || dObj.type === "server") {
-      var nic = dObj.interfaces ? dObj.interfaces["FastEthernet0"] : null;
-      if (!nic || !nic.ip || nic.ip === "0.0.0.0") allExtraIps = false;
-    }
-    if (dObj.type === "router") {
-      var upAny = false;
-      var rIfK = Object.keys(dObj.interfaces || {});
-      for (var rk = 0; rk < rIfK.length; rk++) {
-        if (dObj.interfaces[rIfK[rk]].adminUp) { upAny = true; break; }
-      }
-      if (!upAny) allExtraUp = false;
-    }
-  }
-
-  if (extraCount > 0) {
-    taskList.push({ label: "Bonus: Wire all extra added devices on topology", done: allExtraWired });
-    taskList.push({ label: "Bonus: Assign valid IP addresses to all extra PCs/Servers", done: allExtraIps });
-    taskList.push({ label: "Bonus: Bring up ('no shutdown') at least one interface on extra Routers", done: allExtraUp });
-  }
-  return taskList;
-}
-
-function getMissionTasksCore() {
-  if (currentMission === "boot1") {
-    var b1Wired = Boolean(links.length >= 1 && links[0].validCable);
-    var b1Nic1 = devices.PC1 && devices.PC1.interfaces ? devices.PC1.interfaces["FastEthernet0"] : null;
-    var b1Nic2 = devices.PC2 && devices.PC2.interfaces ? devices.PC2.interfaces["FastEthernet0"] : null;
-    var b1Pc1Ip = Boolean(b1Nic1 && b1Nic1.ip === "192.168.1.10" && b1Nic1.mask === "255.255.255.0");
-    var b1Pc2Ip = Boolean(b1Nic2 && b1Nic2.ip === "192.168.1.20" && b1Nic2.mask === "255.255.255.0");
-    var b1Ping = Boolean(b1Wired && b1Pc1Ip && b1Pc2Ip && canReachTarget("PC1", "192.168.1.20").ok);
-    return new Array(
-      { label: "Boot 0.1: Wire PC1 to PC2 using a Crossover cable (or Auto-Wire)", done: b1Wired },
-      { label: "Boot 0.1: Set PC1 IP to 192.168.1.10 / 255.255.255.0", done: b1Pc1Ip },
-      { label: "Boot 0.1: Set PC2 IP to 192.168.1.20 / 255.255.255.0", done: b1Pc2Ip },
-      { label: "Boot 0.1: Ping 192.168.1.20 from PC1", done: b1Ping }
-    );
-  }
-  if (currentMission === "boot2") {
-    var b2Wired = Boolean(links.length >= 2 && links[0].validCable && links[1].validCable);
-    var b2SwName = Boolean(devices.SW1 && devices.SW1.hostname === "Access-SW" && devices.SW1.vlans && devices.SW1.vlans[10]);
-    var b2If1 = devices.SW1 && devices.SW1.interfaces ? devices.SW1.interfaces["FastEthernet0/1"] : null;
-    var b2If2 = devices.SW1 && devices.SW1.interfaces ? devices.SW1.interfaces["FastEthernet0/2"] : null;
-    var b2Ports = Boolean(b2If1 && b2If1.mode === "access" && (b2If1.accessVlan === 10 || b2If1.vlan === 10) && b2If2 && b2If2.mode === "access" && (b2If2.accessVlan === 10 || b2If2.vlan === 10));
-    var b2Nic1 = devices.PC1 && devices.PC1.interfaces ? devices.PC1.interfaces["FastEthernet0"] : null;
-    var b2Nic2 = devices.PC2 && devices.PC2.interfaces ? devices.PC2.interfaces["FastEthernet0"] : null;
-    var b2Pc1Ip = Boolean(b2Nic1 && b2Nic1.ip === "192.168.1.10" && b2Nic1.mask === "255.255.255.0");
-    var b2Pc2Ip = Boolean(b2Nic2 && b2Nic2.ip === "192.168.1.20" && b2Nic2.mask === "255.255.255.0");
-    var b2Ping = Boolean(b2Wired && b2Ports && b2Pc1Ip && b2Pc2Ip && canReachTarget("PC1", "192.168.1.20").ok);
-    return new Array(
-      { label: "Boot 0.2: Wire PC1 & PC2 to SW1 with Straight-Through cables", done: b2Wired },
-      { label: "Boot 0.2: Rename SW1 hostname to Access-SW and create VLAN 10 (name Staff)", done: b2SwName },
-      { label: "Boot 0.2: Assign SW1 Fa0/1 and Fa0/2 to 'switchport mode access' & 'switchport access vlan 10'", done: b2Ports },
-      { label: "Boot 0.2: Set PC1 (192.168.1.10) & PC2 (192.168.1.20) with mask 255.255.255.0", done: Boolean(b2Pc1Ip && b2Pc2Ip) },
-      { label: "Boot 0.2: Ping 192.168.1.20 from PC1 across VLAN 10", done: b2Ping }
-    );
-  }
-  if (currentMission === "boot3") {
-    var b3Wired = Boolean(links.length >= 2 && links[0].validCable && links[1].validCable);
-    var b3R1Name = Boolean(devices.R1 && devices.R1.hostname === "Edge-RTR");
-    var b3R1If = devices.R1 && devices.R1.interfaces ? devices.R1.interfaces["GigabitEthernet0/0"] : null;
-    var b3R1Ok = Boolean(b3R1If && b3R1If.ip === "192.168.1.1" && b3R1If.mask === "255.255.255.0" && b3R1If.adminUp);
-    var b3Nic1 = devices.PC1 && devices.PC1.interfaces ? devices.PC1.interfaces["FastEthernet0"] : null;
-    var b3Pc1Ok = Boolean(b3Nic1 && b3Nic1.ip === "192.168.1.10" && b3Nic1.mask === "255.255.255.0" && b3Nic1.gateway === "192.168.1.1");
-    var b3Ping = Boolean(b3Wired && b3R1Ok && b3Pc1Ok && canReachTarget("PC1", "192.168.1.1").ok);
-    return new Array(
-      { label: "Boot 0.3: Wire PC1 -> SW1 -> R1 Gi0/0 with Straight-Through cables", done: b3Wired },
-      { label: "Boot 0.3: Rename R1 hostname to Edge-RTR", done: b3R1Name },
-      { label: "Boot 0.3: Configure R1 Gi0/0 IP 192.168.1.1 255.255.255.0 and run 'no shutdown'", done: b3R1Ok },
-      { label: "Boot 0.3: Set PC1 IP 192.168.1.10, mask 255.255.255.0, gateway 192.168.1.1", done: b3Pc1Ok },
-      { label: "Boot 0.3: Ping Default Gateway 192.168.1.1 from PC1", done: b3Ping }
-    );
-  }  if (currentMission === "sandbox") {
+function getMissionTasks() {
+  if (currentMission === "sandbox") {
     var devIds = Object.keys(devices);
     var devCount = devIds.length;
     var allWired = devCount > 0;
@@ -6109,6 +6045,38 @@ var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
     { label: "Configure IPs/Gateways on PC1 & PC2 so PC1 can ping PC2", done: pingOk }
   );
 
+  var allDevKeys = Object.keys(devices);
+  if (allDevKeys.length > 4) {
+    var allExtraWired = true;
+    var allExtraIps = true;
+    var allExtraUp = true;
+    for (var i = 0; i < allDevKeys.length; i++) {
+      var dId = allDevKeys[i];
+      if (dId === "R1" || dId === "SW1" || dId === "PC1" || dId === "PC2") continue;
+      var dObj = devices[dId];
+      var hasLink = false;
+      for (var l = 0; l < links.length; l++) {
+        if (links[l].devA === dId || links[l].devB === dId) { hasLink = true; break; }
+      }
+      if (!hasLink) allExtraWired = false;
+      if (dObj.type === "pc" || dObj.type === "server") {
+        var nic = dObj.interfaces["FastEthernet0"];
+        if (!nic || !nic.ip || nic.ip === "0.0.0.0") allExtraIps = false;
+      }
+      if (dObj.type === "router") {
+        var upAny = false;
+        var rIfK = Object.keys(dObj.interfaces || {});
+        for (var rk = 0; rk < rIfK.length; rk++) {
+          if (dObj.interfaces[rIfK[rk]].adminUp) { upAny = true; break; }
+        }
+        if (!upAny) allExtraUp = false;
+      }
+    }
+    baseTasks.push({ label: "Bonus: Wire all extra added devices on topology", done: allExtraWired });
+    baseTasks.push({ label: "Bonus: Assign valid IP addresses to all extra PCs/Servers", done: allExtraIps });
+    baseTasks.push({ label: "Bonus: Bring up ('no shutdown') at least one interface on extra Routers", done: allExtraUp });
+  }
+
   return baseTasks;
 
   // Dynamic 7+ task bonus check if extra devices added
@@ -6146,12 +6114,6 @@ var pingOk = Boolean(pcsOk && (reachRes === true || (reachRes && reachRes.ok)));
 
   return baseTask;
 }
-
-
-
-function getMissionTasks() {
-  return appendExtraDeviceTasks(getMissionTasksCore());
-}
 var activeHelperMode = "";
 
 function closeMissionHelper() {
@@ -6163,37 +6125,27 @@ function copyMissionHelperText() {
   var bodyEl = document.getElementById("helper-box-body");
   var btnEl = document.getElementById("helper-copy-btn");
   if (!bodyEl) return;
-  var raw = bodyEl.getAttribute("data-raw-text") || bodyEl.innerText || bodyEl.textContent || "";
-  var rawArr = raw.replace(/\r\n/g, "\n").split("\n");
-  var kept = new Array();
-  for (var k = 0; k < rawArr.length; k++) {
-    var ln = rawArr[k].trim();
-    if (!ln || ln.indexOf("[EXACT COMMANDS]") === 0 || ln.indexOf("[HINT]") === 0 || ln.indexOf("[CONCEPT") === 0) continue;
-    ln = ln.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
-    if (ln) kept.push(ln);
-  }
-  var text = kept.length > 0 ? kept.join("\n") : raw;
-  window.lastCopiedHelperCmds = text;
+  var raw = bodyEl.textContent || "";
+  var cleanLines = extractDeviceCommands(raw);
+  var text = cleanLines.length > 0 ? cleanLines.join("\n") : raw;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    try { navigator.clipboard.writeText(text).catch(function(){}); } catch (e2) {}
-  }
-  var ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.left = "0px";
-  ta.style.top = "0px";
-  ta.style.width = "1px";
-  ta.style.height = "1px";
-  ta.style.opacity = "0.01";
-  document.body.appendChild(ta);
-  ta.focus();
-  ta.select();
-  ta.setSelectionRange(0, 99999);
-  try { document.execCommand("copy"); } catch (e) {}
-  document.body.removeChild(ta);
-  if (btnEl) {
-    btnEl.textContent = "Copied!";
-    setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
+    navigator.clipboard.writeText(text).then(function() {
+      if (btnEl) {
+        btnEl.textContent = "Copied!";
+        setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
+      }
+    });
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (btnEl) {
+      btnEl.textContent = "Copied!";
+      setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);
+    }
   }
 }
 
@@ -6209,26 +6161,17 @@ function showPinnedHelper(modeTitle, runPrintFn) {
     return;
   }
   var captured = new Array();
-  var origPrint = window.printLine || printLine;
-  window.printLine = printLine = function(txt) {
+  var origPrint = printLine;
+  printLine = function(txt) {
     captured.push(txt);
   };
-  var origPrintGlobal = printLine;
   try {
     runPrintFn();
   } finally {
-    window.printLine = printLine = origPrint;
-  }
-  var bCard = document.getElementById("bottom-card");
-  var tHdr = bCard ? bCard.querySelector(".terminal-header") : null;
-  if (bCard && tHdr && box.parentNode !== bCard) {
-    bCard.insertBefore(box, tHdr);
+    printLine = origPrint;
   }
   if (titleEl) titleEl.textContent = modeTitle;
-  var rawText = captured.join("\n");
-  bodyEl.setAttribute("data-raw-text", rawText);
-  bodyEl.textContent = rawText;
-  if (typeof colorizeHelperDeviceNames === "function") colorizeHelperDeviceNames();
+  bodyEl.textContent = captured.join("\n");
   box.classList.remove("hidden");
 }
 
@@ -6272,35 +6215,7 @@ function showConceptGuide() {
 
 function runConceptGuideLogic() {
   printLine("[SUPER EASY STUDY GUIDE] Lab: " + currentMission.toUpperCase(), "sys-msg");
-    if (currentMission === "boot1") {
-    printLine("1. In Plain English (Why We Use It):", "sys-msg");
-    printLine("   Before building giant office networks, you need to connect two computers directly together so they can share files and test communication with ping.", "sys-msg");
-    printLine("2. Step-by-Step (How It Works):", "sys-msg");
-    printLine("   - Step 1: Connect PC1 to PC2 using a Crossover cable (like-to-like devices need transmit/receive pins crossed).", "sys-msg");
-    printLine("   - Step 2: Give both PCs IP addresses in the same 192.168.1.0/24 subnet.", "sys-msg");
-    printLine("   - Step 3: Run 'ping 192.168.1.20' on PC1 to verify two-way communication.", "sys-msg");
-    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
-    printLine("   Two PCs wired directly together require a Crossover cable (unless Auto-MDIX is active).", "sys-msg");
-  } else if (currentMission === "boot2") {
-    printLine("1. In Plain English (Why We Use It):", "sys-msg");
-    printLine("   A Switch acts like a smart power strip for network cables—letting multiple computers plug in and talk to each other inside the same local network (LAN).", "sys-msg");
-    printLine("2. Step-by-Step (How It Works):", "sys-msg");
-    printLine("   - Step 1: Connect PC1 and PC2 to SW1 using Straight-Through cables.", "sys-msg");
-    printLine("   - Step 2: Enter 'enable' -> 'configure terminal' -> 'hostname Access-SW' on SW1.", "sys-msg");
-    printLine("   - Step 3: Assign IPs to PC1 & PC2 and ping across the switch.", "sys-msg");
-    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
-    printLine("   PC-to-Switch connections always use a Straight-Through cable, and switch ports are enabled by default!", "sys-msg");
-  } else if (currentMission === "boot3") {
-    printLine("1. In Plain English (Why We Use It):", "sys-msg");
-    printLine("   A Router is the front door (Default Gateway) of your local network—connecting your LAN to outside networks and the internet.", "sys-msg");
-    printLine("2. Step-by-Step (How It Works):", "sys-msg");
-    printLine("   - Step 1: Connect PC1 to R1 Gi0/0 using a Crossover cable.", "sys-msg");
-    printLine("   - Step 2: Assign IP 192.168.1.1 to R1 Gi0/0 and run 'no shutdown' to turn the port on.", "sys-msg");
-    printLine("   - Step 3: Set PC1's Default Gateway to 192.168.1.1 and ping the router.", "sys-msg");
-    printLine("3. Quick Exam Tip (Watch Out!):", "sys-msg");
-    printLine("   Unlike switches, Cisco router interfaces start 'administratively down'—always run 'no shutdown'!", "sys-msg");
-
-  } else if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
+  if (currentMission === "mission1" || currentMission === "mission2" || currentMission === "daily") {
     printLine("1. In Plain English (Why We Use It):", "sys-msg");
     printLine("   Imagine an office building where Sales and Engineering are on the same floor but shouldn't peek at each other's desks. VLANs act like locked walls, and the Router is the front reception door letting them talk safely.", "sys-msg");
     printLine("2. Step-by-Step (How It Works):", "sys-msg");
@@ -6501,8 +6416,8 @@ function runSmartHintLogic() {
   var tasks = getMissionTasks();
   var nextTask = null;
   for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) {
-      nextTask = tasks[i];
+    if (!tasks.at(i).done) {
+      nextTask = tasks.at(i);
       break;
     }
   }
@@ -6515,15 +6430,6 @@ function runSmartHintLogic() {
 
 var t = nextTask.label.toLowerCase();
   var tip = "Check the objective list in the Mission Drawer and verify your device configs with 'show running-config' or 'ipconfig'.";
-  if (currentMission === "boot1" || currentMission === "boot2" || currentMission === "boot3") {
-    if (t.indexOf("wire") !== -1) tip = "Click 'Auto-Wire Lab' in the top toolbar (PC-to-PC and PC-to-Router use Crossover; PC-to-Switch uses Straight-Through).";
-    else if (t.indexOf("rename sw1") !== -1) tip = "Click SW1, type 'enable', then 'configure terminal', then 'hostname Access-SW'.";
-    else if (t.indexOf("r1 gi0/0") !== -1) tip = "Click R1, enter 'en', 'conf t', 'int gi0/0', 'ip add 192.168.1.1 255.255.255.0', and 'no shut' (routers start with ports shut down!).";
-    else if (t.indexOf("pc1") !== -1 || t.indexOf("pc2") !== -1) tip = "Click the PC tab and run 'ipconfig <ip> <mask> <gateway>' (e.g., ipconfig 192.168.1.10 255.255.255.0 192.168.1.1).";
-    else if (t.indexOf("ping") !== -1) tip = "Click PC1 and run 'ping 192.168.1.20' (or 'ping 192.168.1.1' in Lab 0.3) to test end-to-end connectivity.";
-    printLine("[SMART HINT] " + tip, "sys-msg");
-    return;
-  }
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
     tip = "Select the Straight-Through cable tool (or click Auto-Wire Lab) to connect the required devices.";
@@ -6562,8 +6468,8 @@ function runExactSolutionLogic() {
   var tasks = getMissionTasks();
   var nextTask = null;
   for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) {
-      nextTask = tasks[i];
+    if (!tasks.at(i).done) {
+      nextTask = tasks.at(i);
       break;
     }
   }
@@ -6575,111 +6481,11 @@ function runExactSolutionLogic() {
 
 var t = nextTask.label.toLowerCase();
   printLine("[EXACT COMMANDS] For: " + nextTask.label, "sys-msg");
-  if (currentMission === "boot1") {
-    if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
-    if (t.indexOf("pc1") !== -1) { printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg"); return; }
-    if (t.indexOf("pc2") !== -1) { printLine("On PC2: ipconfig 192.168.1.20 255.255.255.0 192.168.1.1", "sys-msg"); return; }
-    if (t.indexOf("ping") !== -1) { printLine("On PC1: ping 192.168.1.20", "sys-msg"); return; }
-  }
-  if (currentMission === "boot2") {
-    if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
-    if (t.indexOf("rename sw1") !== -1) {
-      printLine("On SW1: enable", "sys-msg");
-      printLine("On SW1: configure terminal", "sys-msg");
-      printLine("On SW1: hostname Access-SW", "sys-msg");
-      printLine("On SW1: vlan 10", "sys-msg");
-      printLine("On SW1: name Staff", "sys-msg");
-      printLine("On SW1: end", "sys-msg");
-      return;
-    }
-    if (t.indexOf("assign sw1") !== -1) {
-      printLine("On SW1: enable", "sys-msg");
-      printLine("On SW1: configure terminal", "sys-msg");
-      printLine("On SW1: int range fa0/1 - 2", "sys-msg");
-      printLine("On SW1: switchport mode access", "sys-msg");
-      printLine("On SW1: switchport access vlan 10", "sys-msg");
-      printLine("On SW1: end", "sys-msg");
-      return;
-    }
-    if (t.indexOf("pc1 (192.168.1.10)") !== -1) {
-      printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg");
-      printLine("On PC2: ipconfig 192.168.1.20 255.255.255.0 192.168.1.1", "sys-msg");
-      return;
-    }
-    if (t.indexOf("ping 192.168.1.20") !== -1) { printLine("On PC1: ping 192.168.1.20", "sys-msg"); return; }
-  }
-  if (currentMission === "boot3") {
-    if (t.indexOf("wire") !== -1) { printLine("   Click 'Auto-Wire Lab' in the top toolbar.", "sys-msg"); return; }
-    if (t.indexOf("rename r1") !== -1) {
-      printLine("On R1: enable", "sys-msg");
-      printLine("On R1: configure terminal", "sys-msg");
-      printLine("On R1: hostname Edge-RTR", "sys-msg");
-      printLine("On R1: end", "sys-msg");
-      return;
-    }
-    if (t.indexOf("configure r1 gi0/0") !== -1) {
-      printLine("On R1: enable", "sys-msg");
-      printLine("On R1: configure terminal", "sys-msg");
-      printLine("On R1: interface gi0/0", "sys-msg");
-      printLine("On R1: ip address 192.168.1.1 255.255.255.0", "sys-msg");
-      printLine("On R1: no shutdown", "sys-msg");
-      printLine("On R1: end", "sys-msg");
-      return;
-    }
-    if (t.indexOf("set pc1 ip") !== -1) { printLine("On PC1: ipconfig 192.168.1.10 255.255.255.0 192.168.1.1", "sys-msg"); return; }
-    if (t.indexOf("ping default gateway") !== -1) { printLine("On PC1: ping 192.168.1.1", "sys-msg"); return; }
-  }
 
   if (t.indexOf("wire") !== -1 || t.indexOf("cable") !== -1) {
     printLine("   Click the 'Auto-Wire Lab' button in the top toolbar.", "sys-msg");
     return;
   }
-    if (t.indexOf("bonus: assign valid ip addresses") !== -1) {
-    var exKeys = Object.keys(devices);
-    var hostNum = 20;
-    for (var ei = 0; ei < exKeys.length; ei++) {
-      var exId = exKeys[ei];
-      if (isBaseMissionDevice(exId)) continue;
-      var exObj = devices[exId];
-      if (exObj && (exObj.type === "pc" || exObj.type === "server")) {
-        var nic = exObj.interfaces ? exObj.interfaces["FastEthernet0"] : null;
-        if (!nic || !nic.ip || nic.ip === "0.0.0.0") {
-          printLine("On " + exId + ": ipconfig 192.168.10." + hostNum + " 255.255.255.0 192.168.10.1", "sys-msg");
-          hostNum++;
-        }
-      }
-    }
-    return;
-  }
-
-  if (t.indexOf("bonus: bring up") !== -1) {
-    var rKeys = Object.keys(devices);
-    var rOctet = 1;
-    for (var ri = 0; ri < rKeys.length; ri++) {
-      var exRId = rKeys[ri];
-      if (isBaseMissionDevice(exRId)) continue;
-      var exRObj = devices[exRId];
-      if (exRObj && exRObj.type === "router") {
-        var upFound = false;
-        var rIfNames = Object.keys(exRObj.interfaces || {});
-        for (var rk = 0; rk < rIfNames.length; rk++) {
-          if (exRObj.interfaces[rIfNames[rk]].adminUp) { upFound = true; break; }
-        }
-        if (!upFound) {
-          printLine("On " + exRId + ": en", "sys-msg");
-          printLine("On " + exRId + ": conf t", "sys-msg");
-          printLine("On " + exRId + ": int gi0/0", "sys-msg");
-          printLine("On " + exRId + ": ip add 10.200." + rOctet + ".1 255.255.255.0", "sys-msg");
-          printLine("On " + exRId + ": no shut", "sys-msg");
-          printLine("On " + exRId + ": end", "sys-msg");
-          rOctet++;
-        }
-      }
-    }
-    return;
-  }
-
-
     if (currentMission === "ticket105") {
     if (t.indexOf("vlan 10 & vlan 20") !== -1) {
       printLine("   On Core-SW1, Dist-SW2, and Access-SW3:", "sys-msg");
@@ -7043,9 +6849,9 @@ var t = nextTask.label.toLowerCase();
    } else if (t.indexOf("native") !== -1 || t.indexOf("allowed") !== -1) {
     printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode trunk -> switchport trunk native vlan 99 -> switchport trunk allowed vlan 10,20,99 -> end", "sys-msg");
   } else if (t.indexOf("trunk") !== -1) {
-    var swUplink = (typeof getLinkForPort === "function" && getLinkForPort("R1", "GigabitEthernet0/0")) ? getLinkForPort("R1", "GigabitEthernet0/0").peerPort : "gi0/1"; printLine("   On SW1: en -> conf t -> int " + swUplink + " -> switchport mode trunk -> end", "sys-msg");
+    printLine("   On SW1: en -> conf t -> int gi0/1 -> switchport mode trunk -> end", "sys-msg");
   } else if (t.indexOf("assign") !== -1 || t.indexOf("access") !== -1 || t.indexOf("uplink") !== -1) {
-    var p1SwPort = (typeof getLinkForPort === "function" && getLinkForPort("PC1", "FastEthernet0")) ? getLinkForPort("PC1", "FastEthernet0").peerPort : "fa0/1"; var p2SwPort = (typeof getLinkForPort === "function" && getLinkForPort("PC2", "FastEthernet0")) ? getLinkForPort("PC2", "FastEthernet0").peerPort : "fa0/11"; printLine("   On SW1: en -> conf t -> int " + p1SwPort + " -> switchport mode access -> switchport access vlan 10 -> int " + p2SwPort + " -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
+    printLine("   On SW1: en -> conf t -> int fa0/1 -> switchport mode access -> switchport access vlan 10 -> int fa0/11 -> switchport mode access -> switchport access vlan 20 -> end", "sys-msg");
   } else if (t.indexOf("subif") !== -1 || t.indexOf("gi0/0.") !== -1) {
     printLine("   On R1: en -> conf t -> int gi0/0 -> no shut -> int gi0/0.10 -> encapsulation dot1Q 10 -> ip add 192.168.10.1 255.255.255.0 -> int gi0/0.20 -> encapsulation dot1Q 20 -> ip add 192.168.20.1 255.255.255.0 -> end", "sys-msg");
   } else if (t.indexOf("ospf") !== -1) {
@@ -7074,7 +6880,7 @@ function evaluateMission() {
   var completed = 0;
   var i;
   for (i = 0; i < tasks.length; i++) {
-    var t = tasks[i];
+    var t = tasks.at(i);
     if (t.done) completed++;
     var li = document.createElement("li");
     li.className = t.done ? "task-done" : "";
@@ -7600,253 +7406,3 @@ function updateSubnetCalculation() {
 
 applySavedTheme();
 updateSlaTimerUI();
-
-
-
-
-
-
-
-// ================= v137 LOCKED STEP HELPER + COLOR DEVICE BADGES =================
-var liveHelperActiveMode = "";
-var lockedStepIndex = -1;
-
-function toggleMobileTools() {
-  var drawer = document.getElementById("mobile-tools-drawer");
-  if (drawer) drawer.classList.toggle("open");
-}
-
-function setBottomCardTab(tab) {
-  var taskBtn = document.getElementById("tab-card-tasks");
-  var cliBtn = document.getElementById("tab-card-cli");
-  var drawer = document.getElementById("mission-drawer");
-  if (typeof evaluateMission === "function") evaluateMission();
-  if (tab === "tasks") {
-    if (drawer && !drawer.classList.contains("hidden")) {
-      drawer.classList.add("hidden");
-      if (taskBtn) taskBtn.classList.remove("active");
-      if (cliBtn) cliBtn.classList.add("active");
-    } else {
-      if (drawer) drawer.classList.remove("hidden");
-      if (taskBtn) taskBtn.classList.add("active");
-      if (cliBtn) cliBtn.classList.remove("active");
-    }
-  } else {
-    if (drawer) drawer.classList.add("hidden");
-    if (cliBtn) cliBtn.classList.add("active");
-    if (taskBtn) taskBtn.classList.remove("active");
-  }
-}
-
-function buildCompactStudyBar() {
-  if (document.getElementById("compact-study-bar")) return;
-  var card = document.getElementById("bottom-card");
-  var tabs = card ? card.querySelector(".bottom-card-tabs") : null;
-  if (!card || !tabs) return;
-  var bar = document.createElement("div");
-  bar.id = "compact-study-bar";
-  bar.className = "compact-study-bar hidden";
-  bar.innerHTML =
-    '<button type="button" class="study-pill hint" onclick="activateLiveHelper(\'hint\')">Need a Hint?</button>' +
-    '<button type="button" class="study-pill cmd" onclick="activateLiveHelper(\'solution\')">Exact Commands</button>' +
-    '<button type="button" class="study-pill concept" onclick="activateLiveHelper(\'concept\')">Learn Concept</button>' +
-    '<button type="button" class="study-pill break" onclick="breakCurrentLab()">Break My Lab</button>';
-  card.insertBefore(bar, tabs.nextSibling);
-}
-
-function colorizeHelperDeviceNames() {
-  var bodyEl = document.getElementById("helper-box-body");
-  if (!bodyEl) return;
-  var rawText = bodyEl.getAttribute("data-raw-text") || bodyEl.textContent || "";
-  bodyEl.setAttribute("data-raw-text", rawText);
-  var lines = rawText.replace(/\r\n/g, "\n").split("\n");
-  var htmlLines = new Array();
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    line = line.replace(/^(\[EXACT COMMANDS\]\s*For:.*)/i, '<span class="helper-step-sub" style="color:#f59e0b;font-weight:700;">$1</span>');
-    line = line.replace(/^(On\s+((?:R\d+|Router\d*|Edge-FW-RTR|HQ-Border-RTR|Branch-Area10-RTR|Core-RTR|Core-SW1|Dist-SW2|Access-SW3|Edge-RTR|HQ-RTR|Branch-RTR|Cloud-RTR|Access-SW|Core-SW|Office-SW|HQ-Core-RTR|Floor2-SW|Mgmt-SW)):)(.*)$/i, '<span style="background:rgba(56,189,248,0.2);color:#38bdf8;padding:2px 6px;border-radius:4px;font-weight:700;margin-right:4px;">$1</span><span style="color:#bae6fd;font-family:Consolas,monospace;">$3</span>');
-    line = line.replace(/^(On\s+((?:SW\d+|Switch\d*|Office-SW|Core-SW|Dist-SW|Access-SW|Mgmt-SW)):)(.*)$/i, '<span style="background:rgba(52,211,153,0.2);color:#34d399;padding:2px 6px;border-radius:4px;font-weight:700;margin-right:4px;">$1</span><span style="color:#a7f3d0;font-family:Consolas,monospace;">$3</span>');
-    line = line.replace(/^(On\s+((?:PC\d+|SRV\d*|Server\d*|Sales-PC|HR-PC|File-Srv|App-Srv|Nurse-PC|Guest-PC|EHR-Srv|ISP-Srv|HQ-Srv|Branch-PC1|Branch-PC2|Admin-PC|Syslog-NTP-Srv|Staff-PC|DMZ-Web-Srv|ISP-Client|Branch-User-PC|Rogue-PC|User-PC1|User-PC2|Print-Srv|Dev-PC1|Cloud-App-Srv|Cloud-ISP-Srv)):)(.*)$/i, '<span style="background:rgba(251,191,36,0.2);color:#fbbf24;padding:2px 6px;border-radius:4px;font-weight:700;margin-right:4px;">$1</span><span style="color:#fde68a;font-family:Consolas,monospace;">$3</span>');
-    htmlLines.push(line);
-  }
-  bodyEl.innerHTML = htmlLines.join("<br>");
-}
-
-function activateLiveHelper(mode) {
-  liveHelperActiveMode = mode;
-  lockedStepIndex = -1;
-  var bar = document.getElementById("compact-study-bar");
-  var taskBtn = document.getElementById("tab-card-tasks");
-  var cliBtn = document.getElementById("tab-card-cli");
-  if (bar) bar.classList.add("hidden");
-  if (cliBtn) cliBtn.classList.add("active");
-  if (taskBtn) taskBtn.classList.remove("active");
-  renderLiveHelperNow();
-}
-
-function renderLiveHelperNow() {
-  if (!liveHelperActiveMode) return;
-  var box = document.getElementById("mission-helper-box");
-  var card = document.getElementById("bottom-card");
-  var termHeader = card ? card.querySelector(".terminal-header") : null;
-  if (box && card && termHeader && box.parentNode !== card) {
-    card.insertBefore(box, termHeader);
-  }
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
-  var firstUndone = -1;
-  for (var i = 0; i < tasks.length; i++) {
-    if (!tasks[i].done) { firstUndone = i; break; }
-  }
-  lockedStepIndex = firstUndone;
-
-  if (liveHelperActiveMode === "hint" && typeof showSmartHint === "function") showSmartHint();
-  else if (liveHelperActiveMode === "solution" && typeof showExactSolution === "function") showExactSolution();
-  else if (liveHelperActiveMode === "concept" && typeof showConceptGuide === "function") showConceptGuide();
-
-  var titleEl = document.getElementById("helper-box-title");
-  if (titleEl && tasks && tasks.length) {
-    if (firstUndone === -1) {
-      titleEl.textContent = "Completed (" + tasks.length + "/" + tasks.length + ")";
-    } else {
-      titleEl.textContent = "Step " + (firstUndone + 1) + "/" + tasks.length + ": " + tasks[firstUndone].label;
-    }
-  }
-  colorizeHelperDeviceNames();
-}
-
-function checkAdvanceLiveHelper() {
-  if (!liveHelperActiveMode) return;
-  var tasks = (typeof getMissionTasks === "function") ? getMissionTasks() : [];
-  if (!tasks || !tasks.length) return;
-  if (lockedStepIndex >= 0 && lockedStepIndex < tasks.length && tasks[lockedStepIndex].done) {
-    renderLiveHelperNow();
-  }
-}
-
-var origCloseHelper = window.closeMissionHelper;
-window.closeMissionHelper = function() {
-  liveHelperActiveMode = "";
-  lockedStepIndex = -1;
-  if (typeof origCloseHelper === "function") origCloseHelper();
-};
-
-function submitCliInput() {
-  var input = document.getElementById("cli-input");
-  if (!input) return;
-  var rawVal = (input.value || ""); if (rawVal.indexOf("->") !== -1 || rawVal.indexOf("\n") !== -1) { input.value = ""; runCommandLinesBatch(rawVal); return; } var cmd = rawVal.replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
-  input.value = "";
-  if (typeof processCommand === "function") processCommand(cmd);
-  if (typeof evaluateMission === "function") evaluateMission();
-  checkAdvanceLiveHelper();
-}
-
-function syncMobilePromptPlaceholder() {
-  var promptEl = document.getElementById("prompt");
-  var inputEl = document.getElementById("cli-input");
-  if (!promptEl || !inputEl) return;
-  if (window.innerWidth <= 1024) {
-    inputEl.setAttribute("placeholder", (promptEl.textContent || "Router>") + " type command...");
-  } else {
-    inputEl.removeAttribute("placeholder");
-  }
-}
-
-setTimeout(buildCompactStudyBar, 120);
-setInterval(function() {
-  syncMobilePromptPlaceholder();
-  checkAdvanceLiveHelper();
-}, 700);
-
-
-// ================= v145 DIRECT IN-APP PASTE CHIP =================
-function runCommandLinesBatch(rawText) {
-  if (!rawText) return false;
-  var lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
-  var ran = false;
-  var inp = document.getElementById("cli-input");
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].trim();
-    if (!line || line.indexOf("[EXACT COMMANDS]") === 0 || line.indexOf("[HINT]") === 0 || line.indexOf("[CONCEPT") === 0 || line.indexOf("[SOLUTION]") === 0) continue;
-    var subCmds = line.split(/\s*->\s*|\s*\|\s*/);
-    for (var j = 0; j < subCmds.length; j++) {
-      var singleCmd = subCmds[j].trim().replace(/^then\s+/i, "");
-      var devMatch = singleCmd.match(/^On\s+([A-Za-z0-9_-]+):\s*(.*)$/i);
-      if (devMatch) {
-        var targetName = devMatch[1].trim();
-        singleCmd = devMatch[2].trim();
-        if (typeof devices === "object" && devices) {
-          var dKeys = Object.keys(devices);
-          for (var d = 0; d < dKeys.length; d++) {
-            var k = dKeys[d];
-            if (k.toLowerCase() === targetName.toLowerCase() || (devices[k].hostname && devices[k].hostname.toLowerCase() === targetName.toLowerCase())) {
-              if (typeof switchDevice === "function") switchDevice(k);
-              break;
-            }
-          }
-        }
-      }
-      if (singleCmd.length > 0) {
-        if (inp) inp.value = "";
-        if (typeof processCommand === "function") processCommand(singleCmd);
-        if (typeof evaluateMission === "function") evaluateMission();
-        ran = true;
-      }
-    }
-  }
-  if (ran && typeof checkAdvanceLiveHelper === "function") checkAdvanceLiveHelper();
-  return ran;
-}
-
-function pasteCopiedHelperCmds() {
-  if (window.lastCopiedHelperCmds && runCommandLinesBatch(window.lastCopiedHelperCmds)) {
-    if (cliInput) cliInput.focus();
-    return;
-  }
-  if (navigator.clipboard && navigator.clipboard.readText) {
-    navigator.clipboard.readText().then(function(txt) {
-      if (txt && runCommandLinesBatch(txt)) {
-        if (cliInput) cliInput.focus();
-      }
-    }).catch(function() {});
-  }
-}
-
-
-// ================= v156 AUTO-CLOSE MOBILE TOOLS MENU ON TAP =================
-(function setupMobileToolsAutoClose() {
-  document.addEventListener("click", function(e) {
-    var drawer = document.getElementById("mobile-tools-drawer");
-    var toggleBtn = document.getElementById("btn-mobile-tools");
-    if (!drawer || !drawer.classList.contains("open")) return;
-    var target = e.target;
-    if (toggleBtn && (target === toggleBtn || toggleBtn.contains(target))) return;
-    if (drawer.contains(target)) {
-      if (target.tagName === "SELECT" || target.tagName === "OPTION") return;
-      if (target.closest && target.closest("button")) {
-        setTimeout(function() { drawer.classList.remove("open"); }, 60);
-      }
-      return;
-    }
-    drawer.classList.remove("open");
-  }, true);
-})();
-
-// ================= v158 AUTO-CLOSE MISSION POPOVER ON ACTION OR OUTSIDE TAP =================
-(function setupMissionDrawerAutoClose() {
-  document.addEventListener("click", function(e) {
-    if (window.innerWidth > 1024) return;
-    var drawer = document.getElementById("mission-drawer");
-    var topBtn = document.getElementById("btn-toggle-mission");
-    var tabBtn = document.getElementById("tab-card-tasks");
-    if (!drawer || drawer.classList.contains("hidden")) return;
-    var target = e.target;
-    if ((topBtn && (target === topBtn || topBtn.contains(target))) || (tabBtn && (target === tabBtn || tabBtn.contains(target)))) return;
-    if (drawer.contains(target)) {
-      if (target.closest && target.closest("button")) {
-        setTimeout(function() { setBottomCardTab("cli"); }, 60);
-      }
-      return;
-    }
-    setBottomCardTab("cli");
-  }, true);
-})();
