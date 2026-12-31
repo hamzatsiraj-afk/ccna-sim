@@ -4047,6 +4047,20 @@ cliInput.addEventListener("paste", function(e) {
   }
 });
 
+cliInput.addEventListener("input", function() {
+  var val = cliInput.value || "";
+  if (val.indexOf("\n") === -1 && val.indexOf("\r") === -1) return;
+  cliInput.value = "";
+  var lines = val.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim().replace(/^On\s+[A-Za-z0-9_-]+:\s*/i, "");
+    if (line.length > 0) {
+      processCommand(line);
+      evaluateMission();
+    }
+  }
+});
+
 function autoCompleteCommand(dev, rawText) {
   var trimmed = rawText.replace(/^\s+/, "");
   if (!trimmed) return rawText;
@@ -6169,21 +6183,24 @@ function copyMissionHelperText() {
     if (ln) kept.push(ln);
   }
   var text = kept.length > 0 ? kept.join("\n") : raw;
-  var copiedOk = false;
+  window.lastCopiedHelperCmds = text;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { navigator.clipboard.writeText(text).catch(function(){}); } catch (e2) {}
+  }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";
-  ta.style.left = "-9999px";
+  ta.style.left = "0";
   ta.style.top = "0";
+  ta.style.width = "1px";
+  ta.style.height = "1px";
+  ta.style.opacity = "0.01";
   document.body.appendChild(ta);
   ta.focus();
   ta.select();
   ta.setSelectionRange(0, 99999);
-  try { copiedOk = document.execCommand("copy"); } catch (e) {}
+  try { document.execCommand("copy"); } catch (e) {}
   document.body.removeChild(ta);
-  if (!copiedOk && navigator.clipboard && navigator.clipboard.writeText) {
-    try { navigator.clipboard.writeText(text).catch(function(){}); } catch (e2) {}
-  }
   if (btnEl) {
     btnEl.textContent = "Copied!";
     setTimeout(function() { btnEl.textContent = "Copy"; }, 1500);

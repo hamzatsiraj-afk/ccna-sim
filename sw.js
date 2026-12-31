@@ -1,4 +1,4 @@
-var CACHE_NAME = "ccna-sim-cache-v143";
+var CACHE_NAME = "ccna-sim-cache-v144";
 var ASSETS = [
   "./",
   "./index.html",
