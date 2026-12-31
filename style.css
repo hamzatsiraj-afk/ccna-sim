@@ -1660,3 +1660,11 @@ body.theme-daylight .status-hint {
     color: #334155 !important;
   }
 }
+
+/* v103 Mobile compact scrollable mission drawer */
+@media (max-width: 932px) {
+  #mission-drawer {
+    max-height: 165px !important;
+    overflow-y: auto !important;
+  }
+}
