@@ -7352,11 +7352,13 @@ function updateCertPreview() {
 }
 
 function applySavedTheme() {
-  var saved = localStorage.getItem("ccna_sim_theme") || "noc";
+  var saved = localStorage.getItem("ccna_sim_theme") || "studio";
   var sel = document.getElementById("theme-select");
   if (sel) sel.value = saved;
-  document.body.classList.remove("theme-daylight", "theme-slate", "theme-matrix");
-  if (saved === "daylight") {
+  document.body.classList.remove("theme-studio", "theme-daylight", "theme-slate", "theme-matrix");
+  if (saved === "studio") {
+    document.body.classList.add("theme-studio");
+  } else if (saved === "daylight") {
     document.body.classList.add("theme-daylight");
   } else if (saved === "slate") {
     document.body.classList.add("theme-slate");

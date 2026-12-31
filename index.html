@@ -4,9 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CCNA Network Simulator — Interactive Labs &amp; IOS CLI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" />
   <link rel="stylesheet" href="style.css?v=170" />
+  <link rel="stylesheet" href="redesign.css?v=1" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#010409" />
+  <meta name="theme-color" content="#F8FAFC" />
   <style>
     .subnet-body { padding: 16px; color: #e2e8f0; font-family: system-ui, sans-serif; }
     .subnet-desc { font-size: 13px; color: #94a3b8; margin-bottom: 14px; line-height: 1.5; }
@@ -23,13 +27,21 @@
     .subnet-easy-exp { background: rgba(14, 165, 233, 0.1); border-left: 3px solid #0284c7; padding: 10px 12px; font-size: 13px; border-radius: 0 6px 6px 0; line-height: 1.5; color: #bae6fd; margin-top: 12px; }
   </style>
 </head>
-<body>
+<body class="theme-studio">
   <div class="app-container">
     <!-- TOP: VISUAL TOPOLOGY & CABLING WORKSPACE -->
     <section class="topology-panel">
       <div class="toolbar">
         <div class="toolbar-left">
-          <span class="brand-title">CCNA Lab Sim</span>
+          <span class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="3" y="16" width="6" height="5" rx="1"></rect><rect x="15" y="16" width="6" height="5" rx="1"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-title">CCNA Lab Sim</span>
+              <span class="brand-sub">Network simulator</span>
+            </span>
+          </span>
                  <select id="mission-select" class="tool-btn" onchange="switchMission(this.value)">
          <optgroup label="Level 0: Beginner Boot Camp">
            <option value="boot1">Lab 0.1: Your First Cable &amp; IP</option>
@@ -68,23 +80,27 @@
          </optgroup>
        </select>
 
-          <span class="cable-label">Cables:</span>
-          <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
-            Select Device
-          </button>
-          <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">
-            Straight-Through (-----)
-          </button>
-          <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">
-            Crossover (- - -)
-          </button>
-          <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">
-            Delete Cable
-          </button>
+          <div class="tool-group cable-group">
+            <span class="cable-label">Cables:</span>
+            <button id="tool-select" class="tool-btn active" onclick="setTool('select')">
+              Select Device
+            </button>
+            <button id="tool-straight" class="tool-btn" onclick="setTool('straight')">
+              Straight-Through (-----)
+            </button>
+            <button id="tool-crossover" class="tool-btn" onclick="setTool('crossover')">
+              Crossover (- - -)
+            </button>
+            <button id="tool-delete" class="tool-btn danger" onclick="setTool('delete')">
+              Delete Cable
+            </button>
+          </div>
         </div>
         <div class="toolbar-right">
-          <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
-                    <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
+          <div class="tool-group wire-group">
+            <button class="tool-btn" onclick="autoWireLab()">Auto-Wire Lab</button>
+            <button class="tool-btn danger" onclick="resetCurrentLab()">Reset Lab</button>
+          </div>
                               <span id="sandbox-controls" class="sandbox-controls">
             <button class="tool-btn" onclick="addSandboxDevice('router')">+ Router</button>
             <button class="tool-btn" onclick="addSandboxDevice('switch')">+ Switch</button>
@@ -114,13 +130,14 @@
           <button id="btn-exam-quiz" class="tool-btn" onclick="openExamQuizModal()" title="CCNA 200-301 Flash Quiz (+15 XP)">Exam Quiz</button>
           <button id="btn-cert-modal" class="tool-btn" onclick="openCertModal()" title="View NetOps Certificate">Certificate</button>
           <select id="theme-select" class="tool-btn" onchange="setAppTheme(this.value)" title="Choose Study Theme">
+            <option value="studio">Studio Light</option>
             <option value="noc">NOC Dark</option>
             <option value="daylight">Daylight Study</option>
             <option value="slate">Calm Slate</option>
             <option value="matrix">Classic Terminal</option>
           </select>
-          <span id="cabling-status" class="status-hint">Click a device to open its CLI</span>
         </div>
+        <span id="cabling-status" class="status-hint">Click a device to open its CLI</span>
       </div>
 
       <div class="workspace-body">
